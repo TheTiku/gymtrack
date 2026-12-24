@@ -20,11 +20,3 @@ En **Authentication > URL Configuration**:
 ## 4. Contraseñas
 En la configuración del proveedor Email, pon la longitud mínima en 8 (la app ya la exige).
 El envío de correo incluido en Supabase es muy limitado; para abrir la app a más gente, configura un SMTP propio.
-
-## 5. Google
-1. En https://console.cloud.google.com crea un proyecto y configura la pantalla de consentimiento.
-2. Crea un **ID de cliente de OAuth** de tipo *Aplicación web*.
-3. Como URI de redirección autorizado, pon la que muestra Supabase en **Authentication > Providers > Google**
-   (`https://TU-PROYECTO.supabase.co/auth/v1/callback`).
-4. Copia el ID y el secreto de cliente en esa misma pantalla de Supabase y activa el proveedor.
-   El secreto va solo en Supabase, nunca en este proyecto.

@@ -6,8 +6,7 @@ import { Field } from '@/ui/Field'
 import { Notice } from '@/ui/Notice'
 import { BackButton } from '@/ui/Page'
 import { authErrorMessage } from './authErrors'
-import { GoogleLogo } from './GoogleLogo'
-import { isGuest, requestPasswordReset, sessionStore, signIn, signInWithGoogle, signUp } from './session'
+import { isGuest, requestPasswordReset, sessionStore, signIn, signUp } from './session'
 
 type Mode = 'entrar' | 'crear' | 'recuperar'
 
@@ -24,7 +23,7 @@ export function AuthScreen() {
   const { account } = sessionStore.use()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [busy, setBusy] = useState<'form' | 'google' | null>(null)
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState<string | null>(null)
 
@@ -34,8 +33,8 @@ export function AuthScreen() {
     setParams(next === 'entrar' ? {} : { modo: next }, { replace: true })
   }
 
-  async function attempt(kind: 'form' | 'google', action: () => Promise<void>) {
-    setBusy(kind)
+  async function attempt(action: () => Promise<void>) {
+    setBusy(true)
     setError(null)
     setSent(null)
     try {
@@ -43,13 +42,13 @@ export function AuthScreen() {
     } catch (e) {
       setError(authErrorMessage(e))
     } finally {
-      setBusy(null)
+      setBusy(false)
     }
   }
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    void attempt('form', async () => {
+    void attempt(async () => {
       if (mode === 'entrar') return signIn(email, password)
       if (mode === 'recuperar') {
         await requestPasswordReset(email)
@@ -60,7 +59,7 @@ export function AuthScreen() {
     })
   }
 
-  const disabled = !isCloudConfigured || busy !== null
+  const disabled = !isCloudConfigured || busy
 
   return (
     <main className="enter mx-auto min-h-dvh max-w-lg px-6 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-10">
@@ -73,24 +72,6 @@ export function AuthScreen() {
       <div className="mt-6 space-y-4">
         {!isCloudConfigured && (
           <Notice>El acceso con cuenta aún no está configurado. Mientras tanto, puedes usar la app sin cuenta.</Notice>
-        )}
-
-        {mode !== 'recuperar' && (
-          <>
-            <Button
-              variant="secondary"
-              disabled={disabled}
-              loading={busy === 'google'}
-              onClick={() => attempt('google', signInWithGoogle)}
-            >
-              <GoogleLogo />
-              Continuar con Google
-            </Button>
-            <div className="flex items-center gap-3 text-sm text-muted">
-              <span className="h-px flex-1 bg-line" />o con tu correo
-              <span className="h-px flex-1 bg-line" />
-            </div>
-          </>
         )}
 
         <form onSubmit={submit} className="space-y-4">
@@ -119,7 +100,7 @@ export function AuthScreen() {
           )}
           {error && <Notice tone="error">{error}</Notice>}
           {sent && <Notice>{sent}</Notice>}
-          <Button type="submit" disabled={disabled} loading={busy === 'form'}>
+          <Button type="submit" disabled={disabled} loading={busy}>
             {COPY[mode].submit}
           </Button>
         </form>

@@ -7,7 +7,6 @@ const MESSAGES: Record<string, string> = {
   weak_password: 'Esa contraseña es demasiado fácil de adivinar. Usa una más larga.',
   same_password: 'La contraseña nueva debe ser distinta de la anterior.',
   signup_disabled: 'Ahora mismo no se pueden crear cuentas.',
-  provider_disabled: 'El acceso con Google no está activado.',
   over_email_send_rate_limit: 'Se han enviado demasiados correos. Espera unos minutos y vuelve a intentarlo.',
   over_request_rate_limit: 'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.',
   otp_expired: 'Ese enlace ha caducado o ya se ha usado. Pide uno nuevo.',

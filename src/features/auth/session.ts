@@ -20,7 +20,7 @@ interface SessionState {
   expired: boolean
   /** Se ha abierto el enlace de "he olvidado mi contraseña". */
   recovering: boolean
-  /** Error que devuelve Google o un enlace de correo al volver a la app. */
+  /** Error que devuelve un enlace de correo al volver a la app. */
   redirectError: string | null
 }
 
@@ -112,14 +112,6 @@ export async function signUp(email: string, password: string): Promise<boolean> 
 
 export async function signIn(email: string, password: string) {
   const { error } = await (await getSupabase()).auth.signInWithPassword({ email, password })
-  if (error) throw error
-}
-
-export async function signInWithGoogle() {
-  const { error } = await (await getSupabase()).auth.signInWithOAuth({
-    provider: 'google',
-    options: { redirectTo: redirectTo() },
-  })
   if (error) throw error
 }
 

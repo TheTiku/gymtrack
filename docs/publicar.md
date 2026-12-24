@@ -29,7 +29,7 @@ A partir de ahí, cada envío a `main` pasa los tests y publica solo si van bien
 
 ## 4. Avisar a Supabase
 Añade esa dirección, con la barra final, en **Authentication > URL Configuration** (*Site URL* y *Redirect URLs*).
-Sin esto no funcionan Google ni los enlaces de los correos.
+Sin esto no funcionan los enlaces de los correos.
 
 ## Versiones nuevas
 Los móviles que ya tengan la app la descargan en segundo plano y muestran «Hay una versión nueva». Se aplica al
