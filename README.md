@@ -1,5 +1,7 @@
 # GymTrack
 
+**[Abrir la app](https://thetiku.github.io/gymtrack/)**
+
 Web app de entrenamiento, pensada para el móvil. React, TypeScript, Vite y Tailwind; datos en
 IndexedDB (Dexie) sincronizados con Supabase.
 
