@@ -4,7 +4,8 @@ import { Button } from '@/ui/Button'
 import { Notice } from '@/ui/Notice'
 import { Sheet } from '@/ui/Sheet'
 import { Avatar } from './Avatar'
-import { modelPhoto, PHOTO_MODELS, photoFromFile } from './photo'
+import { modelPhoto, photoFromFile } from './photo'
+import { PHOTO_GROUPS, PHOTO_MODELS } from './photoModels'
 import type { Profile } from './profile'
 
 interface Props {
@@ -63,38 +64,42 @@ export function PhotoSection({ profile, onChange }: Props) {
             Elegir de la galería
           </Button>
           {error && <Notice tone="error">{error}</Notice>}
-          <fieldset>
-            <legend className="mb-3 text-sm font-medium">O usa un modelo</legend>
-            <div className="grid grid-cols-4 gap-x-2 gap-y-4">
-              {Object.entries(PHOTO_MODELS).map(([id, { label }]) => {
-                const photo = modelPhoto(id)
-                const selected = profile.photo === photo
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-label={label}
-                    aria-pressed={selected}
-                    onClick={() => choose(photo)}
-                    className="relative mx-auto rounded-full transition active:scale-95"
-                  >
-                    <Avatar profile={{ name: '', photo }} className="size-16" />
-                    {selected && (
-                      <span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full bg-ink text-surface">
-                        <Check size={16} strokeWidth={3} aria-hidden />
-                      </span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          </fieldset>
           {profile.photo && (
             <Button variant="secondary" onClick={() => choose(undefined)}>
               <Trash2 size={20} aria-hidden />
               Quitar foto
             </Button>
           )}
+          {PHOTO_GROUPS.map((group) => (
+            <fieldset key={group}>
+              <legend className="mb-3 text-sm font-medium">{group}</legend>
+              <div className="grid grid-cols-4 gap-x-2 gap-y-4">
+                {Object.entries(PHOTO_MODELS)
+                  .filter(([, model]) => model.group === group)
+                  .map(([id, { label }]) => {
+                    const photo = modelPhoto(id)
+                    const selected = profile.photo === photo
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-label={label}
+                        aria-pressed={selected}
+                        onClick={() => choose(photo)}
+                        className="relative mx-auto rounded-full transition active:scale-95"
+                      >
+                        <Avatar profile={{ name: '', photo }} className="size-16" />
+                        {selected && (
+                          <span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full bg-ink text-surface">
+                            <Check size={16} strokeWidth={3} aria-hidden />
+                          </span>
+                        )}
+                      </button>
+                    )
+                  })}
+              </div>
+            </fieldset>
+          ))}
         </div>
       </Sheet>
     </>

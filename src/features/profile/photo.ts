@@ -1,28 +1,4 @@
-import {
-  BicepsFlexed, Bird, Cat, Crown, Dog, Dumbbell, Flame, HeartPulse, Mountain, Rabbit, Trophy, Zap, type LucideIcon,
-} from 'lucide-react'
-
-interface PhotoModel {
-  label: string
-  Icon: LucideIcon
-  color: string
-}
-
-/** La clave se guarda en el perfil: no la cambies. */
-export const PHOTO_MODELS: Record<string, PhotoModel> = {
-  mancuerna: { label: 'Mancuerna', Icon: Dumbbell, color: '#C6F135' },
-  biceps: { label: 'Bíceps', Icon: BicepsFlexed, color: '#FF6B4A' },
-  fuego: { label: 'Fuego', Icon: Flame, color: '#FFB020' },
-  rayo: { label: 'Rayo', Icon: Zap, color: '#7C8CFF' },
-  trofeo: { label: 'Trofeo', Icon: Trophy, color: '#38BDF8' },
-  corona: { label: 'Corona', Icon: Crown, color: '#C77DFF' },
-  montana: { label: 'Montaña', Icon: Mountain, color: '#3DDC97' },
-  corazon: { label: 'Corazón', Icon: HeartPulse, color: '#FF6B9A' },
-  gato: { label: 'Gato', Icon: Cat, color: '#FFB020' },
-  perro: { label: 'Perro', Icon: Dog, color: '#3DDC97' },
-  conejo: { label: 'Conejo', Icon: Rabbit, color: '#FF6B9A' },
-  pajaro: { label: 'Pájaro', Icon: Bird, color: '#38BDF8' },
-}
+import { PHOTO_MODELS } from './photoModels'
 
 const MODEL_PREFIX = 'modelo:'
 export const modelPhoto = (id: string) => MODEL_PREFIX + id

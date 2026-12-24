@@ -1,5 +1,4 @@
 import { UserRound } from 'lucide-react'
-import { textOn } from '@/lib/color'
 import { modelOf } from './photo'
 import type { Profile } from './profile'
 
@@ -10,8 +9,8 @@ export function Avatar({ profile, className }: { profile: Pick<Profile, 'name' |
   const model = modelOf(photo)
   if (model)
     return (
-      <span className={shape} style={{ background: model.color, color: textOn(model.color) }} aria-hidden>
-        <model.Icon className="size-[55%]" />
+      <span className={shape} aria-hidden>
+        {model.art}
       </span>
     )
   if (photo) return <img src={photo} alt="" className={`object-cover ${shape}`} />
