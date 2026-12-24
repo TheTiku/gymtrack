@@ -9,7 +9,7 @@ import { generatePlan } from '@/features/diet/plan'
 import { EXERCISES } from '@/features/exercises/catalog'
 import { DEFAULT_PROFILE, normalizeProfile } from '@/features/profile/profile'
 import { modelPhoto } from '@/features/profile/photo'
-import { PHOTO_MODELS } from '@/features/profile/photoModels'
+import { PHOTO_GROUPS, PHOTO_MODELS } from '@/features/profile/models'
 import type { SavedWorkout, WorkoutSet } from '@/features/workout/model'
 import { newRoutineExercise, newDay } from '@/features/routines/model'
 
@@ -53,7 +53,10 @@ it('la foto de perfil es un modelo o una imagen pequeña; lo demás se descarta'
   const photoOf = (photo?: string) => normalizeProfile({ photo }).photo
   const image = 'data:image/jpeg;base64,/9j/4A=='
   expect(photoOf(image)).toBe(image)
-  for (const id of Object.keys(PHOTO_MODELS)) expect(photoOf(modelPhoto(id))).toBe(modelPhoto(id))
+  const ids = Object.values(PHOTO_GROUPS).flatMap((models) => Object.keys(models))
+  expect(new Set(ids).size).toBe(ids.length) // una clave repetida taparía otro modelo
+  expect(Object.keys(PHOTO_MODELS)).toHaveLength(ids.length)
+  for (const id of ids) expect(photoOf(modelPhoto(id))).toBe(modelPhoto(id))
   for (const bad of [undefined, '', 'modelo:nada', 'modelo:toString', 'https://malo.com/a.jpg', 'data:image/svg+xml;base64,AAAA', image + 'A'.repeat(200_000)])
     expect(normalizeProfile({ photo: bad })).toEqual(DEFAULT_PROFILE)
 })

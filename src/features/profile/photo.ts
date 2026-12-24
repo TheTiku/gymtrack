@@ -1,4 +1,4 @@
-import { PHOTO_MODELS } from './photoModels'
+import { PHOTO_MODELS } from './models'
 
 const MODEL_PREFIX = 'modelo:'
 export const modelPhoto = (id: string) => MODEL_PREFIX + id

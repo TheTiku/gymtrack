@@ -32,5 +32,6 @@ Añade esa dirección, con la barra final, en **Authentication > URL Configurati
 Sin esto no funcionan los enlaces de los correos.
 
 ## Versiones nuevas
-Los móviles que ya tengan la app la descargan en segundo plano y muestran «Hay una versión nueva». Se aplica al
-tocar **Actualizar** o al cerrar la app del todo y volver a abrirla.
+Los móviles que ya tengan la app la descargan en segundo plano. Al entrar, una pantalla completa pide actualizar; si
+llega con la app en uso o en mitad de un entreno, solo sale un aviso abajo. Se aplica al tocar **Actualizar** o al
+cerrar la app del todo y volver a abrirla.

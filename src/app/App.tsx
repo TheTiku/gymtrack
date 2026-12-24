@@ -20,6 +20,7 @@ import { BannerHost } from '@/ui/Banner'
 import { RoutineScreen, TemplateScreen } from '@/features/routines/RoutineScreen'
 import { AccountContext } from './account'
 import { TabLayout } from './BottomNav'
+import { UpdateGate } from './UpdateGate'
 
 // El editor incluye la librería de arrastrar y soltar: se descarga al usarlo.
 const RoutineEditor = lazy(() => import('@/features/routines/RoutineEditor'))
@@ -50,11 +51,13 @@ function ScrollToTop() {
 }
 
 const SignedOutApp = () => (
-  <Routes>
-    <Route path="/" element={<WelcomeScreen />} />
-    <Route path="/acceso" element={<AuthScreen />} />
-    <Route path="*" element={<Navigate to="/" replace />} />
-  </Routes>
+  <UpdateGate>
+    <Routes>
+      <Route path="/" element={<WelcomeScreen />} />
+      <Route path="/acceso" element={<AuthScreen />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  </UpdateGate>
 )
 
 function SignedInApp({ owner }: { owner: string }) {
@@ -79,29 +82,31 @@ function SignedInApp({ owner }: { owner: string }) {
   if (!profile || !account || !ready) return null
   return (
     <AccountContext value={{ owner, profile }}>
-      <BannerHost />
-      <Suspense fallback={null}>
-        <Routes>
-          <Route element={<TabLayout />}>
-            <Route index element={<HomeScreen />} />
-            <Route path="/entrenar" element={<TrainScreen />} />
-            <Route path="/historial" element={<HistoryScreen />} />
-            <Route path="/progreso" element={<ProgressScreen />} />
-          </Route>
-          <Route path="/entreno" element={<LiveWorkoutScreen />} />
-          <Route path="/historial/:id" element={<WorkoutDetailScreen />} />
-          <Route path="/progreso/:id" element={<ExerciseProgressScreen />} />
-          <Route path="/rutina/:id" element={<RoutineScreen />} />
-          <Route path="/rutina/:id/editar" element={<RoutineEditor />} />
-          <Route path="/plantilla/:id" element={<TemplateScreen />} />
-          <Route path="/generar" element={<GeneratorScreen />} />
-          <Route path="/dietas/*" element={<DietRoutes />} />
-          <Route path="/perfil" element={<ProfileScreen />} />
-          <Route path="/perfil/datos" element={<DataScreen />} />
-          {(isGuest(account) || expired) && <Route path="/acceso" element={<AuthScreen />} />}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Suspense>
+      <UpdateGate>
+        <BannerHost />
+        <Suspense fallback={null}>
+          <Routes>
+            <Route element={<TabLayout />}>
+              <Route index element={<HomeScreen />} />
+              <Route path="/entrenar" element={<TrainScreen />} />
+              <Route path="/historial" element={<HistoryScreen />} />
+              <Route path="/progreso" element={<ProgressScreen />} />
+            </Route>
+            <Route path="/entreno" element={<LiveWorkoutScreen />} />
+            <Route path="/historial/:id" element={<WorkoutDetailScreen />} />
+            <Route path="/progreso/:id" element={<ExerciseProgressScreen />} />
+            <Route path="/rutina/:id" element={<RoutineScreen />} />
+            <Route path="/rutina/:id/editar" element={<RoutineEditor />} />
+            <Route path="/plantilla/:id" element={<TemplateScreen />} />
+            <Route path="/generar" element={<GeneratorScreen />} />
+            <Route path="/dietas/*" element={<DietRoutes />} />
+            <Route path="/perfil" element={<ProfileScreen />} />
+            <Route path="/perfil/datos" element={<DataScreen />} />
+            {(isGuest(account) || expired) && <Route path="/acceso" element={<AuthScreen />} />}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </UpdateGate>
     </AccountContext>
   )
 }

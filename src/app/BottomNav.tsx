@@ -3,7 +3,7 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { SessionBar } from '@/features/workout/SessionBar'
 import { applyUpdate, pwaStore } from '@/lib/pwa'
 
-/** La versión nueva se aplica cuando el usuario quiere: nunca en mitad de algo. */
+/** Para una versión que llega con la app ya en uso; al entrar, la pide UpdateGate. */
 function UpdateBar() {
   if (!pwaStore.use().updateReady) return null
   return (
