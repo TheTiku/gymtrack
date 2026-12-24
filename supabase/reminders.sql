@@ -34,6 +34,8 @@ revoke all on public.push_subscriptions from anon, authenticated;
 grant select, delete on public.push_subscriptions to authenticated;
 grant insert (endpoint, timezone), update (endpoint, timezone) on public.push_subscriptions to authenticated;
 grant all on public.push_subscriptions to service_role;
+-- Los proyectos nuevos de Supabase no dan este permiso solos; lo usa gymtrack_due_reminders.
+grant select on public.profiles to service_role;
 
 drop policy if exists "Solo lo propio" on public.push_subscriptions;
 create policy "Solo lo propio" on public.push_subscriptions for all to authenticated

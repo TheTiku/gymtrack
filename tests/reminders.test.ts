@@ -21,14 +21,21 @@ const subscribe = (user: string, endpoint: string, timezone = 'Europe/Madrid') =
             on conflict (endpoint) do update set endpoint = excluded.endpoint, timezone = excluded.timezone`)
 const profile = (user: string, reminder: unknown) =>
   pg.exec(`insert into public.profiles (user_id, id, data) values ('${user}', 'me', '${JSON.stringify({ reminder })}')`)
-const claim = async (at: string) =>
-  (await pg.query<{ e: string }>(`select * from public.gymtrack_claim_reminders('${at}') as e order by 1`)).rows.map((r) => r.e)
+// Con el mismo papel que la función de Supabase, para comprobar también sus permisos.
+const claim = async (at: string) => {
+  await pg.exec('set role service_role')
+  try {
+    return (await pg.query<{ e: string }>(`select * from public.gymtrack_claim_reminders('${at}') as e order by 1`)).rows.map((r) => r.e)
+  } finally {
+    await pg.exec('reset role')
+  }
+}
 
 beforeAll(async () => {
   pg = new PGlite()
   await pg.exec(`
-    create role anon; create role authenticated; create role service_role;
-    create schema auth; grant usage on schema auth, public to anon, authenticated;
+    create role anon; create role authenticated; create role service_role bypassrls;
+    create schema auth; grant usage on schema auth, public to anon, authenticated, service_role;
     create table auth.users (id uuid primary key);
     create function auth.uid() returns uuid language sql stable as
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
