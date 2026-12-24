@@ -17,7 +17,7 @@ git remote add origin https://github.com/TU-USUARIO/TU-REPOSITORIO.git
 ## 2. Preparar el repositorio (antes del primer envío)
 1. **Settings > Pages > Source**: elige **GitHub Actions**.
 2. **Settings > Secrets and variables > Actions > Variables** (no *Secrets*): crea `VITE_SUPABASE_URL` y
-   `VITE_SUPABASE_ANON_KEY` con los valores de tu `.env.local`. Con recordatorios, también `VITE_VAPID_PUBLIC_KEY`.
+   `VITE_SUPABASE_ANON_KEY` con los valores de tu `.env.local`.
    Sin estas variables la app se publica igual, en modo «sin cuenta».
 
 ## 3. Publicar

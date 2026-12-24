@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { describeReminder } from '@/features/reminders/reminders'
-import { isPushService, publicKeyOf, vapidHeader } from '../supabase/functions/recordatorios/webpush'
+import { createKeys, isPushService, publicKeyOf, vapidHeader } from '../supabase/functions/recordatorios/webpush'
 
 const ANA = '00000000-0000-0000-0000-00000000000a'
 const LUIS = '00000000-0000-0000-0000-00000000000b'
@@ -101,6 +101,19 @@ it('cada usuario solo ve y cambia sus dispositivos, y nadie lanza los avisos', a
     await expect(as(ANA, `select * from public.gymtrack_${fn}_reminders()`)).rejects.toThrow(/permission denied/)
 })
 
+it('las claves de los avisos solo las lee el servidor; la app, solo la pública', async () => {
+  const config = () => pg.query<{ cron_secret: string }>('select * from public.gymtrack_push_config').then((r) => r.rows)
+  const [before] = await config()
+  expect(before!.cron_secret.length).toBeGreaterThan(60)
+  await pg.exec(readFileSync('supabase/reminders.sql', 'utf8')) // repetirlo no las cambia
+  expect(await config()).toEqual([before])
+  await pg.exec("set role service_role; update public.gymtrack_push_config set private_key = '{}', public_key = 'P' where private_key is null; reset role")
+  expect(await as(ANA, 'select public.gymtrack_push_key() as k')).toEqual([{ k: 'P' }])
+  await expect(as(null, 'select public.gymtrack_push_key()')).rejects.toThrow(/permission denied/)
+  for (const user of [ANA, null])
+    await expect(as(user, 'select * from public.gymtrack_push_config')).rejects.toThrow(/permission denied/)
+})
+
 it('solo se envía a los servicios de avisos de los navegadores', () => {
   for (const ok of ['https://fcm.googleapis.com/fcm/send/abc', 'https://web.push.apple.com/abc', 'https://updates.push.services.mozilla.com/wpush/v2/x', 'https://db5p.notify.windows.com/w/?token=x'])
     expect(isPushService(ok), ok).toBe(true)
@@ -109,11 +122,11 @@ it('solo se envía a los servicios de avisos de los navegadores', () => {
 })
 
 it('la firma VAPID es válida para la clave pública que usa el navegador', async () => {
-  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])
-  const jwk = await crypto.subtle.exportKey('jwk', pair.privateKey)
+  const { private_key: jwk, public_key } = await createKeys()
   const now = Date.parse('2026-12-24')
   const header = await vapidHeader('https://fcm.googleapis.com/fcm/send/abc', jwk, 'mailto:a@example.com', now)
   const [, token, k] = /^vapid t=([\w.-]+), k=([\w-]+)$/.exec(header)!
+  expect(k).toBe(public_key)
   expect(k).toBe(publicKeyOf(jwk))
   const raw = Buffer.from(k!, 'base64url')
   expect(raw).toHaveLength(65)

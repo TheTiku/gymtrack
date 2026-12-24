@@ -1,10 +1,8 @@
 import { useAccount } from '@/app/account'
 import { isCloudConfigured, getSupabase } from '@/lib/supabase'
 
-const publicKey = import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined
-
-/** Los envía Supabase (ver docs/recordatorios.md): sin configurarlo, no se ofrecen. */
-export const areRemindersConfigured = isCloudConfigured && Boolean(publicKey)
+/** Los envía Supabase: ver docs/recordatorios.md. */
+export const areRemindersConfigured = isCloudConfigured
 
 export interface Reminder {
   /** 1 = lunes … 7 = domingo. */
@@ -33,6 +31,13 @@ const currentSubscription = async () =>
 
 export const isSubscribed = async () => Notification.permission === 'granted' && (await currentSubscription()) !== null
 
+async function fetchPublicKey(): Promise<string> {
+  const { data, error } = await (await getSupabase()).rpc('gymtrack_push_key')
+  if (error) throw error
+  if (!data) throw new Error('Los recordatorios no están configurados en Supabase')
+  return data as string
+}
+
 async function register(endpoint: string) {
   const { timeZone } = Intl.DateTimeFormat().resolvedOptions()
   const { error } = await (await getSupabase())
@@ -45,8 +50,9 @@ async function register(endpoint: string) {
 export async function subscribe(): Promise<boolean> {
   // Lo primero: iOS solo muestra la pregunta como respuesta directa a un toque.
   if ((await Notification.requestPermission()) !== 'granted') return false
+  const applicationServerKey = await fetchPublicKey()
   const { pushManager } = await navigator.serviceWorker.ready
-  const subscription = await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: publicKey })
+  const subscription = await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey })
   try {
     await register(subscription.endpoint)
   } catch (error) {

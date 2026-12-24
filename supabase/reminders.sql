@@ -2,7 +2,7 @@
 -- Se puede repetir sin perder datos. La programación va aparte: ver docs/recordatorios.md
 --
 -- Los días y la hora están en el perfil (data -> 'reminder'), que se sincroniza.
--- Aquí se guarda a qué dispositivos hay que avisar.
+-- Aquí se guarda a qué dispositivos hay que avisar y las claves para hacerlo.
 
 create table if not exists public.push_subscriptions (
   endpoint text primary key check (endpoint like 'https://%' and char_length(endpoint) <= 1000),
@@ -76,6 +76,30 @@ as $$
   where s.endpoint = d.endpoint and s.last_sent_on is distinct from d.local_day
   returning s.endpoint
 $$;
+
+-- Claves de los avisos, en una sola fila. Nadie las escribe: cron_secret se genera aquí y
+-- las otras dos las crea la función la primera vez. Solo las leen la función y la tarea.
+create table if not exists public.gymtrack_push_config (
+  id boolean primary key default true check (id),
+  cron_secret text not null default gen_random_uuid()::text || gen_random_uuid()::text,
+  private_key jsonb,
+  public_key text
+);
+alter table public.gymtrack_push_config enable row level security;
+revoke all on public.gymtrack_push_config from anon, authenticated;
+grant select, update on public.gymtrack_push_config to service_role;
+insert into public.gymtrack_push_config default values on conflict do nothing;
+
+-- Lo único que ve la app: la clave pública, que el navegador pide para activar los avisos.
+create or replace function public.gymtrack_push_key()
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$ select public_key from public.gymtrack_push_config $$;
+revoke all on function public.gymtrack_push_key() from public, anon;
+grant execute on function public.gymtrack_push_key() to authenticated;
 
 revoke all on function public.gymtrack_due_reminders(timestamptz) from public, anon, authenticated;
 revoke all on function public.gymtrack_claim_reminders(timestamptz) from public, anon, authenticated;

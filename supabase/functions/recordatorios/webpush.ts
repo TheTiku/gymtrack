@@ -11,6 +11,13 @@ export function publicKeyOf({ x, y }: JsonWebKey): string {
   return base64url(new Uint8Array([4, ...bytes(x), ...bytes(y)]))
 }
 
+/** Claves nuevas, tal como se guardan en gymtrack_push_config. */
+export async function createKeys() {
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])
+  const { kty, crv, x, y, d } = await crypto.subtle.exportKey('jwk', pair.privateKey)
+  return { private_key: { kty, crv, x, y, d }, public_key: publicKeyOf({ x, y }) }
+}
+
 /**
  * Los usuarios registran la dirección a la que se envía: solo se admiten los servicios
  * de los navegadores, para que nadie use el servidor para llamar a otros sitios.
