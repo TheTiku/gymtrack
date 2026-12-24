@@ -13,6 +13,7 @@ import { BackButton } from '@/ui/Page'
 import { Segmented } from '@/ui/Segmented'
 import { Sheet } from '@/ui/Sheet'
 import { InstallRow } from './InstallRow'
+import { PhotoSection } from './PhotoSection'
 import { saveProfile, type Profile } from './profile'
 
 const ACCENTS = [
@@ -44,6 +45,7 @@ export function ProfileScreen() {
       <h1 className="mt-2 mb-6 text-2xl font-bold tracking-tight">Perfil</h1>
 
       <div className="space-y-7">
+        <PhotoSection profile={profile} onChange={(photo) => save({ photo })} />
         <NameField name={profile.name} onSave={(name) => save({ name })} />
         <Segmented
           label="Objetivo"

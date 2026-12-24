@@ -5,12 +5,15 @@ import type { DietPreferences } from '@/features/diet/dishes'
 import type { Reminder } from '@/features/reminders/reminders'
 import { isHexColor } from '@/lib/color'
 import type { ThemePreference } from '@/lib/theme'
+import { isPhoto } from './photo'
 
 export type Units = 'kg' | 'lb'
 export type Goal = 'fuerza' | 'hipertrofia' | 'perdida_grasa'
 
 export interface Profile {
   name: string
+  /** Modelo o imagen pequeña (ver photo.ts). Sin ella, se muestra la inicial del nombre. */
+  photo?: string
   units: Units
   goal: Goal
   accent: string
@@ -34,6 +37,7 @@ export const DEFAULT_PROFILE: Profile = {
 export function normalizeProfile(stored?: Partial<Profile>): Profile {
   const profile = { ...DEFAULT_PROFILE, ...stored }
   if (!isHexColor(profile.accent)) profile.accent = DEFAULT_PROFILE.accent
+  if (!isPhoto(profile.photo)) delete profile.photo
   return profile
 }
 

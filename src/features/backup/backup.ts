@@ -3,6 +3,7 @@ import { SLOTS } from '@/features/diet/plan'
 import { EXCLUSIONS } from '@/features/diet/dishes'
 import { ACTIVITY } from '@/features/diet/calculator'
 import { METRIC_IDS } from '@/features/body/model'
+import { isPhoto } from '@/features/profile/photo'
 import { parseDay } from './csv'
 
 
@@ -46,6 +47,7 @@ const CHECKS: Record<Collection, Check> = {
   // Lo que falte en el perfil se completa con los valores por defecto.
   profiles: shape({
     name: optional(text),
+    photo: optional(isPhoto),
     units: optional(oneOf('kg', 'lb')),
     goal: optional(oneOf('fuerza', 'hipertrofia', 'perdida_grasa')),
     accent: optional(text),

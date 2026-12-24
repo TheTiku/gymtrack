@@ -7,7 +7,8 @@ import { bodyToCsv, importCsv, workoutsToCsv } from '@/features/backup/tables'
 import { DEFAULT_PREFERENCES } from '@/features/diet/dishes'
 import { generatePlan } from '@/features/diet/plan'
 import { EXERCISES } from '@/features/exercises/catalog'
-import { DEFAULT_PROFILE } from '@/features/profile/profile'
+import { DEFAULT_PROFILE, normalizeProfile } from '@/features/profile/profile'
+import { modelPhoto, PHOTO_MODELS } from '@/features/profile/photo'
 import type { SavedWorkout, WorkoutSet } from '@/features/workout/model'
 import { newRoutineExercise, newDay } from '@/features/routines/model'
 
@@ -40,12 +41,21 @@ async function seed(owner: string) {
   const { id, ...data } = workout
   const put = (c: (typeof COLLECTIONS)[number], key: string, value: unknown) => updateRecord(c, owner, key, () => value)
   await put('workouts', id, data)
-  await put('profiles', 'me', { ...DEFAULT_PROFILE, name: 'Ana', reminder: { days: [1], time: '18:00' } })
+  await put('profiles', 'me', { ...DEFAULT_PROFILE, name: 'Ana', photo: `data:image/jpeg;base64,${'A'.repeat(20_000)}`, reminder: { days: [1], time: '18:00' } })
   await put('routines', 'r1', { name: 'R', createdAt: 1, days: [newDay('Día 1', [newRoutineExercise(A.id, 3, [8, 12], 90)])] })
   await put('body_entries', '2026-12-20', { peso: 80.5 })
   await put('goals', 'semana-entrenos', { period: 'semana', metric: 'entrenos', target: 3 })
   await put('meal_plans', 'p1', plan)
 }
+
+it('la foto de perfil es un modelo o una imagen pequeña; lo demás se descarta', () => {
+  const photoOf = (photo?: string) => normalizeProfile({ photo }).photo
+  const image = 'data:image/jpeg;base64,/9j/4A=='
+  expect(photoOf(image)).toBe(image)
+  for (const id of Object.keys(PHOTO_MODELS)) expect(photoOf(modelPhoto(id))).toBe(modelPhoto(id))
+  for (const bad of [undefined, '', 'modelo:nada', 'modelo:toString', 'https://malo.com/a.jpg', 'data:image/svg+xml;base64,AAAA', image + 'A'.repeat(200_000)])
+    expect(normalizeProfile({ photo: bad })).toEqual(DEFAULT_PROFILE)
+})
 
 describe('copia de seguridad', () => {
   it('se recupera entera en otro dispositivo o cuenta', async () => {

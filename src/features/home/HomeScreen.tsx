@@ -1,6 +1,7 @@
-import { ChevronRight, UserRound, UtensilsCrossed } from 'lucide-react'
+import { ChevronRight, UtensilsCrossed } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAccount } from '@/app/account'
+import { Avatar } from '@/features/profile/Avatar'
 import { streakOf } from '@/features/progress/stats'
 import { useWorkouts } from '@/features/workout/model'
 import { Page } from '@/ui/Page'
@@ -21,9 +22,9 @@ export function HomeScreen() {
         <Link
           to="/perfil"
           aria-label="Perfil"
-          className="grid size-11 shrink-0 place-items-center rounded-full bg-raised font-semibold"
+          className="shrink-0 rounded-full"
         >
-          {profile.name ? profile.name.charAt(0).toUpperCase() : <UserRound size={20} aria-hidden />}
+          <Avatar profile={profile} className="size-11" />
         </Link>
       }
     >
