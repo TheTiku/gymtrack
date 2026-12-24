@@ -1,0 +1,148 @@
+@import 'tailwindcss';
+
+/* Los colores salen de variables para poder cambiar tema y acento en vivo. */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-danger: var(--danger);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-ink: var(--accent-ink);
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #0a0a0b;
+  --surface: #151517;
+  --raised: #202024;
+  --line: #2a2a2f;
+  --control: #74747e; /* bordes de controles: contraste 3:1 */
+  --ink: #f4f4f5;
+  --muted: #a3a3ad;
+  --danger: #ff7b72;
+  --accent: #c6f135;
+  --on-accent: #0a0a0b;
+  --accent-ink: #c6f135; /* acento legible como texto sobre el fondo */
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f4f2;
+  --surface: #ffffff;
+  --raised: #e9e9e6;
+  --line: #dcdcd8;
+  --control: #7f7f86;
+  --ink: #131315;
+  --muted: #5c5c64;
+  --danger: #b42318;
+  --accent-ink: #4f6400;
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    overscroll-behavior-y: none;
+  }
+  button,
+  a,
+  label {
+    touch-action: manipulation;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* Bottom sheet sobre <dialog>: el navegador gestiona foco, Escape y fondo inerte. */
+.sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 32rem;
+  max-height: 92dvh;
+  margin: 0 auto;
+  translate: 0 100%;
+  transition:
+    translate 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    overlay 280ms allow-discrete,
+    display 280ms allow-discrete;
+}
+.sheet[open] {
+  translate: 0 0;
+  @starting-style {
+    translate: 0 100%;
+  }
+}
+.sheet::backdrop {
+  background: rgb(0 0 0 / 0);
+  transition:
+    background 280ms,
+    overlay 280ms allow-discrete,
+    display 280ms allow-discrete;
+}
+.sheet[open]::backdrop {
+  background: rgb(0 0 0 / 0.6);
+  @starting-style {
+    background: rgb(0 0 0 / 0);
+  }
+}
+
+.enter {
+  animation: enter 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+.banner {
+  animation: banner 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes banner {
+  from {
+    opacity: 0;
+    transform: translateY(-120%);
+  }
+}
+.trophy {
+  animation: trophy 700ms 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes trophy {
+  from {
+    transform: rotate(-35deg) scale(0.4);
+  }
+  50% {
+    transform: rotate(14deg) scale(1.25);
+  }
+}

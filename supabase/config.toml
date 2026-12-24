@@ -1,0 +1,3 @@
+# La función comprueba su propia clave (CRON_SECRET): la llama la base de datos, no un usuario.
+[functions.recordatorios]
+verify_jwt = false

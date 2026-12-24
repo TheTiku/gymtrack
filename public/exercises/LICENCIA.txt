@@ -1,0 +1,3 @@
+Ilustraciones de Everkinetic (https://github.com/everkinetic/data), creado por Greg Priday.
+Licencia Creative Commons Atribución-CompartirIgual 4.0: https://creativecommons.org/licenses/by-sa/4.0/deed.es
+Archivos sin modificar, salvo el nombre: <id>-1.svg es la posición inicial y <id>-2.svg la final.

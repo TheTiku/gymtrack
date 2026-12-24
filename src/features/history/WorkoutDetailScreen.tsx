@@ -1,0 +1,125 @@
+import { Award, Trophy } from 'lucide-react'
+import { Navigate, useLocation, useParams } from 'react-router-dom'
+import { useAccount } from '@/app/account'
+import { getExercise } from '@/features/exercises/catalog'
+import { ExerciseThumb } from '@/features/exercises/ExerciseImage'
+import { supersetLabels } from '@/features/workout/edits'
+import { useWorkouts, workoutTotals } from '@/features/workout/model'
+import { bestRecords, findRecords, formatRecord, RECORD_LABEL } from '@/features/workout/records'
+import { reachedWith } from '@/features/progress/achievements'
+import { useGoals } from '@/features/progress/goals'
+import { duration } from '@/lib/time'
+import { formatVolume, formatWeight } from '@/lib/units'
+import { BackButton } from '@/ui/Page'
+
+/** Detalle de un entreno; también es el resumen que se ve al terminarlo. */
+export function WorkoutDetailScreen() {
+  const { owner, profile } = useAccount()
+  const { units } = profile
+  const { id } = useParams()
+  const justFinished = Boolean((useLocation().state as { justFinished?: boolean } | null)?.justFinished)
+  const workouts = useWorkouts(owner)
+  const goals = useGoals(owner)
+  if (!workouts) return null
+  const workout = workouts.find((w) => w.id === id)
+  if (!workout) return <Navigate to="/historial" replace />
+
+  const records = bestRecords(findRecords(workout, workouts.filter((w) => w.startedAt < workout.startedAt)))
+  const reached = justFinished && goals ? reachedWith(workout.id, workouts, goals, units) : []
+  const totals = workoutTotals(workout)
+  const labels = supersetLabels(workout.exercises)
+  const date = new Date(workout.startedAt).toLocaleString('es-ES', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+
+  return (
+    <main className="enter mx-auto w-full max-w-lg px-5 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-12">
+      <BackButton to="/historial" />
+      {justFinished && <p className="mt-2 font-semibold text-accent-ink">Entreno guardado. Buen trabajo.</p>}
+      <h1 className="mt-1 text-2xl font-bold tracking-tight text-balance">{workout.name}</h1>
+      <p className="mt-1 text-muted first-letter:uppercase">{date}</p>
+
+      <dl className="mt-5 grid grid-cols-3 divide-x divide-line rounded-2xl bg-surface py-4 text-center">
+        {[
+          ['Duración', duration(totals.ms)],
+          ['Series', String(totals.sets)],
+          ['Volumen', formatVolume(totals.volume, units)],
+        ].map(([label, value]) => (
+          <div key={label} className="flex flex-col-reverse px-1">
+            <dt className="text-sm text-muted">{label}</dt>
+            <dd className="font-mono font-bold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {reached.length > 0 && (
+        <ul className="mt-4 space-y-2.5 rounded-2xl bg-surface p-4 font-medium">
+          {reached.map((text) => (
+            <li key={text} className="flex items-center gap-3">
+              <Award size={22} className="shrink-0 text-accent-ink" aria-hidden />
+              {text}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {records.length > 0 && (
+        <section className="mt-4 rounded-2xl bg-accent p-4 text-on-accent">
+          <h2 className="flex items-center gap-2 font-bold">
+            <Trophy size={20} aria-hidden />
+            {records.length === 1 ? '1 récord personal' : `${records.length} récords personales`}
+          </h2>
+          <ul className="mt-2 space-y-1.5 text-sm">
+            {records.map((r) => (
+              <li key={`${r.exerciseId}-${r.kind}`} className="flex justify-between gap-4">
+                <span>
+                  {getExercise(r.exerciseId).name}: {RECORD_LABEL[r.kind].replace(/^[A-Z]/, (c) => (r.kind === '1rm' ? c : c.toLowerCase()))}
+                </span>
+                <span className="shrink-0 font-mono font-bold">
+                  {formatRecord(r, units)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="mt-6 space-y-6">
+        {workout.exercises.map((entry, i) => {
+          const exercise = getExercise(entry.exerciseId)
+          let number = 0
+          return (
+            <section key={entry.id}>
+              <header className="flex items-center gap-3">
+                <ExerciseThumb id={exercise.id} className="size-12" />
+                <div>
+                  {labels[i] && <p className="text-sm font-semibold text-accent-ink">Superserie {labels[i]}</p>}
+                  <h2 className="font-semibold">{exercise.name}</h2>
+                </div>
+              </header>
+              <ol className="mt-2 divide-y divide-line">
+                {entry.sets.map((set) => (
+                  <li key={set.id} className="flex min-h-10 items-center gap-4">
+                    <span className="w-28 text-sm text-muted">{set.warmup ? 'Calentamiento' : `Serie ${++number}`}</span>
+                    <span className="flex-1 font-mono font-semibold">
+                      {set.weight ? `${formatWeight(set.weight, units)} × ${set.reps}` : `${set.reps} reps`}
+                    </span>
+                    {set.rpe !== null && (
+                      <span className="font-mono text-sm text-muted">RPE {String(set.rpe).replace('.', ',')}</span>
+                    )}
+                  </li>
+                ))}
+              </ol>
+              {entry.notes && <p className="mt-2 rounded-xl bg-surface px-4 py-3 text-sm whitespace-pre-wrap">{entry.notes}</p>}
+            </section>
+          )
+        })}
+      </div>
+    </main>
+  )
+}

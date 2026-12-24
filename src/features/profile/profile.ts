@@ -1,0 +1,46 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { getRecord, PROFILE_ID, updateRecord } from '@/db/local'
+import type { DietBody } from '@/features/diet/calculator'
+import type { DietPreferences } from '@/features/diet/dishes'
+import type { Reminder } from '@/features/reminders/reminders'
+import { isHexColor } from '@/lib/color'
+import type { ThemePreference } from '@/lib/theme'
+
+export type Units = 'kg' | 'lb'
+export type Goal = 'fuerza' | 'hipertrofia' | 'perdida_grasa'
+
+export interface Profile {
+  name: string
+  units: Units
+  goal: Goal
+  accent: string
+  theme: ThemePreference
+  /** Datos de la calculadora de calorías; el peso se lee de los registros corporales. */
+  dietBody?: DietBody
+  dietPreferences?: DietPreferences
+  /** Lo lee también supabase/reminders.sql: no cambies su forma sin cambiarlo allí. */
+  reminder?: Reminder
+}
+
+export const DEFAULT_PROFILE: Profile = {
+  name: '',
+  units: 'kg',
+  goal: 'hipertrofia',
+  accent: '#C6F135',
+  theme: 'dark',
+}
+
+/** Completa y sanea lo guardado: puede venir de otra versión de la app. */
+export function normalizeProfile(stored?: Partial<Profile>): Profile {
+  const profile = { ...DEFAULT_PROFILE, ...stored }
+  if (!isHexColor(profile.accent)) profile.accent = DEFAULT_PROFILE.accent
+  return profile
+}
+
+/** Perfil del usuario actual; undefined mientras se lee de la base local. */
+export function useProfile(owner: string): Profile | undefined {
+  return useLiveQuery(async () => normalizeProfile(await getRecord<Partial<Profile>>('profiles', owner, PROFILE_ID)), [owner])
+}
+
+export const saveProfile = (owner: string, patch: Partial<Profile>) =>
+  updateRecord<Profile>('profiles', owner, PROFILE_ID, (current) => ({ ...normalizeProfile(current), ...patch }))

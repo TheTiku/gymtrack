@@ -1,0 +1,146 @@
+import { useState } from 'react'
+import { ChevronDown, Dumbbell, Plus } from 'lucide-react'
+import { Navigate, useNavigate } from 'react-router-dom'
+import { useAccount } from '@/app/account'
+import { getExercise, type Exercise } from '@/features/exercises/catalog'
+import { ExerciseSheet } from '@/features/exercises/ExerciseSheet'
+import { vibrate } from '@/lib/notify'
+import { clock, useNow } from '@/lib/time'
+import { formatVolume, formatWeight } from '@/lib/units'
+import { showBanner } from '@/ui/Banner'
+import { Button } from '@/ui/Button'
+import { EmptyState } from '@/ui/Page'
+import { newEntry, patchSet, supersetLabels } from './edits'
+import { ExerciseCard } from './ExerciseCard'
+import { ExercisePicker } from './ExercisePicker'
+import { FinishSheet } from './FinishSheet'
+import { sessionsOf, useWorkouts, type Workout, type WorkoutSet } from './model'
+import { DEFAULT_REST } from './progression'
+import { findRecords, RECORD_LABEL, type PersonalRecord } from './records'
+import { RestBar } from './RestBar'
+import { editWorkout, startRest, useDraft } from './session'
+
+export function LiveWorkoutScreen() {
+  const { owner, profile } = useAccount()
+  const draft = useDraft()
+  const history = useWorkouts(owner)
+  const navigate = useNavigate()
+  const [picking, setPicking] = useState(false)
+  const [finishing, setFinishing] = useState(false)
+  const [shown, setShown] = useState<Exercise | null>(null)
+
+  if (!draft) return <Navigate to="/entrenar" replace />
+  if (!history) return null
+  const { workout, rest } = draft
+  const labels = supersetLabels(workout.exercises)
+
+  function addExercises(ids: string[]) {
+    const entries = ids.map((id) => {
+      // Se repite lo de la última vez: mismo descanso y número de series.
+      const last = history?.flatMap((w) => w.exercises).find((e) => e.exerciseId === id)
+      const setCount = last?.sets.filter((s) => !s.warmup).length || 3
+      return newEntry(id, last?.restSeconds ?? DEFAULT_REST[profile.goal], setCount)
+    })
+    editWorkout((w) => ({ ...w, exercises: [...w.exercises, ...entries] }))
+  }
+
+  function toggleSet(entryId: string, setId: string, values: Partial<WorkoutSet>) {
+    const updated = patchSet(workout, entryId, setId, values)
+    editWorkout(() => updated)
+    if (!values.done) return
+    vibrate(30)
+
+    const records = findRecords(updated, history ?? []).filter((r) => r.setId === setId)
+    if (records.length > 0) {
+      vibrate([80, 60, 80, 60, 200])
+      showBanner({
+        icon: 'record',
+        title: records.length === 1 ? 'Nuevo récord' : `${records.length} récords de una vez`,
+        text: records.map((r) => recordText(r, profile.units)).join(' · '),
+      })
+    }
+
+    const index = updated.exercises.findIndex((e) => e.id === entryId)
+    const entry = updated.exercises[index]!
+    const following = updated.exercises[index + 1]
+    // En una superserie se pasa al siguiente ejercicio y solo se descansa tras el último.
+    if (entry.linkedToNext && following) document.getElementById(following.id)?.scrollIntoView({ behavior: 'smooth' })
+    else startRest(entry.restSeconds, nextExercise(updated, index))
+  }
+
+  return (
+    <>
+      <header className="sticky top-0 z-10 border-b border-line bg-bg pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex min-h-16 max-w-lg items-center gap-2 px-3">
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            aria-label="Minimizar entreno"
+            className="grid size-11 place-items-center rounded-full"
+          >
+            <ChevronDown size={26} aria-hidden />
+          </button>
+          <h1 className="flex-1">
+            <span className="block text-xs text-muted">Entreno en curso</span>
+            <Elapsed since={workout.startedAt} />
+          </h1>
+          <Button onClick={() => setFinishing(true)} className="min-h-11! w-auto!">
+            Terminar
+          </Button>
+        </div>
+      </header>
+
+      <main className="enter mx-auto w-full max-w-lg space-y-3 px-3 pt-4 pb-48">
+        {workout.exercises.length === 0 && (
+          <EmptyState icon={Dumbbell} title="Elige tu primer ejercicio">
+            El tiempo ya corre. Verás lo que hiciste la última vez y qué intentar hoy.
+          </EmptyState>
+        )}
+        {workout.exercises.map((entry, i) => (
+          <ExerciseCard
+            key={entry.id}
+            entry={entry}
+            superset={labels[i] ?? null}
+            hasNext={i < workout.exercises.length - 1}
+            last={sessionsOf(entry.exerciseId, history)[0]}
+            onShowExercise={() => setShown(getExercise(entry.exerciseId))}
+            onToggleSet={(setId, values) => toggleSet(entry.id, setId, values)}
+          />
+        ))}
+        <Button variant={workout.exercises.length ? 'secondary' : 'primary'} onClick={() => setPicking(true)}>
+          <Plus size={20} aria-hidden />
+          Añadir ejercicios
+        </Button>
+      </main>
+
+      {rest && (
+        <div className="fixed inset-x-0 bottom-0 z-10 bg-surface pb-[env(safe-area-inset-bottom)]">
+          <RestBar rest={rest} />
+        </div>
+      )}
+
+      <ExercisePicker open={picking} onClose={() => setPicking(false)} onAdd={addExercises} />
+      <ExerciseSheet exercise={shown} onClose={() => setShown(null)} />
+      <FinishSheet open={finishing} workout={workout} onClose={() => setFinishing(false)} />
+    </>
+  )
+}
+
+const Elapsed = ({ since }: { since: number }) => (
+  <span role="timer" className="block font-mono text-xl leading-tight font-bold">
+    {clock((useNow() - since) / 1000)}
+  </span>
+)
+
+function recordText({ kind, value }: PersonalRecord, units: 'kg' | 'lb') {
+  const amount = kind === 'reps' ? `${value}` : kind === 'volumen' ? formatVolume(value, units) : formatWeight(Math.round(value * 10) / 10, units)
+  return `${RECORD_LABEL[kind]}: ${amount}`
+}
+
+/** Ejercicio que toca tras el descanso: el mismo (o su superserie) si le quedan series; si no, otro posterior. */
+function nextExercise(workout: Workout, index: number): string | null {
+  const { exercises } = workout
+  let start = index
+  while (exercises[start - 1]?.linkedToNext) start--
+  return exercises.slice(start).find((e) => e.sets.some((s) => !s.done))?.exerciseId ?? null
+}

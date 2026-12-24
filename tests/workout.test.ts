@@ -1,0 +1,193 @@
+import { existsSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { EXERCISES, filterExercises, getExercise } from '@/features/exercises/catalog'
+import { addSet, finished, newEntry, patchSet, removeEntry, supersetLabels } from '@/features/workout/edits'
+import type { WorkingSet, Workout, WorkoutSet } from '@/features/workout/model'
+import { estimate1RM, proposedValues, suggestNext } from '@/features/workout/progression'
+import { bestRecords, findRecords } from '@/features/workout/records'
+import { clock, dayKey, duration, monthGrid, weekDays } from '@/lib/time'
+import { formatWeight, fromKg, parseNumber, toKg } from '@/lib/units'
+
+const BENCH = '0042'
+let n = 0
+const ws = (weight: number, reps: number, rpe: number | null = null): WorkingSet => ({ id: `s${n++}`, weight, reps, rpe })
+const set = (weight: number | null, reps: number | null, extra: Partial<WorkoutSet> = {}): WorkoutSet => ({
+  id: `s${n++}`, warmup: false, weight, reps, rpe: null, done: true, ...extra,
+})
+const workout = (...exercises: [string, WorkoutSet[]][]): Workout => ({
+  name: '', startedAt: 0, endedAt: 1,
+  exercises: exercises.map(([id, sets]) => ({ ...newEntry(id, 90, 0), sets })),
+})
+
+describe('1RM estimado', () => {
+  it('usa Epley', () => {
+    expect(estimate1RM(100, 1)).toBe(100)
+    expect(estimate1RM(100, 10)).toBeCloseTo(133.33, 2)
+  })
+  it('no inventa un valor sin peso o con demasiadas repeticiones', () => {
+    expect(estimate1RM(0, 10)).toBeNull()
+    expect(estimate1RM(50, 0)).toBeNull()
+    expect(estimate1RM(50, 13)).toBeNull()
+  })
+})
+
+describe('sobrecarga progresiva', () => {
+  const kg = { goal: 'hipertrofia', units: 'kg' } as const
+  const bench = getExercise(BENCH)
+  it('sube el peso al completar el rango en todas las series', () => {
+    expect(suggestNext([ws(60, 12), ws(60, 12)], bench, kg)).toEqual({ weight: 62.5, reps: 8, action: 'mas_peso' })
+    expect(suggestNext([ws(100, 12)], getExercise('0122'), kg)?.weight).toBe(105)
+  })
+  it('si falta alguna serie, pide una repetición más con el mismo peso', () => {
+    expect(suggestNext([ws(60, 12), ws(60, 10)], bench, kg)).toEqual({ weight: 60, reps: 11, action: 'mas_reps' })
+  })
+  it('ignora las series más ligeras', () => {
+    expect(suggestNext([ws(40, 5), ws(60, 12)], bench, kg)?.action).toBe('mas_peso')
+  })
+  it('consolida si la última vez fue al límite', () => {
+    expect(suggestNext([ws(60, 9, 10), ws(60, 8, 9.5)], bench, kg)).toEqual({ weight: 60, reps: 8, action: 'repetir' })
+  })
+  it('el rango depende del objetivo', () => {
+    expect(suggestNext([ws(100, 6)], bench, { goal: 'fuerza', units: 'kg' })).toMatchObject({ weight: 102.5, reps: 3 })
+  })
+  it('con pesos muy pequeños exige más margen antes de subir', () => {
+    const raise = getExercise('0018')
+    expect(suggestNext([ws(4, 12)], raise, kg)?.action).toBe('mas_reps')
+    expect(suggestNext([ws(4, 15)], raise, kg)).toMatchObject({ weight: 6, action: 'mas_peso' })
+  })
+  it('con peso corporal suma repeticiones', () => {
+    expect(suggestNext([ws(0, 20)], getExercise('0077'), kg)).toEqual({ weight: 0, reps: 21, action: 'mas_reps' })
+  })
+  it('en libras propone pesos redondos', () => {
+    const next = suggestNext([ws(toKg(135, 'lb'), 12)], bench, { goal: 'hipertrofia', units: 'lb' })!
+    expect(fromKg(next.weight, 'lb')).toBe(140)
+  })
+  it('sin historial no sugiere nada', () => expect(suggestNext([], bench, kg)).toBeNull())
+})
+
+describe('valores propuestos', () => {
+  const suggestion = { weight: 60, reps: 10, action: 'mas_reps' } as const
+  it('parte de la sugerencia y sigue lo hecho hoy', () => {
+    const empty = set(null, null, { done: false })
+    expect(proposedValues([empty], 0, suggestion, 'kg')).toEqual({ weight: 60, reps: 10 })
+    expect(proposedValues([set(60, 9), empty], 1, suggestion, 'kg')).toEqual({ weight: 60, reps: 10 })
+    expect(proposedValues([set(50, 12), empty], 1, suggestion, 'kg')).toEqual({ weight: 50, reps: 12 })
+    expect(proposedValues([empty], 0, null, 'kg')).toEqual({ weight: null, reps: null })
+  })
+  it('calienta con la mitad del peso', () => {
+    expect(proposedValues([set(null, null, { warmup: true })], 0, suggestion, 'kg')).toEqual({ weight: 30, reps: 10 })
+  })
+})
+
+describe('récords', () => {
+  const past = [workout([BENCH, [set(60, 10), set(60, 8)]])]
+  const kinds = (w: Workout, earlier = past) => findRecords(w, earlier).map((r) => r.kind)
+  it('la primera vez no hay récords', () => expect(kinds(workout([BENCH, [set(200, 5)]]), [])).toEqual([]))
+  it('igualar no es récord', () => expect(kinds(workout([BENCH, [set(60, 10)]]))).toEqual([]))
+  it('detecta peso y 1RM', () => {
+    expect(kinds(workout([BENCH, [set(70, 1)]]))).toEqual(['peso'])
+    expect(kinds(workout([BENCH, [set(70, 8)]]))).toEqual(['peso', '1rm'])
+  })
+  it('detecta repeticiones con el mismo peso, pero no bajando mucho el peso con las mismas', () => {
+    expect(kinds(workout([BENCH, [set(60, 11)]]))).toEqual(['1rm', 'reps'])
+    expect(kinds(workout([BENCH, [set(40, 10)]]))).toEqual([])
+  })
+  it('el volumen se celebra una sola vez, al superarlo', () => {
+    const records = findRecords(workout([BENCH, [set(60, 10), set(60, 8), set(60, 8), set(60, 8)]]), past)
+    expect(records).toHaveLength(1)
+    expect(records[0]).toMatchObject({ kind: 'volumen', value: 1560 })
+  })
+  it('no cuenta calentamientos ni series sin hacer', () => {
+    expect(kinds(workout([BENCH, [set(100, 5, { warmup: true }), set(100, 5, { done: false })]]))).toEqual([])
+  })
+  it('funciona con peso corporal', () => {
+    expect(kinds(workout(['0077', [set(null, 15)]]), [workout(['0077', [set(null, 12)]])])).toEqual(['reps'])
+  })
+  it('el resumen conserva solo el mejor de cada tipo', () => {
+    const all = findRecords(workout([BENCH, [set(70, 1), set(80, 1)]]), past)
+    expect(bestRecords(all).filter((r) => r.kind === 'peso')).toMatchObject([{ value: 80 }])
+  })
+})
+
+describe('edición del entreno', () => {
+  const trio = () => {
+    const w = workout(['a', [set(1, 1)]], ['b', [set(1, 1)]], ['c', [set(1, 1)]])
+    w.exercises[0]!.linkedToNext = true
+    return w
+  }
+  it('etiqueta superseries', () => {
+    expect(supersetLabels(trio().exercises)).toEqual(['A', 'A', null])
+  })
+  it('un enlace sin ejercicio siguiente no forma superserie', () => {
+    const w = trio()
+    w.exercises[2]!.linkedToNext = true
+    expect(supersetLabels(w.exercises)).toEqual(['A', 'A', null])
+  })
+  it('quitar el final de una superserie no engancha el siguiente', () => {
+    const w = trio()
+    expect(supersetLabels(removeEntry(w, w.exercises[1]!.id).exercises)).toEqual([null, null])
+  })
+  it('al terminar guarda solo lo hecho', () => {
+    const w = trio()
+    w.exercises[1]!.sets = [set(1, 1, { done: false })]
+    w.exercises[2]!.sets.push(set(1, 1, { done: false }))
+    const saved = finished(w, 99)
+    expect(saved.endedAt).toBe(99)
+    expect(saved.exercises.map((e) => [e.exerciseId, e.sets.length, e.linkedToNext])).toEqual([['a', 1, false], ['c', 1, false]])
+  })
+  it('añade calentamientos delante y modifica una serie', () => {
+    let w = workout(['a', [set(1, 1)]])
+    const id = w.exercises[0]!.id
+    w = addSet(w, id, true)
+    expect(w.exercises[0]!.sets.map((s) => s.warmup)).toEqual([true, false])
+    w = patchSet(w, id, w.exercises[0]!.sets[0]!.id, { reps: 5 })
+    expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([5, 1])
+  })
+})
+
+describe('catálogo', () => {
+  it('no repite identificadores y cada ejercicio tiene sus dos ilustraciones', () => {
+    expect(new Set(EXERCISES.map((e) => e.id)).size).toBe(EXERCISES.length)
+    for (const e of EXERCISES) for (const k of [1, 2]) expect(existsSync(`public/exercises/${e.id}-${k}.svg`)).toBe(true)
+  })
+  it('busca sin tildes ni orden, y combina filtros', () => {
+    const find = (f: object) => filterExercises({ query: '', muscle: '', equipment: '', ...f }).map((e) => e.id)
+    expect(find({ query: 'barra BICEPS' })).toContain('0211')
+    expect(find({ muscle: 'triceps', equipment: 'polea' }).slice(0, 2)).toEqual(['0205', '0206'])
+    expect(find({ query: 'zzz' })).toEqual([])
+  })
+})
+
+describe('formatos', () => {
+  it('convierte y lee números', () => {
+    expect(formatWeight(62.5, 'kg')).toBe('62,5 kg')
+    expect(formatWeight(toKg(135, 'lb'), 'lb')).toBe('135 lb')
+    expect(parseNumber('62,5')).toBe(62.5)
+    expect(parseNumber('62.')).toBe(62)
+    for (const bad of ['', 'abc', '-5', '1,2,3']) expect(parseNumber(bad)).toBeNull()
+  })
+  it('muestra tiempos', () => {
+    expect(clock(75)).toBe('1:15')
+    expect(clock(3675)).toBe('1:01:15')
+    expect(duration(75 * 60_000)).toBe('1 h 15 min')
+    expect(duration(60 * 60_000)).toBe('1 h')
+  })
+  it('la semana empieza en lunes y el calendario cubre el mes entero', () => {
+    expect(dayKey(weekDays(new Date(2026, 11, 27))[0]!)).toBe('2026-12-21')
+    const grid = monthGrid(2026, 1)
+    expect([dayKey(grid[0]!), dayKey(grid.at(-1)!), grid.length]).toEqual(['2026-01-26', '2026-03-01', 35])
+  })
+})
+
+describe('fichas', () => {
+  it('hay más de 150 ejercicios y todos tienen pasos y errores comunes', async () => {
+    const { DETAILED_IDS, getDetails } = await import('@/features/exercises/details')
+    expect(EXERCISES.length).toBeGreaterThan(150)
+    expect([...DETAILED_IDS].sort()).toEqual(EXERCISES.map((e) => e.id).sort())
+    for (const { id } of EXERCISES) {
+      expect(getDetails(id).steps.length, id).toBeGreaterThanOrEqual(3)
+      expect(getDetails(id).mistakes.length, id).toBeGreaterThanOrEqual(3)
+    }
+    expect(new Set(EXERCISES.map((e) => e.name)).size).toBe(EXERCISES.length)
+  })
+})

@@ -1,0 +1,226 @@
+import { useMemo, useState } from 'react'
+import { ChevronRight, RefreshCw, Trash2 } from 'lucide-react'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { useAccount } from '@/app/account'
+import { GOAL_LABEL } from '@/features/routines/generator'
+import { SaveBar } from '@/features/routines/RoutineScreen'
+import { Button } from '@/ui/Button'
+import { BackButton } from '@/ui/Page'
+import { Sheet } from '@/ui/Sheet'
+import type { Macros } from './calculator'
+import { dishesFor, fits, getDish, type DietPreferences } from './dishes'
+import { whole } from './MacroSummary'
+import { adaptDays, generatePlan, kindOf, macrosOf, swapDish, type Meal, type MealPlan } from './plan'
+import { changeMealPlan, createMealPlan, deleteMealPlan, useDiet, useMealPlans } from './store'
+import { DIET_TEMPLATES, planFromTemplate, templateMenus } from './templates'
+import { WeekView } from './WeekView'
+
+const page = 'enter mx-auto w-full max-w-lg px-5 pt-[calc(0.75rem+env(safe-area-inset-top))]'
+
+const macrosOnly = ({ kcal, protein, carbs, fat }: Macros): Macros => ({ kcal, protein, carbs, fat })
+
+function useSavePlan() {
+  const { owner } = useAccount()
+  const navigate = useNavigate()
+  const [busy, setBusy] = useState(false)
+  return {
+    busy,
+    save: async (plan: MealPlan) => {
+      setBusy(true)
+      navigate(`/dietas/plan/${await createMealPlan(owner, plan)}`, { replace: true })
+    },
+  }
+}
+
+export function GeneratePlanScreen() {
+  const diet = useDiet()
+  if (!diet) return null
+  return diet.targets ? (
+    <Proposal target={macrosOnly(diet.targets)} preferences={diet.preferences} />
+  ) : (
+    <Navigate to="/dietas/calculadora" replace />
+  )
+}
+
+function Proposal({ target, preferences }: { target: Macros; preferences: DietPreferences }) {
+  const { goal } = useAccount().profile
+  const { save, busy } = useSavePlan()
+  const [seed, setSeed] = useState(() => Date.now())
+  const plan = useMemo<MealPlan>(
+    () => ({ name: `${GOAL_LABEL[goal]}, ${whole(target.kcal)} kcal`, ...generatePlan(target, preferences, seed) }),
+    [seed, target.kcal, preferences],
+  )
+  return (
+    <main className={`${page} pb-32`}>
+      <BackButton to="/dietas" />
+      <h1 className="mt-1 text-2xl font-bold tracking-tight">Tu plan semanal</h1>
+      <p className="mt-1 mb-4 text-pretty text-muted">Cuando lo guardes podrás cambiar los platos que no te convenzan.</p>
+      <Button variant="secondary" className="mb-5" onClick={() => setSeed((s) => s + 1)}>
+        <RefreshCw size={20} aria-hidden />
+        Otra propuesta
+      </Button>
+      <WeekView days={plan.days} target={target} />
+      <SaveBar label="Guardar plan" busy={busy} onSave={() => void save(plan)} />
+    </main>
+  )
+}
+
+export function DietTemplateScreen() {
+  const diet = useDiet()
+  const { id } = useParams()
+  const { save, busy } = useSavePlan()
+  const template = DIET_TEMPLATES.find((t) => t.id === id)
+  const kcal = diet?.targets?.kcal
+  const plan = useMemo(
+    () => (template && diet?.targets ? planFromTemplate(template, macrosOnly(diet.targets), diet.preferences) : null),
+    [template, kcal],
+  )
+  if (!diet) return null
+  if (!template) return <Navigate to="/dietas" replace />
+  if (!plan) return <Navigate to="/dietas/calculadora" replace />
+  const adapted = templateMenus(template).flat().some((m) => !fits(getDish(m.dishId)!, diet.preferences))
+
+  return (
+    <main className={`${page} pb-32`}>
+      <BackButton to="/dietas" />
+      <h1 className="mt-1 text-2xl font-bold tracking-tight">{template.name}</h1>
+      <p className="mt-1 mb-5 text-pretty text-muted">
+        {template.summary} Las cantidades están ajustadas a ti
+        {adapted ? ' y hemos cambiado los platos que no encajan con tus preferencias.' : '.'}
+      </p>
+      <WeekView days={plan.days} target={plan.target} />
+      <SaveBar label="Usar esta plantilla" busy={busy} onSave={() => void save(plan)} />
+    </main>
+  )
+}
+
+export function PlanScreen() {
+  const { owner } = useAccount()
+  const { id } = useParams()
+  const diet = useDiet()
+  const plans = useMealPlans(owner)
+  const [swapping, setSwapping] = useState<{ day: number; meal: number } | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  if (!diet || !plans) return null
+  const plan = plans.find((p) => p.id === id)
+  if (!plan) return <Navigate to="/dietas" replace />
+
+  const { targets, preferences } = diet
+  const outdated =
+    targets &&
+    (Math.abs(targets.kcal / plan.target.kcal - 1) > 0.03 ||
+      Math.abs(targets.protein / plan.target.protein - 1) > 0.05 ||
+      plan.days.some(
+        (day) =>
+          day.length !== preferences.mealsPerDay ||
+          day.some((m) => {
+            const dish = getDish(m.dishId)
+            return dish && !fits(dish, preferences)
+          }),
+      ))
+
+  return (
+    <main className={`${page} pb-12`}>
+      <div className="flex items-center justify-between">
+        <BackButton to="/dietas" />
+        <button
+          type="button"
+          onClick={() => setDeleting(true)}
+          aria-label="Borrar plan"
+          className="-mr-3 grid size-11 place-items-center rounded-full"
+        >
+          <Trash2 size={22} aria-hidden />
+        </button>
+      </div>
+      <h1 className="mt-1 mb-5 text-2xl font-bold tracking-tight text-balance">{plan.name}</h1>
+
+      {outdated && (
+        <section className="mb-5 rounded-2xl border border-line p-5">
+          <p className="mb-4 text-pretty">Tus calorías o tus preferencias han cambiado desde que creaste este plan.</p>
+          <Button
+            variant="secondary"
+            onClick={() =>
+              void changeMealPlan(owner, plan.id, (p) => ({
+                ...p,
+                target: macrosOnly(targets),
+                days: adaptDays(p.days, targets, preferences),
+              }))
+            }
+          >
+            Ajustar plan
+          </Button>
+        </section>
+      )}
+
+      <WeekView days={plan.days} target={plan.target} onSwap={(day, meal) => setSwapping({ day, meal })} />
+
+      <Sheet open={swapping !== null} title="Cambiar plato" tall onClose={() => setSwapping(null)}>
+        {swapping && (
+          <SwapList
+            day={plan.days[swapping.day]!}
+            index={swapping.meal}
+            preferences={preferences}
+            onPick={(meal) => {
+              void changeMealPlan(owner, plan.id, (p) => ({
+                ...p,
+                days: p.days.map((d, i) => (i === swapping.day ? d.map((m, j) => (j === swapping.meal ? meal : m)) : d)),
+              }))
+              setSwapping(null)
+            }}
+          />
+        )}
+      </Sheet>
+
+      <Sheet open={deleting} title="¿Seguro?" onClose={() => setDeleting(false)}>
+        <p className="mb-5 text-pretty text-muted">Se borrará el plan «{plan.name}».</p>
+        <div className="space-y-3">
+          <Button variant="danger" onClick={() => void deleteMealPlan(owner, plan.id)}>
+            Sí, borrar plan
+          </Button>
+          <Button variant="secondary" onClick={() => setDeleting(false)}>
+            Cancelar
+          </Button>
+        </div>
+      </Sheet>
+    </main>
+  )
+}
+
+interface SwapProps {
+  day: Meal[]
+  index: number
+  preferences: DietPreferences
+  onPick: (meal: Meal) => void
+}
+
+/** Alternativas ya ajustadas a las calorías de esa comida, con las de macros más parecidos primero. */
+function SwapList({ day, index, preferences, onPick }: SwapProps) {
+  const meal = day[index]!
+  const options = useMemo(() => {
+    const { protein } = macrosOf(meal.items)
+    return dishesFor(kindOf(meal.slot), preferences)
+      .filter((d) => !day.some((m) => m.dishId === d.id))
+      .map((dish) => {
+        const swapped = swapDish(meal, dish)
+        return { dish, swapped, macros: macrosOf(swapped.items) }
+      })
+      .sort((a, b) => Math.abs(a.macros.protein - protein) - Math.abs(b.macros.protein - protein))
+  }, [])
+  return (
+    <ul className="divide-y divide-line">
+      {options.map(({ dish, swapped, macros }) => (
+        <li key={dish.id}>
+          <button type="button" onClick={() => onPick(swapped)} className="flex min-h-16 w-full items-center gap-3 py-2.5 text-left">
+            <span className="flex-1">
+              <span className="block font-medium text-pretty">{dish.name}</span>
+              <span className="block text-sm text-muted">
+                {whole(macros.kcal)} kcal, {whole(macros.protein)} g de proteína
+              </span>
+            </span>
+            <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden />
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}

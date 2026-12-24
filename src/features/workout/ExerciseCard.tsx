@@ -1,0 +1,302 @@
+import { useRef, useState } from 'react'
+import { Check, EllipsisVertical, Link2, Link2Off, Plus, Trash2, TrendingUp } from 'lucide-react'
+import { useAccount } from '@/app/account'
+import { getExercise, isUnloaded } from '@/features/exercises/catalog'
+import { ExerciseThumb } from '@/features/exercises/ExerciseImage'
+import type { Units } from '@/features/profile/profile'
+import { clock } from '@/lib/time'
+import { formatWeight, fromKg, toKg } from '@/lib/units'
+import { Button } from '@/ui/Button'
+import { NumberInput } from '@/ui/NumberInput'
+import { Select } from '@/ui/Select'
+import { Sheet } from '@/ui/Sheet'
+import { addSet, patchEntry, patchSet, removeEntry, removeSet } from './edits'
+import type { WorkingSet, WorkoutExercise, WorkoutSet } from './model'
+import { formatReps } from '@/features/routines/model'
+import { proposedValues, suggestNext, type Suggestion } from './progression'
+import { editWorkout } from './session'
+import { SetSummary } from './SetSummary'
+
+const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300]
+const RPE_OPTIONS = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10]
+const COLUMNS = 'grid grid-cols-[2.75rem_1fr_1fr_4rem_2.75rem] items-center gap-1.5'
+
+interface Props {
+  entry: WorkoutExercise
+  superset: string | null
+  hasNext: boolean
+  /** Series de la última sesión con este ejercicio. */
+  last: WorkingSet[] | undefined
+  onShowExercise: () => void
+  onToggleSet: (setId: string, values: Partial<WorkoutSet>) => void
+}
+
+export function ExerciseCard({ entry, superset, hasNext, last, onShowExercise, onToggleSet }: Props) {
+  const { profile } = useAccount()
+  const { units } = profile
+  const exercise = getExercise(entry.exerciseId)
+  const suggestion = suggestNext(last ?? [], exercise, profile, entry.repRange)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [setMenu, setSetMenu] = useState<string | null>(null)
+  const bodyweight = isUnloaded(exercise)
+
+  return (
+    <section id={entry.id} aria-label={exercise.name} className="scroll-mt-20 rounded-2xl bg-surface p-3">
+      <header className="flex items-center gap-3">
+        <button type="button" onClick={onShowExercise} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+          <ExerciseThumb id={exercise.id} />
+          <span className="min-w-0">
+            {superset && <span className="block text-sm font-semibold text-accent-ink">Superserie {superset}</span>}
+            <span className="block leading-snug font-semibold">{exercise.name}</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMenuOpen(true)}
+          aria-label={`Opciones de ${exercise.name}`}
+          className="-mr-1 grid size-11 shrink-0 place-items-center rounded-full text-muted"
+        >
+          <EllipsisVertical size={22} aria-hidden />
+        </button>
+      </header>
+
+      <div className="mt-3 space-y-1.5 px-1 text-sm">
+        {entry.repRange && <p className="text-muted">La rutina pide {formatReps(entry.repRange)} repeticiones</p>}
+        <p className="text-muted">
+          La última vez:{' '}
+          {last ? (
+            <span className="text-ink">
+              <SetSummary sets={last} units={units} />
+            </span>
+          ) : (
+            'es la primera'
+          )}
+        </p>
+        {suggestion && (
+          <p className="flex items-start gap-1.5 font-medium text-accent-ink">
+            <TrendingUp size={18} className="mt-px shrink-0" aria-hidden />
+            {suggestionText(suggestion, units)}
+          </p>
+        )}
+      </div>
+
+      <div className={`${COLUMNS} mt-3 mb-1 text-center text-xs text-muted`} aria-hidden>
+        <span>Serie</span>
+        <span>{bodyweight ? `Lastre (${units})` : units}</span>
+        <span>Reps</span>
+        <span>RPE</span>
+        <span>Hecha</span>
+      </div>
+      <ul className="space-y-1.5">
+        {entry.sets.map((set, index) => (
+          <SetRow
+            key={set.id}
+            set={set}
+            number={entry.sets.slice(0, index + 1).filter((s) => !s.warmup).length}
+            proposed={proposedValues(entry.sets, index, suggestion, units, entry.repRange?.[0])}
+            weightOptional={bodyweight}
+            units={units}
+            onChange={(patch) => editWorkout((w) => patchSet(w, entry.id, set.id, patch))}
+            onToggle={(values) => onToggleSet(set.id, values)}
+            onMenu={() => setSetMenu(set.id)}
+          />
+        ))}
+      </ul>
+
+      <div className="mt-2 grid grid-cols-2 gap-1.5">
+        <button
+          type="button"
+          onClick={() => editWorkout((w) => addSet(w, entry.id))}
+          className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold"
+        >
+          <Plus size={18} aria-hidden /> Serie
+        </button>
+        <button
+          type="button"
+          onClick={() => editWorkout((w) => addSet(w, entry.id, true))}
+          className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold"
+        >
+          <Plus size={18} aria-hidden /> Calentamiento
+        </button>
+      </div>
+      <textarea
+        aria-label={`Notas de ${exercise.name}`}
+        placeholder="Notas"
+        rows={1}
+        maxLength={500}
+        value={entry.notes}
+        onChange={(e) => editWorkout((w) => patchEntry(w, entry.id, { notes: e.target.value }))}
+        className="mt-1.5 field-sizing-content min-h-11 w-full resize-none rounded-lg bg-raised px-3 py-2.5 text-base placeholder:text-muted"
+      />
+
+      <Sheet open={menuOpen} title={exercise.name} onClose={() => setMenuOpen(false)}>
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-4">
+            <span className="font-medium">Descanso entre series</span>
+            <Select
+              label="Descanso entre series"
+              value={entry.restSeconds}
+              onChange={(e) => editWorkout((w) => patchEntry(w, entry.id, { restSeconds: Number(e.target.value) }))}
+              className="w-40"
+            >
+              {REST_OPTIONS.map((s) => (
+                <option key={s} value={s}>
+                  {s ? `${clock(s)} min` : 'Sin descanso'}
+                </option>
+              ))}
+            </Select>
+          </div>
+          {hasNext && (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                editWorkout((w) => patchEntry(w, entry.id, { linkedToNext: !entry.linkedToNext }))
+                setMenuOpen(false)
+              }}
+            >
+              {entry.linkedToNext ? <Link2Off size={20} aria-hidden /> : <Link2 size={20} aria-hidden />}
+              {entry.linkedToNext ? 'Separar del siguiente' : 'Superserie con el siguiente'}
+            </Button>
+          )}
+          <RemoveExercise
+            needsConfirm={entry.sets.some((s) => s.done)}
+            onRemove={() => editWorkout((w) => removeEntry(w, entry.id))}
+          />
+        </div>
+      </Sheet>
+
+      <SetMenu entry={entry} setId={setMenu} onClose={() => setSetMenu(null)} />
+    </section>
+  )
+}
+
+function suggestionText({ weight, reps, action }: Suggestion, units: Units) {
+  const target = weight > 0 ? `${formatWeight(weight, units)} × ${reps}` : `${reps} repeticiones`
+  if (action === 'mas_peso') return `Sube el peso: ${target}`
+  if (action === 'mas_reps') return `Intenta ${target}`
+  return `Repite ${target}: la última vez fue al límite`
+}
+
+function RemoveExercise({ needsConfirm, onRemove }: { needsConfirm: boolean; onRemove: () => void }) {
+  const [asking, setAsking] = useState(false)
+  return (
+    <>
+      {asking && <p className="text-pretty text-muted">¿Seguro? Se perderán las series que ya has hecho.</p>}
+      <Button variant="danger" onClick={() => (needsConfirm && !asking ? setAsking(true) : onRemove())}>
+        <Trash2 size={20} aria-hidden />
+        {asking ? 'Sí, quitar ejercicio' : 'Quitar ejercicio'}
+      </Button>
+    </>
+  )
+}
+
+function SetMenu({ entry, setId, onClose }: { entry: WorkoutExercise; setId: string | null; onClose: () => void }) {
+  const set = entry.sets.find((s) => s.id === setId)
+  return (
+    <Sheet open={set !== undefined} title="Opciones de la serie" onClose={onClose}>
+      {set && (
+        <div className="space-y-3">
+          <Button
+            variant="secondary"
+            onClick={() => {
+              editWorkout((w) => patchSet(w, entry.id, set.id, { warmup: !set.warmup }))
+              onClose()
+            }}
+          >
+            {set.warmup ? 'Contar como serie normal' : 'Marcar como calentamiento'}
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              editWorkout((w) => removeSet(w, entry.id, set.id))
+              onClose()
+            }}
+          >
+            <Trash2 size={20} aria-hidden />
+            Eliminar serie
+          </Button>
+        </div>
+      )}
+    </Sheet>
+  )
+}
+
+interface SetRowProps {
+  set: WorkoutSet
+  number: number
+  proposed: { weight: number | null; reps: number | null }
+  weightOptional: boolean
+  units: Units
+  onChange: (patch: Partial<WorkoutSet>) => void
+  onToggle: (values: Partial<WorkoutSet>) => void
+  onMenu: () => void
+}
+
+function SetRow({ set, number, proposed, weightOptional, units, onChange, onToggle, onMenu }: SetRowProps) {
+  const weightRef = useRef<HTMLInputElement>(null)
+  const repsRef = useRef<HTMLInputElement>(null)
+  const name = set.warmup ? 'Calentamiento' : `Serie ${number}`
+
+  function toggle() {
+    if (set.done) return onToggle({ done: false })
+    const weight = set.weight ?? proposed.weight ?? (weightOptional ? 0 : null)
+    const reps = set.reps || proposed.reps
+    if (weight === null) return weightRef.current?.focus()
+    if (!reps) return repsRef.current?.focus()
+    onToggle({ done: true, weight, reps })
+  }
+
+  return (
+    <li className={`${COLUMNS} rounded-xl transition-colors ${set.done ? 'bg-accent/15' : ''}`}>
+      <button
+        type="button"
+        onClick={onMenu}
+        aria-label={`${name}: opciones`}
+        className={`min-h-11 rounded-lg font-mono font-semibold ${set.warmup ? 'text-muted' : ''}`}
+      >
+        {set.warmup ? 'C' : number}
+      </button>
+      <NumberInput
+        ref={weightRef}
+        label={`${name}: peso en ${units}`}
+        value={set.weight === null ? null : fromKg(set.weight, units)}
+        placeholder={proposed.weight === null ? null : fromKg(proposed.weight, units)}
+        max={2000}
+        onChange={(value) =>
+          onChange(value === null ? { weight: null, done: set.done && weightOptional } : { weight: toKg(value, units) })
+        }
+      />
+      <NumberInput
+        ref={repsRef}
+        label={`${name}: repeticiones`}
+        value={set.reps}
+        placeholder={proposed.reps}
+        integer
+        max={999}
+        onChange={(reps) => onChange(reps ? { reps } : { reps: null, done: false })}
+      />
+      <select
+        aria-label={`${name}: RPE, esfuerzo percibido`}
+        value={set.rpe ?? ''}
+        onChange={(e) => onChange({ rpe: e.target.value ? Number(e.target.value) : null })}
+        className="min-h-11 w-full appearance-none rounded-lg bg-raised text-center font-mono text-base font-semibold [text-align-last:center]"
+      >
+        <option value="">–</option>
+        {RPE_OPTIONS.map((v) => (
+          <option key={v} value={v}>
+            {String(v).replace('.', ',')}
+          </option>
+        ))}
+      </select>
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={`${name}: hecha`}
+        aria-pressed={set.done}
+        className={`grid min-h-11 place-items-center rounded-lg transition active:scale-90 ${set.done ? 'bg-accent text-on-accent' : 'border border-control text-muted'}`}
+      >
+        <Check size={22} strokeWidth={3} aria-hidden />
+      </button>
+    </li>
+  )
+}

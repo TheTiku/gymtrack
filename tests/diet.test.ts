@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'vitest'
+import { calculateTargets, type DietBody, type Macros } from '@/features/diet/calculator'
+import { DEFAULT_PREFERENCES, dishesFor, DISHES, EXCLUSIONS, fits, getDish, type DietPreferences, type Eating, type Exclusion } from '@/features/diet/dishes'
+import { FOODS, getFood } from '@/features/diet/foods'
+import { adaptDays, dayMacros, formatItem, generatePlan, macrosOf, swapDish, type Meal } from '@/features/diet/plan'
+import { DIET_TEMPLATES, planFromTemplate, templateMenus } from '@/features/diet/templates'
+
+const now = new Date(2026, 5, 1)
+const body: DietBody = { sex: 'hombre', birthYear: 1996, heightCm: 180, activity: 'media' }
+
+describe('calculadora', () => {
+  it('aplica Mifflin-St Jeor, actividad y objetivo', () => {
+    // Reposo: 800 + 1125 - 150 + 5 = 1780; por 1,55 = 2759.
+    expect(calculateTargets(body, 80, 'hipertrofia', now)).toMatchObject({ maintenance: 2760, kcal: 3030, protein: 144, limit: null })
+    expect(calculateTargets(body, 80, 'perdida_grasa', now)).toMatchObject({ kcal: 2210, protein: 160 })
+    expect(calculateTargets({ ...body, sex: 'mujer' }, 80, 'fuerza', now).maintenance).toBe(2500)
+  })
+  it('los macros suman las calorías', () => {
+    for (const goal of ['fuerza', 'hipertrofia', 'perdida_grasa'] as const)
+      for (const weight of [45, 80, 160]) {
+        const t = calculateTargets(body, weight, goal, now)
+        expect(Math.abs(t.protein * 4 + t.carbs * 4 + t.fat * 9 - t.kcal)).toBeLessThan(5)
+        expect(t.carbs).toBeGreaterThan(50)
+      }
+  })
+  it('no recorta con bajo peso ni por debajo del mínimo', () => {
+    const low = calculateTargets(body, 55, 'perdida_grasa', now)
+    expect(low).toMatchObject({ limit: 'bajo_peso', kcal: low.maintenance })
+    const small: DietBody = { sex: 'mujer', birthYear: 1956, heightCm: 150, activity: 'baja' }
+    expect(calculateTargets(small, 50, 'perdida_grasa', now)).toMatchObject({ limit: 'minimo', kcal: 1200 })
+  })
+})
+
+describe('alimentos y platos', () => {
+  it('las calorías de cada alimento cuadran con sus macros', () => {
+    for (const [id, { per100: [kcal, p, c, f] }] of Object.entries(FOODS)) {
+      const estimate = p * 4 + c * 4 + f * 9
+      expect(Math.abs(kcal - estimate), id).toBeLessThan(Math.max(8, kcal * 0.18))
+    }
+  })
+  it('todos los ingredientes existen y no se repite ningún plato', () => {
+    expect(new Set(DISHES.map((d) => d.id)).size).toBe(DISHES.length)
+    expect(new Set(DISHES.map((d) => d.name)).size).toBe(DISHES.length)
+    for (const d of DISHES)
+      for (const i of d.ingredients) {
+        expect(getFood(i.food), `${d.id} ${i.food}`).toBeDefined()
+        expect(['p', 'c', 'f', '=']).toContain(i.role)
+        expect(i.grams, `${d.id} ${i.food}`).toBeGreaterThan(0)
+        const unit = getFood(i.food)!.unit
+        if (unit) expect(i.grams % unit.grams, `${d.id} ${i.food}`).toBe(0)
+      }
+  })
+  it('cualquier combinación de preferencias deja platos para variar', () => {
+    const all = Object.keys(EXCLUSIONS) as Exclusion[]
+    for (const eating of ['todo', 'vegetariano', 'vegano'] as Eating[]) {
+      const strict = { eating, without: all, mealsPerDay: 5 as const }
+      expect(dishesFor('desayuno', strict).length).toBeGreaterThanOrEqual(5)
+      expect(dishesFor('tentempie', strict).length).toBeGreaterThanOrEqual(5)
+      expect(dishesFor('principal', strict).length).toBeGreaterThanOrEqual(8)
+    }
+  })
+  it('respeta lo que excluye cada preferencia', () => {
+    const can = (id: string, p: Partial<DietPreferences>) => fits(getDish(id)!, { ...DEFAULT_PREFERENCES, ...p })
+    expect(can('tostada-huevo', { eating: 'vegetariano' })).toBe(true)
+    expect(can('tostada-huevo', { eating: 'vegano' })).toBe(false)
+    expect(can('bacalao-garbanzos', { eating: 'vegetariano' })).toBe(false)
+    expect(can('avena-leche', { without: ['lactosa'] })).toBe(false)
+    expect(can('cerdo-arroz', { without: ['cerdo'] })).toBe(false)
+    expect(can('pollo-arroz', { without: Object.keys(EXCLUSIONS) as Exclusion[] })).toBe(true)
+  })
+})
+
+const TARGETS: Macros[] = [
+  { kcal: 1200, protein: 95, carbs: 121, fat: 37 },
+  { kcal: 1600, protein: 120, carbs: 168, fat: 50 },
+  { kcal: 2200, protein: 150, carbs: 246, fat: 68 },
+  { kcal: 3000, protein: 144, carbs: 396, fat: 93 },
+  { kcal: 3800, protein: 180, carbs: 504, fat: 118 },
+]
+const STRICT: Exclusion[] = ['lactosa', 'gluten', 'frutos_secos', 'huevo', 'pescado', 'cerdo']
+
+function check(days: Meal[][], target: Macros, preferences: DietPreferences, label: string, minProtein: number) {
+  expect(days, label).toHaveLength(7)
+  for (const day of days) {
+    expect(day, label).toHaveLength(preferences.mealsPerDay)
+    expect(new Set(day.map((m) => m.dishId)).size, label).toBe(day.length)
+    for (const m of day) expect(fits(getDish(m.dishId)!, preferences), `${label} ${m.dishId}`).toBe(true)
+    const total = dayMacros(day)
+    // En los extremos no siempre se llega con raciones razonables.
+    if (target.kcal === 3800 && preferences.mealsPerDay === 3) continue // la app aconseja más comidas
+    const margin = target.kcal === 1200 || target.kcal === 3800 ? 0.1 : 0.03
+    expect(Math.abs(total.kcal / target.kcal - 1), `${label} kcal ${Math.round(total.kcal)}`).toBeLessThan(margin)
+  }
+  // La proteína se compensa a lo largo de la semana.
+  const protein = days.reduce((sum, d) => sum + dayMacros(d).protein, 0) / 7
+  expect(protein / target.protein, `${label} proteína ${Math.round(protein)}`).toBeGreaterThan(minProtein)
+}
+
+describe('planes', () => {
+  it('se acercan al objetivo con cualquier preferencia', () => {
+    for (const target of [TARGETS[0]!, TARGETS[2]!, TARGETS[4]!])
+      for (const eating of ['todo', 'vegetariano', 'vegano'] as Eating[])
+        for (const without of [[], STRICT] as Exclusion[][])
+          for (const mealsPerDay of [3, 5] as const) {
+            const preferences = { eating, without, mealsPerDay }
+            check(generatePlan(target, preferences, 7).days, target, preferences, `${target.kcal} ${eating} [${without}] ${mealsPerDay}`, eating === 'todo' ? 0.97 : 0.85)
+          }
+  })
+  it('las plantillas usan platos reales y se adaptan', () => {
+    for (const t of DIET_TEMPLATES) {
+      for (const m of templateMenus(t).flat()) expect(getDish(m.dishId), `${t.id} ${m.dishId}`).toBeDefined()
+      for (const target of TARGETS)
+        for (const p of [DEFAULT_PREFERENCES, { eating: 'vegano', without: STRICT, mealsPerDay: 5 }, { eating: 'vegetariano', without: ['lactosa'], mealsPerDay: 3 }] as DietPreferences[])
+          check(planFromTemplate(t, target, p).days, target, p, `${t.id} ${target.kcal} ${p.eating}`, 0.75)
+    }
+  })
+  it('las plantillas cumplen lo que anuncian sin cambiar nada', () => {
+    for (const eating of ['vegetariano', 'vegano'] as const) {
+      const t = DIET_TEMPLATES.find((x) => x.id === (eating === 'vegano' ? 'vegana' : 'vegetariana'))!
+      for (const m of templateMenus(t).flat()) expect(fits(getDish(m.dishId)!, { ...DEFAULT_PREFERENCES, eating }), m.dishId).toBe(true)
+    }
+  })
+  it('la semilla repite el plan y otra lo cambia', () => {
+    const ids = (seed: number) => generatePlan(TARGETS[2]!, DEFAULT_PREFERENCES, seed).days.flat().map((m) => m.dishId).join()
+    expect(ids(1)).toBe(ids(1))
+    expect(ids(1)).not.toBe(ids(2))
+  })
+  it('comidas y cenas no se repiten en la semana', () => {
+    const mains = generatePlan(TARGETS[2]!, DEFAULT_PREFERENCES, 3).days.flat().filter((m) => m.slot === 'comida' || m.slot === 'cena')
+    expect(new Set(mains.map((m) => m.dishId)).size).toBe(14)
+  })
+  it('cambiar un plato mantiene las calorías de esa comida', () => {
+    const day = generatePlan(TARGETS[2]!, DEFAULT_PREFERENCES, 5).days[0]!
+    const lunch = day.find((m) => m.slot === 'comida')!
+    for (const dish of dishesFor('principal', DEFAULT_PREFERENCES)) {
+      const swapped = swapDish(lunch, dish)
+      expect(swapped.dishId).toBe(dish.id)
+      expect(Math.abs(macrosOf(swapped.items).kcal / macrosOf(lunch.items).kcal - 1), dish.id).toBeLessThan(0.1)
+    }
+  })
+  it('adaptar conserva los platos que encajan', () => {
+    const plan = generatePlan(TARGETS[2]!, DEFAULT_PREFERENCES, 5)
+    const adapted = adaptDays(plan.days, TARGETS[3]!, DEFAULT_PREFERENCES)
+    expect(adapted.flat().map((m) => m.dishId)).toEqual(plan.days.flat().map((m) => m.dishId))
+  })
+  it('muestra piezas enteras cuando las hay', () => {
+    expect(formatItem({ food: 'huevo', grams: 120 })).toBe('2 huevos (120 g)')
+    expect(formatItem({ food: 'pan', grams: 30 })).toBe('1 rebanada (30 g)')
+    expect(formatItem({ food: 'arroz', grams: 75 })).toBe('75 g')
+  })
+})

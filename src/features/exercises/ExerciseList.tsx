@@ -1,0 +1,85 @@
+import { useState, type ReactNode } from 'react'
+import { Search } from 'lucide-react'
+import { Select } from '@/ui/Select'
+import { EQUIPMENT, filterExercises, MUSCLES, type Equipment, type Exercise, type Muscle } from './catalog'
+import { ExerciseThumb } from './ExerciseImage'
+
+interface Props {
+  onPick: (exercise: Exercise) => void
+  /** Solo en modo selección: si el ejercicio está elegido. */
+  isSelected?: (id: string) => boolean
+  trailing: (exercise: Exercise) => ReactNode
+}
+
+/** Biblioteca con búsqueda y filtros; se usa para consultar y para elegir. */
+export function ExerciseList({ onPick, isSelected, trailing }: Props) {
+  const [query, setQuery] = useState('')
+  const [muscle, setMuscle] = useState<Muscle | ''>('')
+  const [equipment, setEquipment] = useState<Equipment | ''>('')
+  const found = filterExercises({ query, muscle, equipment })
+
+  return (
+    <div>
+      <div className="relative">
+        <Search size={20} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" aria-hidden />
+        <input
+          type="search"
+          aria-label="Buscar ejercicio"
+          placeholder="Buscar ejercicio"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="min-h-12 w-full rounded-xl border border-control bg-surface pr-4 pl-11 text-base placeholder:text-muted"
+        />
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <Select label="Filtrar por músculo" value={muscle} onChange={(e) => setMuscle(e.target.value as Muscle | '')}>
+          <option value="">Músculo</option>
+          {Object.entries(MUSCLES).map(([id, label]) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </Select>
+        <Select
+          label="Filtrar por equipamiento"
+          value={equipment}
+          onChange={(e) => setEquipment(e.target.value as Equipment | '')}
+        >
+          <option value="">Material</option>
+          {Object.entries(EQUIPMENT).map(([id, label]) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </Select>
+      </div>
+
+      <p role="status" className="mt-4 mb-1 text-sm text-muted">
+        {found.length === 0
+          ? 'Ningún ejercicio coincide. Prueba con otra palabra o quita algún filtro.'
+          : `${found.length} ${found.length === 1 ? 'ejercicio' : 'ejercicios'}`}
+      </p>
+      <ul className="divide-y divide-line">
+        {found.map((exercise) => (
+          <li key={exercise.id}>
+            <button
+              type="button"
+              aria-pressed={isSelected?.(exercise.id)}
+              onClick={() => onPick(exercise)}
+              className="flex min-h-18 w-full items-center gap-3.5 py-2 text-left"
+            >
+              <ExerciseThumb id={exercise.id} />
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium">{exercise.name}</span>
+                <span className="block text-sm text-muted">
+                  {MUSCLES[exercise.primary]}, {EQUIPMENT[exercise.equipment].toLowerCase()}
+                </span>
+              </span>
+              {trailing(exercise)}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
