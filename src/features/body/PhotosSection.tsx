@@ -1,7 +1,8 @@
 import { useRef, useState, type ChangeEvent } from 'react'
-import { Camera, Columns2 } from 'lucide-react'
+import { Camera, Columns2, Download } from 'lucide-react'
 import { useAccount } from '@/app/account'
 import type { LocalPhoto } from '@/db/local'
+import { saveFile } from '@/features/backup/saveFile'
 import { dayKey, shortDate } from '@/lib/time'
 import { Button } from '@/ui/Button'
 import { Field } from '@/ui/Field'
@@ -60,7 +61,7 @@ export function PhotosSection() {
     <section>
       <h2 className="text-lg font-semibold">Fotos de progreso</h2>
       <p className="mt-1 mb-4 text-sm text-pretty text-muted">
-        Se guardan solo en este dispositivo: no se suben a la nube ni van en la copia de seguridad. Si borras la app o sus datos, se pierden.
+        Se guardan solo en este dispositivo: no se suben a la nube ni van en la copia de seguridad. Si borras la app o sus datos, se pierden. Toca una foto para guardar una copia.
       </p>
 
       {photos.length > 0 && (
@@ -127,9 +128,18 @@ function Picture({ image, label, className }: { image: ArrayBuffer | Blob; label
 
 function PhotoDetail({ photo, onDeleted }: { photo: LocalPhoto; onDeleted: () => void }) {
   const [asking, setAsking] = useState(false)
+  const [failed, setFailed] = useState(false)
   return (
     <div className="space-y-4">
       <Picture image={photo.image} label={`Foto del ${shortDate(dateOf(photo.date))}`} className="max-h-[60dvh] object-contain" />
+      {failed && <Notice tone="error">No se ha podido guardar la foto fuera de la app.</Notice>}
+      <Button
+        variant="secondary"
+        onClick={() => void saveFile(`gymtrack-${photo.date}.jpg`, photo.image, 'image/jpeg').catch(() => setFailed(true))}
+      >
+        <Download size={20} aria-hidden />
+        Guardar una copia
+      </Button>
       {asking && <p className="text-pretty text-muted">¿Seguro? No hay otra copia de esta foto en la app.</p>}
       <Button variant="danger" onClick={() => (asking ? void deletePhoto(photo.id).then(onDeleted) : setAsking(true))}>
         {asking ? 'Sí, borrar foto' : 'Borrar foto'}

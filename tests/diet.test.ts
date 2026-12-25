@@ -1,3 +1,4 @@
+import { recentFoods } from '@/features/diet/log'
 import { describe, expect, it } from 'vitest'
 import { calculateTargets, type DietBody, type Macros } from '@/features/diet/calculator'
 import { DEFAULT_PREFERENCES, dishesFor, DISHES, EXCLUSIONS, fits, getDish, type DietPreferences, type Eating, type Exclusion } from '@/features/diet/dishes'
@@ -176,4 +177,10 @@ it('lo comido guarda los valores del plato', () => {
   expect(item).toMatchObject({ id: mealItemId(meal), kcal: 575, protein: 53 })
   expect(totalOf([item, item]).kcal).toBe(1150)
   expect(totalOf([])).toEqual({ kcal: 0, protein: 0, carbs: 0, fat: 0 })
+})
+
+it('los recientes salen sin repetir, los últimos primero y sin los platos del plan', () => {
+  const item = (id: string, name: string, kcal = 100) => ({ id, name, kcal, protein: 1, carbs: 1, fat: 1 })
+  const logs = [{ items: [item('a', 'Pan'), item('comida:x', 'Arroz'), item('b', 'Kiwi')] }, { items: [item('c', 'Pan'), item('d', 'Pan', 200)] }]
+  expect(recentFoods(logs).map((i) => i.id)).toEqual(['b', 'a', 'd'])
 })

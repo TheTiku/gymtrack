@@ -92,3 +92,63 @@ export const workoutFromDay = (routineId: string, day: RoutineDay, startedAt: nu
     repRange: e.repRange,
   })),
 })
+
+/** Cambia un ejercicio por otro. Si ya hay series hechas, se conservan y el nuevo va detrás con las que falten. */
+export function replaceEntry(w: Workout, entryId: string, exerciseId: string): Workout {
+  return {
+    ...w,
+    exercises: w.exercises.flatMap((e) => {
+      if (e.id !== entryId) return [e]
+      const done = e.sets.filter((s) => s.done)
+      const left = e.sets.filter((s) => !s.done && !s.warmup).length
+      const next: WorkoutExercise = {
+        ...newEntry(exerciseId, e.restSeconds, Math.max(1, left)),
+        linkedToNext: e.linkedToNext,
+        ...(e.repRange && { repRange: e.repRange }),
+      }
+      return done.length ? [{ ...e, sets: done, linkedToNext: false }, next] : [next]
+    }),
+  }
+}
+
+/** Grupos que se mueven juntos: una superserie entera o un ejercicio suelto. */
+function blocksOf(exercises: WorkoutExercise[]): WorkoutExercise[][] {
+  const blocks: WorkoutExercise[][] = []
+  exercises.forEach((e, i) => {
+    if (exercises[i - 1]?.linkedToNext) blocks.at(-1)!.push(e)
+    else blocks.push([e])
+  })
+  return blocks
+}
+
+/** Sube (-1) o baja (1) un ejercicio, con su superserie. Devuelve el mismo entreno si no puede moverse. */
+export function moveEntry(w: Workout, entryId: string, step: -1 | 1): Workout {
+  const blocks = blocksOf(w.exercises)
+  const from = blocks.findIndex((b) => b.some((e) => e.id === entryId))
+  const to = from + step
+  if (from < 0 || to < 0 || to >= blocks.length) return w
+  const moved = blocks.toSpliced(from, 1).toSpliced(to, 0, blocks[from]!)
+  // El último de un bloque no debe engancharse al que ahora le sigue.
+  return { ...w, exercises: moved.flatMap((b) => b.map((e, i) => (i === b.length - 1 && e.linkedToNext ? { ...e, linkedToNext: false } : e))) }
+}
+
+/** Entreno nuevo con los mismos ejercicios y número de series que uno ya hecho. */
+export const repeatWorkout = (w: Workout, startedAt: number): Workout => ({
+  name: w.name,
+  startedAt,
+  endedAt: null,
+  ...(w.routineId && { routineId: w.routineId, dayId: w.dayId }),
+  exercises: w.exercises.map((e) => ({
+    ...newEntry(e.exerciseId, e.restSeconds, e.sets.filter((s) => !s.warmup).length || 1),
+    linkedToNext: e.linkedToNext,
+    ...(e.repRange && { repRange: e.repRange }),
+  })),
+})
+
+/** Deja un entreno ya guardado sin series vacías ni ejercicios sin series. */
+export const cleaned = (w: Workout): Workout => {
+  const kept = w.exercises
+    .filter((e) => !e.sets.some((s) => s.reps))
+    .reduce((acc, e) => removeEntry(acc, e.id), w)
+  return { ...kept, exercises: kept.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.reps) })) }
+}

@@ -11,6 +11,7 @@ import { useGoals } from '@/features/progress/goals'
 import { duration } from '@/lib/time'
 import { formatVolume, formatWeight } from '@/lib/units'
 import { BackButton } from '@/ui/Page'
+import { WorkoutActions } from './WorkoutActions'
 
 /** Detalle de un entreno; también es el resumen que se ve al terminarlo. */
 export function WorkoutDetailScreen() {
@@ -120,6 +121,7 @@ export function WorkoutDetailScreen() {
           )
         })}
       </div>
+      <WorkoutActions workout={workout} />
     </main>
   )
 }

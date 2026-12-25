@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
-import { Check, EllipsisVertical, Link2, Link2Off, Plus, Trash2, TrendingUp } from 'lucide-react'
+import { ArrowDown, ArrowLeftRight, ArrowUp, Check, ChevronRight, EllipsisVertical, Link2, Link2Off, Plus, Trash2, TrendingUp } from 'lucide-react'
 import { useAccount } from '@/app/account'
 import { getExercise, isUnloaded } from '@/features/exercises/catalog'
 import { ExerciseThumb } from '@/features/exercises/ExerciseImage'
+import { ExerciseList } from '@/features/exercises/ExerciseList'
 import type { Units } from '@/features/profile/profile'
 import { clock } from '@/lib/time'
 import { formatWeight, fromKg, toKg } from '@/lib/units'
@@ -10,7 +11,7 @@ import { Button } from '@/ui/Button'
 import { NumberInput } from '@/ui/NumberInput'
 import { Select } from '@/ui/Select'
 import { Sheet } from '@/ui/Sheet'
-import { addSet, patchEntry, patchSet, removeEntry, removeSet } from './edits'
+import { addSet, moveEntry, patchEntry, patchSet, removeEntry, removeSet, replaceEntry } from './edits'
 import type { WorkingSet, WorkoutExercise, WorkoutSet } from './model'
 import { PlatesRow } from './PlatesRow'
 import { formatReps } from '@/features/routines/model'
@@ -26,19 +27,27 @@ interface Props {
   entry: WorkoutExercise
   superset: string | null
   hasNext: boolean
+  canMoveUp: boolean
+  canMoveDown: boolean
   /** Series de la última sesión con este ejercicio. */
   last: WorkingSet[] | undefined
   onShowExercise: () => void
   onToggleSet: (setId: string, values: Partial<WorkoutSet>) => void
 }
 
-export function ExerciseCard({ entry, superset, hasNext, last, onShowExercise, onToggleSet }: Props) {
+export function ExerciseCard({ entry, superset, hasNext, canMoveUp, canMoveDown, last, onShowExercise, onToggleSet }: Props) {
   const { profile } = useAccount()
   const { units } = profile
   const exercise = getExercise(entry.exerciseId)
   const suggestion = suggestNext(last ?? [], exercise, profile, entry.repRange)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [replacing, setReplacing] = useState(false)
   const [setMenu, setSetMenu] = useState<string | null>(null)
+  const move = (step: -1 | 1) => {
+    editWorkout((w) => moveEntry(w, entry.id, step))
+    setMenuOpen(false)
+    requestAnimationFrame(() => document.getElementById(entry.id)?.scrollIntoView({ behavior: 'smooth' }))
+  }
   const bodyweight = isUnloaded(exercise)
   const propose = (index: number) => proposedValues(entry.sets, index, suggestion, units, entry.repRange?.[0])
   const next = entry.sets.findIndex((s) => !s.done)
@@ -151,6 +160,28 @@ export function ExerciseCard({ entry, superset, hasNext, last, onShowExercise, o
               ))}
             </Select>
           </div>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setMenuOpen(false)
+              setReplacing(true)
+            }}
+          >
+            <ArrowLeftRight size={20} aria-hidden />
+            Cambiar por otro ejercicio
+          </Button>
+          {(canMoveUp || canMoveDown) && (
+            <div className="grid grid-cols-2 gap-3">
+              <Button variant="secondary" disabled={!canMoveUp} onClick={() => move(-1)}>
+                <ArrowUp size={20} aria-hidden />
+                Subir
+              </Button>
+              <Button variant="secondary" disabled={!canMoveDown} onClick={() => move(1)}>
+                <ArrowDown size={20} aria-hidden />
+                Bajar
+              </Button>
+            </div>
+          )}
           {hasNext && (
             <Button
               variant="secondary"
@@ -168,6 +199,26 @@ export function ExerciseCard({ entry, superset, hasNext, last, onShowExercise, o
             onRemove={() => editWorkout((w) => removeEntry(w, entry.id))}
           />
         </div>
+      </Sheet>
+
+      <Sheet open={replacing} title="Cambiar ejercicio" tall onClose={() => setReplacing(false)}>
+        {replacing && (
+          <>
+            <p className="mb-4 text-sm text-pretty text-muted">
+              {entry.sets.some((s) => s.done)
+                ? 'Las series que ya has hecho se conservan y el nuevo se añade detrás.'
+                : `En lugar de ${exercise.name}. Mismas series y descanso.`}
+            </p>
+            <ExerciseList
+              initialMuscle={exercise.primary}
+              onPick={({ id }) => {
+                if (id !== entry.exerciseId) editWorkout((w) => replaceEntry(w, entry.id, id))
+                setReplacing(false)
+              }}
+              trailing={() => <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden />}
+            />
+          </>
+        )}
       </Sheet>
 
       <SetMenu entry={entry} setId={setMenu} onClose={() => setSetMenu(null)} />

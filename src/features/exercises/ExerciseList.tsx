@@ -9,12 +9,14 @@ interface Props {
   /** Solo en modo selección: si el ejercicio está elegido. */
   isSelected?: (id: string) => boolean
   trailing: (exercise: Exercise) => ReactNode
+  /** Músculo con el que empieza filtrada. */
+  initialMuscle?: Muscle
 }
 
 /** Biblioteca con búsqueda y filtros; se usa para consultar y para elegir. */
-export function ExerciseList({ onPick, isSelected, trailing }: Props) {
+export function ExerciseList({ onPick, isSelected, trailing, initialMuscle }: Props) {
   const [query, setQuery] = useState('')
-  const [muscle, setMuscle] = useState<Muscle | ''>('')
+  const [muscle, setMuscle] = useState<Muscle | ''>(initialMuscle ?? '')
   const [equipment, setEquipment] = useState<Equipment | ''>('')
   const found = filterExercises({ query, muscle, equipment })
 

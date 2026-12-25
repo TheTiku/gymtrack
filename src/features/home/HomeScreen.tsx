@@ -1,4 +1,5 @@
-import { ChevronRight, UtensilsCrossed } from 'lucide-react'
+import { lazy, Suspense } from 'react'
+import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAccount } from '@/app/account'
 import { Avatar } from '@/features/profile/Avatar'
@@ -8,6 +9,8 @@ import { Page } from '@/ui/Page'
 import { greeting } from './greeting'
 import { NextWorkout } from '@/features/routines/NextWorkout'
 import { WeekSummary } from './WeekSummary'
+
+const DietCard = lazy(() => import('./DietCard'))
 
 export function HomeScreen() {
   const { owner, profile } = useAccount()
@@ -41,14 +44,10 @@ export function HomeScreen() {
           </Link>
         )}
         <WeekSummary workouts={workouts} streak={streak} />
-        <Link to="/dietas" className="flex min-h-16 items-center gap-4 rounded-2xl bg-surface px-5 py-3">
-          <UtensilsCrossed size={24} className="shrink-0 text-accent-ink" aria-hidden />
-          <span className="flex-1">
-            <span className="block font-semibold">Dietas</span>
-            <span className="block text-sm text-muted">Calorías, macros y planes de comida</span>
-          </span>
-          <ChevronRight size={22} aria-hidden />
-        </Link>
+        {/* Aparte: los platos y alimentos no hacen falta para abrir la app. */}
+        <Suspense fallback={<div className="h-24 rounded-2xl bg-surface" />}>
+          <DietCard />
+        </Suspense>
       </div>
     </Page>
   )

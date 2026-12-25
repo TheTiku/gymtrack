@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, Plus } from 'lucide-react'
+import { useAccount } from '@/app/account'
 import { formatNumber } from '@/lib/units'
 import { plain } from '@/lib/text'
 import { Button } from '@/ui/Button'
@@ -7,7 +8,7 @@ import { Field } from '@/ui/Field'
 import { NumberInput } from '@/ui/NumberInput'
 import { Segmented } from '@/ui/Segmented'
 import { FOODS, getFood, type FoodId } from './foods'
-import type { EatenItem } from './log'
+import { useRecentFoods, type EatenItem } from './log'
 import { whole } from './MacroSummary'
 import { formatItem, macrosOf } from './plan'
 
@@ -38,6 +39,7 @@ export function AddFoodForm({ onAdd }: Props) {
 }
 
 function FromList({ onAdd }: Props) {
+  const recent = useRecentFoods(useAccount().owner)
   const [query, setQuery] = useState('')
   const [food, setFood] = useState<FoodId | null>(null)
   const [grams, setGrams] = useState<number | null>(null)
@@ -74,11 +76,34 @@ function FromList({ onAdd }: Props) {
   }
 
   const words = plain(query).split(/\s+/).filter(Boolean)
-  const found = FOOD_IDS.filter((id) => words.every((w) => plain(FOODS[id].name).includes(w)))
+  const matches = (name: string) => words.every((w) => plain(name).includes(w))
+  const again = recent.filter((item) => matches(item.name))
+  const found = FOOD_IDS.filter((id) => matches(FOODS[id].name))
   return (
     <div>
       <Field label="Buscar alimento" type="search" enterKeyHint="search" value={query} onChange={(e) => setQuery(e.target.value)} />
-      {found.length === 0 && (
+      {again.length > 0 && (
+        <>
+          <h3 className="mt-5 text-sm font-medium text-muted">Recientes</h3>
+          <ul className="divide-y divide-line">
+            {again.map((item) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => onAdd({ ...item, id: crypto.randomUUID() })}
+                  className="flex min-h-13 w-full items-center gap-3 py-2 text-left"
+                >
+                  <span className="min-w-0 flex-1 font-medium break-words">{item.name}</span>
+                  <span className="shrink-0 font-mono text-sm text-muted">{whole(item.kcal)} kcal</span>
+                  <Plus size={20} className="shrink-0 text-muted" aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+          {found.length > 0 && <h3 className="mt-5 text-sm font-medium text-muted">Todos los alimentos</h3>}
+        </>
+      )}
+      {found.length === 0 && again.length === 0 && (
         <p className="mt-4 text-pretty text-muted">No está en la lista. Puedes añadirlo en «Escribir calorías».</p>
       )}
       <ul className="mt-2 divide-y divide-line">

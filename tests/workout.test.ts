@@ -1,3 +1,4 @@
+import { cleaned, moveEntry, repeatWorkout, replaceEntry } from '@/features/workout/edits'
 import { platesFor } from '@/features/workout/plates'
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
@@ -200,4 +201,37 @@ it('reparte los discos por lado', () => {
   expect(platesFor(61, 20, 'kg')).toEqual({ side: [20], missing: 1 })
   expect(platesFor(15, 20, 'kg')).toBeNull()
   expect(platesFor(225, 45, 'lb')).toEqual({ side: [45, 45], missing: 0 })
+})
+
+describe('cambios de ejercicios', () => {
+  const ex = (id: string, linkedToNext = false, done = 0) => ({
+    id, exerciseId: id, notes: '', restSeconds: 60, linkedToNext,
+    sets: [0, 1, 2].map((i) => ({ id: id + i, warmup: false, weight: 10, reps: 5, rpe: null, done: i < done })),
+  })
+  const w = { name: 'A', startedAt: 1, endedAt: null, exercises: [ex('a'), ex('b', true), ex('c'), ex('d')] }
+  const ids = (x: { exercises: { exerciseId: string }[] }) => x.exercises.map((e) => e.exerciseId).join('')
+
+  it('mueve la superserie entera y respeta los extremos', () => {
+    expect(ids(moveEntry(w, 'c', -1))).toBe('bcad')
+    expect(ids(moveEntry(w, 'd', -1))).toBe('adbc')
+    expect(moveEntry(w, 'd', -1).exercises.map((e) => e.linkedToNext)).toEqual([false, false, true, false])
+    expect(moveEntry(w, 'a', -1)).toBe(w)
+    expect(moveEntry(w, 'd', 1)).toBe(w)
+  })
+  it('al cambiar un ejercicio no se pierden las series hechas', () => {
+    expect(ids(replaceEntry(w, 'a', 'x'))).toBe('xbcd')
+    const half = replaceEntry({ ...w, exercises: [ex('a', false, 2)] }, 'a', 'x')
+    expect(ids(half)).toBe('ax')
+    expect(half.exercises.map((e) => e.sets.length)).toEqual([2, 1])
+  })
+  it('repite un entreno sin copiar lo hecho', () => {
+    const again = repeatWorkout({ ...w, endedAt: 5 }, 9)
+    expect(again).toMatchObject({ name: 'A', startedAt: 9, endedAt: null })
+    expect(ids(again)).toBe('abcd')
+    expect(again.exercises.flatMap((e) => e.sets).some((s) => s.done || s.weight)).toBe(false)
+  })
+  it('al corregir quita series y ejercicios vacíos', () => {
+    const empty = { ...ex('a'), sets: ex('a').sets.map((s) => ({ ...s, reps: null })) }
+    expect(ids(cleaned({ ...w, exercises: [empty, ex('d')] }))).toBe('d')
+  })
 })

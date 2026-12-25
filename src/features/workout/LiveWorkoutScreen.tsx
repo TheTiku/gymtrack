@@ -11,7 +11,7 @@ import { useWakeLock } from '@/lib/wakeLock'
 import { showBanner } from '@/ui/Banner'
 import { Button } from '@/ui/Button'
 import { EmptyState } from '@/ui/Page'
-import { newEntry, patchSet, supersetLabels } from './edits'
+import { moveEntry, newEntry, patchSet, supersetLabels } from './edits'
 import { ExerciseCard } from './ExerciseCard'
 import { ExercisePicker } from './ExercisePicker'
 import { FinishSheet } from './FinishSheet'
@@ -104,6 +104,8 @@ export function LiveWorkoutScreen() {
             entry={entry}
             superset={labels[i] ?? null}
             hasNext={i < workout.exercises.length - 1}
+            canMoveUp={moveEntry(workout, entry.id, -1) !== workout}
+            canMoveDown={moveEntry(workout, entry.id, 1) !== workout}
             last={sessionsOf(entry.exerciseId, history)[0]}
             onShowExercise={() => setShown(getExercise(entry.exerciseId))}
             onToggleSet={(setId, values) => toggleSet(entry.id, setId, values)}

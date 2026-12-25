@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { getRecord, updateRecord } from '@/db/local'
+import { db, getRecord, updateRecord } from '@/db/local'
 import type { Macros } from './calculator'
 import { getDish } from './dishes'
 import { macrosOf, type Meal } from './plan'
@@ -16,6 +16,26 @@ export interface FoodLog {
 
 export const useFoodLog = (owner: string, date: string): EatenItem[] | undefined =>
   useLiveQuery(async () => (await getRecord<FoodLog>('food_logs', owner, date))?.items ?? [], [owner, date])
+
+const RECENT = 8
+/** Lo último que se ha añadido fuera del plan, sin repetir, para volver a apuntarlo con un toque. */
+export const recentFoods = (logs: FoodLog[]): EatenItem[] => {
+  const found = new Map<string, EatenItem>()
+  for (const { items } of logs)
+    for (const item of items.toReversed()) {
+      const key = `${item.name} ${item.kcal}`
+      // Los platos del plan llevan "comida:plato" como identificador y ya se marcan aparte.
+      if (!item.id.includes(':') && !found.has(key)) found.set(key, item)
+    }
+  return [...found.values()].slice(0, RECENT)
+}
+
+export const useRecentFoods = (owner: string): EatenItem[] =>
+  useLiveQuery(async () => {
+    const records = await db.records('food_logs').where('owner').equals(owner).toArray()
+    const logs = records.filter((r) => !r.deleted).sort((a, b) => b.id.localeCompare(a.id))
+    return recentFoods(logs.map((r) => r.data as FoodLog))
+  }, [owner]) ?? []
 
 /** El mismo plato en la misma comida da el mismo identificador: así se sabe si está marcado. */
 export const mealItemId = ({ slot, dishId }: Meal) => `${slot}:${dishId}`
