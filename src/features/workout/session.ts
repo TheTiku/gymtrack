@@ -3,6 +3,7 @@ import { getExercise } from '@/features/exercises/catalog'
 import { notify, vibrate } from '@/lib/notify'
 import { createStore } from '@/lib/store'
 import { showBanner } from '@/ui/Banner'
+import { idleTime, type Activity } from './activeTime'
 import { finished } from './edits'
 import type { Workout } from './model'
 
@@ -13,7 +14,7 @@ export interface Rest {
   next: string | null
 }
 
-interface Draft {
+export interface Draft extends Activity {
   id: string
   workout: Workout
   rest: Rest | null
@@ -50,16 +51,20 @@ export function unloadDraft() {
 /** Empieza un entreno libre o el que se le pase. Si ya hay uno en curso, lo respeta. */
 export function startWorkout(workout?: Workout) {
   if (store.get().draft) return
+  const now = Date.now()
   setDraft({
     id: crypto.randomUUID(),
-    workout: workout ?? { name: '', startedAt: Date.now(), endedAt: null, exercises: [] },
+    workout: workout ?? { name: '', startedAt: now, endedAt: null, exercises: [] },
     rest: null,
+    activeAt: now,
   })
 }
 
 export function editWorkout(change: (workout: Workout) => Workout) {
   const { draft } = store.get()
-  if (draft) setDraft({ ...draft, workout: change(draft.workout) })
+  if (!draft) return
+  const now = Date.now()
+  setDraft({ ...draft, workout: change(draft.workout), activeAt: now, idle: idleTime(draft, now) })
 }
 
 export function setRest(rest: Rest | null) {
@@ -98,7 +103,8 @@ function endRest(rest: Rest) {
 export async function finishWorkout(name: string): Promise<string | null> {
   const { owner, draft } = store.get()
   if (!owner || !draft) return null
-  const workout = finished({ ...draft.workout, name }, Date.now())
+  const now = Date.now()
+  const workout = finished({ ...draft.workout, name }, Math.max(draft.workout.startedAt, now - idleTime(draft, now)))
   await updateRecord<Workout>('workouts', owner, draft.id, () => workout)
   discardWorkout()
   return draft.id

@@ -14,12 +14,13 @@ import { EmptyState } from '@/ui/Page'
 import { moveEntry, newEntry, patchSet, supersetLabels } from './edits'
 import { ExerciseCard, type ExerciseCardProps } from './ExerciseCard'
 import { ExercisePicker } from './ExercisePicker'
+import { workedTime } from './activeTime'
 import { FinishSheet } from './FinishSheet'
 import { lastNote, lastSession, useWorkouts, type Workout, type WorkoutSet } from './model'
 import { DEFAULT_REST, defaultSets } from './progression'
 import { findRecords, formatRecord, mainRecords, recordLabel, type PersonalRecord } from './records'
 import { RestBar } from './RestBar'
-import { editWorkout, setRest, startRest, useDraft } from './session'
+import { editWorkout, setRest, startRest, useDraft, type Draft } from './session'
 
 const HelpTopic = lazy(() => import('@/features/help/HelpTopic'))
 
@@ -107,7 +108,7 @@ export function LiveWorkoutScreen() {
             <span className="block text-sm text-muted">
               {sets.length ? `${sets.filter((s) => s.done).length} de ${sets.length} series` : 'Entreno en curso'}
             </span>
-            <Elapsed since={workout.startedAt} />
+            <Elapsed draft={draft} />
           </h1>
           <Button onClick={() => setFinishing(true)} className="min-h-11! w-auto! px-3!">
             Terminar
@@ -170,14 +171,14 @@ export function LiveWorkoutScreen() {
           </Suspense>
         )}
       </Sheet>
-      <FinishSheet open={finishing} workout={workout} onClose={() => setFinishing(false)} />
+      <FinishSheet open={finishing} draft={draft} onClose={() => setFinishing(false)} />
     </>
   )
 }
 
-const Elapsed = ({ since }: { since: number }) => (
+const Elapsed = ({ draft }: { draft: Draft }) => (
   <span role="timer" className="block font-mono text-xl leading-tight font-bold">
-    {clock((useNow() - since) / 1000)}
+    {clock(workedTime(draft, useNow()) / 1000)}
   </span>
 )
 

@@ -9,6 +9,7 @@ import { ExerciseSheet } from '@/features/exercises/ExerciseSheet'
 import type { Workout } from '@/features/workout/model'
 import { unlockSound } from '@/lib/sound'
 import { Button } from '@/ui/Button'
+import { circuitEnd } from '@/features/workout/activeTime'
 import { useGoBack } from '@/ui/navigation'
 import { BackButton } from '@/ui/Page'
 import { CIRCUITS, minutesOf, SIDES, stepsOf, type Circuit } from './circuits'
@@ -72,7 +73,7 @@ function CircuitPlayer({ circuit }: { circuit: Circuit }) {
     await updateRecord<Workout>('workouts', owner, id, () => ({
       name: circuit.name,
       startedAt,
-      endedAt: Date.now(),
+      endedAt: circuitEnd(startedAt, steps.reduce((sum, s) => sum + s.seconds, 0), Date.now()),
       exercises: [],
       circuitId: circuit.id,
     }))
