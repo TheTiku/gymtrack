@@ -43,6 +43,8 @@ const range: Check = (v) => Array.isArray(v) && v.length === 2 && v.every(positi
 
 const macros = { kcal: positive, protein: num, carbs: num, fat: num }
 
+const eatenItem = shape({ id: text, name: text, kcal: num, protein: num, carbs: num, fat: num })
+
 const CHECKS: Record<Collection, Check> = {
   // Lo que falte en el perfil se completa con los valores por defecto.
   profiles: shape({
@@ -61,6 +63,7 @@ const CHECKS: Record<Collection, Check> = {
     expert: optional(flag),
     firstStepsHidden: optional(flag),
     dietPlan: optional(text),
+    favoriteFoods: optional(list(eatenItem)),
     bars: optional((v) => isObject(v) && Object.values(v).every(positive)),
     reminder: optional(shape({ days: list(oneOf(1, 2, 3, 4, 5, 6, 7), 7), time: (v) => typeof v === 'string' && /^\d\d:\d\d$/.test(v) })),
   }),
@@ -107,7 +110,7 @@ const CHECKS: Record<Collection, Check> = {
       v.every(list(shape({ slot: oneOf(...Object.keys(SLOTS)), dishId: text, items: list(shape({ food: text, grams: num })) }))),
     bought: optional(list(text)),
   }),
-  food_logs: shape({ items: list(shape({ id: text, name: text, kcal: num, protein: num, carbs: num, fat: num })), water: optional(num) }),
+  food_logs: shape({ items: list(eatenItem), water: optional(num) }),
 }
 
 const isValidId = (collection: Collection, id: unknown): id is string =>

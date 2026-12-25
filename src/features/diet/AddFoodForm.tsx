@@ -7,11 +7,13 @@ import { Button } from '@/ui/Button'
 import { Field } from '@/ui/Field'
 import { NumberInput } from '@/ui/NumberInput'
 import { Segmented } from '@/ui/Segmented'
+import { FavoriteButton } from './FavoriteButton'
 import { FOODS, getFood, type FoodId } from './foods'
 import { useRecentFoods, type EatenItem } from './log'
 import { whole } from './MacroSummary'
 import { formatItem, macrosOf } from './plan'
 
+const NONE: EatenItem[] = []
 type Mode = 'lista' | 'mano'
 interface Props {
   onAdd: (item: EatenItem) => void
@@ -39,7 +41,9 @@ export function AddFoodForm({ onAdd }: Props) {
 }
 
 function FromList({ onAdd }: Props) {
-  const recent = useRecentFoods(useAccount().owner)
+  const { owner, profile } = useAccount()
+  const saved = profile.favoriteFoods ?? NONE
+  const recent = useRecentFoods(owner, saved)
   const [query, setQuery] = useState('')
   const [food, setFood] = useState<FoodId | null>(null)
   const [grams, setGrams] = useState<number | null>(null)
@@ -82,33 +86,21 @@ function FromList({ onAdd }: Props) {
 
   const words = plain(query).split(/\s+/).filter(Boolean)
   const matches = (name: string) => words.every((w) => plain(name).includes(w))
+  const favorites = saved.filter((item) => matches(item.name))
   const again = recent.filter((item) => matches(item.name))
   const found = FOOD_IDS.filter((id) => matches(FOODS[id].name))
   return (
     <div>
       <Field label="Buscar alimento" type="search" enterKeyHint="search" value={query} onChange={(e) => setQuery(e.target.value)} />
-      {again.length > 0 && (
-        <>
-          <h3 className="mt-5 text-sm font-medium text-muted">Recientes</h3>
-          <ul className="divide-y divide-line">
-            {again.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  onClick={() => onAdd({ ...item, id: crypto.randomUUID() })}
-                  className="flex min-h-13 w-full items-center gap-3 py-2 text-left"
-                >
-                  <span className="min-w-0 flex-1 font-medium break-words">{item.name}</span>
-                  <span className="shrink-0 font-mono text-sm text-muted">{whole(item.kcal)} kcal</span>
-                  <Plus size={20} className="shrink-0 text-muted" aria-hidden />
-                </button>
-              </li>
-            ))}
-          </ul>
-          {found.length > 0 && <h3 className="mt-5 text-sm font-medium text-muted">Todos los alimentos</h3>}
-        </>
-      )}
-      {found.length === 0 && again.length === 0 && (
+      <SavedFoods title="Favoritas" items={favorites} onAdd={onAdd} />
+      <SavedFoods
+        title="Recientes"
+        hint={saved.length === 0 && 'Toca la estrella de lo que comas a menudo para tenerlo siempre arriba.'}
+        items={again}
+        onAdd={onAdd}
+      />
+      {favorites.length + again.length > 0 && found.length > 0 && <h3 className="mt-5 text-sm font-medium text-muted">Todos los alimentos</h3>}
+      {found.length + favorites.length + again.length === 0 && (
         <p className="mt-4 text-pretty text-muted">No está en la lista. Puedes añadirlo en «Escribir calorías».</p>
       )}
       <ul className="mt-2 divide-y divide-line">
@@ -121,15 +113,45 @@ function FromList({ onAdd }: Props) {
                 setByGrams(false)
                 setGrams(getFood(id)?.unit?.grams ?? 100)
               }}
-              className="flex min-h-13 w-full items-center justify-between gap-3 py-2 text-left"
+              className="min-h-14 w-full py-2 text-left"
             >
-              <span className="font-medium">{FOODS[id].name}</span>
-              <span className="shrink-0 font-mono text-sm text-muted">{formatNumber(FOODS[id].per100[0])} kcal/100 g</span>
+              <span className="block leading-snug font-medium break-words">{FOODS[id].name}</span>
+              <span className="block text-sm text-muted">{formatNumber(FOODS[id].per100[0])} calorías en 100 g</span>
             </button>
           </li>
         ))}
       </ul>
     </div>
+  )
+}
+
+/** Comidas ya apuntadas antes: un toque las añade a hoy. */
+function SavedFoods({ title, hint, items, onAdd }: { title: string; hint?: string | false; items: EatenItem[] } & Props) {
+  if (items.length === 0) return null
+  return (
+    <section>
+      <h3 className="mt-5 text-sm font-medium text-muted">{title}</h3>
+      {hint && <p className="mt-1 text-sm text-pretty text-muted">{hint}</p>}
+      <ul className="divide-y divide-line">
+        {items.map((item) => (
+          <li key={item.id} className="flex items-center">
+            <button
+              type="button"
+              aria-label={`Añadir ${item.name}, ${whole(item.kcal)} calorías`}
+              onClick={() => onAdd({ ...item, id: crypto.randomUUID() })}
+              className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 text-left"
+            >
+              <Plus size={22} className="shrink-0 text-accent-ink" aria-hidden />
+              <span className="min-w-0 flex-1">
+                <span className="block leading-snug font-medium break-words">{item.name}</span>
+                <span className="block text-sm text-muted">{whole(item.kcal)} calorías</span>
+              </span>
+            </button>
+            <FavoriteButton item={item} />
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

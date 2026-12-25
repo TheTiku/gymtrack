@@ -1,12 +1,13 @@
 import 'fake-indexeddb/auto'
 import { getRecord } from '@/db/local'
+import type { Profile } from '@/features/profile/profile'
 import { recentFoods } from '@/features/diet/log'
 import { describe, expect, it } from 'vitest'
 import { calculateTargets, type DietBody, type Macros } from '@/features/diet/calculator'
 import { DEFAULT_PREFERENCES, dishesFor, DISHES, EXCLUSIONS, fits, getDish, type DietPreferences, type Eating, type Exclusion } from '@/features/diet/dishes'
 import { FOODS, getFood } from '@/features/diet/foods'
 import { adaptDays, dayMacros, formatItem, generatePlan, macrosOf, swapDish, type Meal } from '@/features/diet/plan'
-import { addEaten, mealItemId, mealToItem, totalOf, type FoodLog } from '@/features/diet/log'
+import { addEaten, isFavorite, toggleFavorite, mealItemId, mealToItem, totalOf, type FoodLog } from '@/features/diet/log'
 import { AISLES, formatAmount, shoppingList } from '@/features/diet/shopping'
 import { DIET_TEMPLATES, planFromTemplate, templateMenus } from '@/features/diet/templates'
 
@@ -194,4 +195,17 @@ it('marcar todo el menú añade solo lo que falta y conserva lo demás', async (
   const log = await getRecord<FoodLog>('food_logs', 'ana', '2026-12-25')
   expect(log?.items.map((i) => i.id)).toEqual(['extra', 'desayuno:a', 'comida:b', 'cena:c'])
   expect(totalOf(log!.items).kcal).toBe(1590)
+})
+
+it('las favoritas se marcan, se quitan y no se repiten en recientes', async () => {
+  const item = (id: string, name: string) => ({ id, name, kcal: 100, protein: 1, carbs: 1, fat: 1 })
+  const favorites = async () => (await getRecord<Profile>('profiles', 'eva', 'me'))?.favoriteFoods ?? []
+  await toggleFavorite('eva', item('1', 'Yogur'))
+  await toggleFavorite('eva', item('2', 'Café'))
+  expect((await favorites()).map((f) => f.name)).toEqual(['Café', 'Yogur'])
+  // La misma comida apuntada otro día lleva otro identificador.
+  expect(isFavorite(await favorites(), item('9', 'Yogur'))).toBe(true)
+  expect(recentFoods([{ items: [item('8', 'Pan'), item('9', 'Yogur')] }], await favorites()).map((f) => f.name)).toEqual(['Pan'])
+  await toggleFavorite('eva', item('9', 'Yogur'))
+  expect((await favorites()).map((f) => f.name)).toEqual(['Café'])
 })

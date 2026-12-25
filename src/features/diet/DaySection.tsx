@@ -8,6 +8,7 @@ import { Sheet } from '@/ui/Sheet'
 import { AddFoodForm } from './AddFoodForm'
 import type { Macros } from './calculator'
 import { addEaten, addWater, useWater, mealItemId, mealToItem, removeEaten, totalOf, useFoodLog } from './log'
+import { FavoriteButton } from './FavoriteButton'
 import { MacroSummary, whole } from './MacroSummary'
 import { SLOTS } from './plan'
 import { CheckMark } from './ShoppingScreen'
@@ -99,12 +100,13 @@ export function DaySection({ target, plan }: { target: Macros; plan: SavedPlan |
       {others.length > 0 && (
         <ul className="mt-3 divide-y divide-line border-t border-line">
           {others.map((item) => (
-            <li key={item.id} className="flex min-h-14 items-center gap-3 py-1.5">
+            <li key={item.id} className="flex min-h-14 items-center py-1.5">
               <CheckMark done />
-              <span className="min-w-0 flex-1">
+              <span className="ml-3 min-w-0 flex-1">
                 <span className="block text-sm text-muted">{whole(item.kcal)} calorías</span>
                 <span className="block leading-snug font-medium break-words">{item.name}</span>
               </span>
+              <FavoriteButton item={item} />
               <button
                 type="button"
                 aria-label={`Quitar ${item.name}`}

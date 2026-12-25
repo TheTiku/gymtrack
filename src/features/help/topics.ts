@@ -65,6 +65,7 @@ export const TOPICS: Topic[] = [
     items: [
       ['¿Cómo sabe la app cuánto debo comer?', 'Lo calcula con tu edad, altura, peso, actividad y objetivo. Es una orientación: si en dos o tres semanas tu peso no va hacia donde quieres, ajusta un poco.'],
       ['¿Cómo apunto lo que como?', 'En Dietas, marca los platos de tu menú o toca «Marcar todo como comido». Si has comido otra cosa, añádela aparte.'],
+      ['¿Cómo repito lo que como a menudo?', 'Toca la estrella de una comida que hayas añadido. La tendrás siempre arriba en «Añadir otra cosa»: tócala y queda apuntada.'],
       ['¿Cuánta agua debo beber?', 'Unos ocho vasos al día es una buena referencia, y algo más si sudas mucho. Puedes contarlos en Dietas.'],
       ['No me gusta un plato', 'Ábrelo en el menú y cámbialo por otro. En «Planes y ajustes» puedes indicar los alimentos que no comes.'],
       ['¿Tengo que apuntarlo todo?', 'No. Seguir el menú la mayoría de los días ya ayuda. Apuntarlo sirve para saber si te quedas corto o te pasas.'],
