@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useDeferredValue, useMemo, useState, type ReactNode } from 'react'
 import { Search } from 'lucide-react'
 import { useAccount } from '@/app/account'
 import { mostUsed, useWorkouts } from '@/features/workout/model'
@@ -7,6 +7,8 @@ import { EQUIPMENT, filterExercises, MUSCLES, type Equipment, type Exercise, typ
 import { ExerciseThumb } from './ExerciseImage'
 
 const FAVORITES = 5
+/** Los que caben en la pantalla con margen: el resto se dibuja justo después. */
+const FIRST_ROWS = 15
 
 interface Props {
   onPick: (exercise: Exercise) => void
@@ -90,14 +92,21 @@ export function ExerciseList({ onPick, isSelected, trailing, initialMuscle }: Pr
           ? 'Ningún ejercicio coincide. Prueba con otra palabra o quita algún filtro.'
           : `${found.length} ${found.length === 1 ? 'ejercicio' : 'ejercicios'}`}
       </p>
-      {favorites.length > 0 && (
+      {/* Hasta leer el historial no se sabe cuáles van arriba: dibujarla antes sería hacerlo dos veces, y con un salto. */}
+      {workouts && favorites.length > 0 && (
         <>
           <h3 className="mt-3 text-sm font-semibold">Los que más haces</h3>
           <ul className="divide-y divide-line">{favorites.map(row)}</ul>
           <h3 className="mt-5 text-sm font-semibold">Todos</h3>
         </>
       )}
-      <ul className="divide-y divide-line">{found.map(row)}</ul>
+      {workouts && <Rows exercises={found} row={row} />}
     </div>
   )
+}
+
+/** La lista completa son unas 200 filas: primero las que se ven y, sin bloquear la pantalla, las demás. */
+function Rows({ exercises, row }: { exercises: Exercise[]; row: (exercise: Exercise) => ReactNode }) {
+  const shown = useDeferredValue(exercises.length, FIRST_ROWS)
+  return <ul className="divide-y divide-line">{exercises.slice(0, Math.max(shown, FIRST_ROWS)).map(row)}</ul>
 }

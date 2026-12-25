@@ -63,6 +63,7 @@ function distance(actual: Macros, target: Macros) {
 
 /** Raciones razonables respecto a la receta base. */
 const [MIN_SCALE, MAX_SCALE] = [0.3, 3]
+const NOTHING = [0, 0, 0, 0] as const
 const stepOf = (food: FoodId) => getFood(food)?.unit?.grams ?? 5
 
 /** Verdura y fruta acompañan al tamaño del plato, pero menos que el resto. */
@@ -76,6 +77,35 @@ interface Part {
   role: Role
   base: number
   grams: number
+  /** Calorías, proteína, hidratos y grasa en 100 g. */
+  per100: readonly number[]
+}
+
+/** Lo mismo que `distance(macrosOf(parts), target)`, sin crear objetos: se calcula miles de veces por plan. */
+function distanceTo(target: Macros) {
+  const kcalBase = Math.max(1, target.kcal)
+  const proteinBase = Math.max(1, target.protein)
+  const carbsBase = Math.max(1, target.carbs)
+  const fatBase = Math.max(1, target.fat)
+  return (parts: Part[]) => {
+    let kcal = 0
+    let protein = 0
+    let carbs = 0
+    let fat = 0
+    for (const { per100, grams } of parts) {
+      kcal += (per100[0]! * grams) / 100
+      protein += (per100[1]! * grams) / 100
+      carbs += (per100[2]! * grams) / 100
+      fat += (per100[3]! * grams) / 100
+    }
+    const off = (protein - target.protein) / proteinBase
+    return (
+      4 * Math.abs((kcal - target.kcal) / kcalBase) +
+      (off < 0 ? 2.5 : 1) * Math.abs(off) +
+      0.6 * Math.abs((carbs - target.carbs) / carbsBase) +
+      0.8 * Math.abs((fat - target.fat) / fatBase)
+    )
+  }
 }
 
 /**
@@ -91,16 +121,18 @@ export function fitDishes(dishes: { dish: Dish; share: number }[], target: Macro
       base: i.grams,
       grams: i.role === '=' ? sideAmount(i, scale) : i.grams,
       scaled: i.grams * scale,
+      per100: getFood(i.food)?.per100 ?? NOTHING,
     }))
   })
   const parts = meals.flat()
+  const distanceOf = distanceTo(target)
   const adjustable = parts.filter((p) => p.role !== '=')
   const clamp = (p: Part, grams: number) => Math.min(p.base * MAX_SCALE, Math.max(p.base * MIN_SCALE, grams))
 
   const factor = { p: 1, c: 1, f: 1 }
   const apply = () => {
     for (const p of adjustable) p.grams = clamp(p, p.scaled * factor[p.role as 'p' | 'c' | 'f'])
-    return distance(macrosOf(parts), target)
+    return distanceOf(parts)
   }
   let best = apply()
   for (const step of [0.4, 0.2, 0.1, 0.05, 0.02]) {
@@ -124,7 +156,7 @@ export function fitDishes(dishes: { dish: Dish; share: number }[], target: Macro
     const step = stepOf(p.food)
     p.grams = Math.max(step, Math.round(p.grams / step) * step)
   }
-  best = distance(macrosOf(parts), target)
+  best = distanceOf(parts)
   for (let improved = true, turns = 0; improved && turns < 40; turns++) {
     improved = false
     for (const p of adjustable)
@@ -132,7 +164,7 @@ export function fitDishes(dishes: { dish: Dish; share: number }[], target: Macro
         const next = p.grams + delta
         if (next <= 0 || next !== clamp(p, next)) continue
         p.grams = next
-        const result = distance(macrosOf(parts), target)
+        const result = distanceOf(parts)
         if (result < best - 1e-6) {
           best = result
           improved = true
