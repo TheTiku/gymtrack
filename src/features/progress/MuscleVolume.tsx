@@ -103,7 +103,7 @@ function WeeklySets({ muscle, workouts }: { muscle: Muscle; workouts: Workout[] 
                 style={{ height: `${(sets / max) * 82}%` }}
               />
             </span>
-            <span className="mt-1.5 text-center text-xs text-muted" aria-hidden>
+            <span className="mt-1.5 text-center text-sm text-muted" aria-hidden>
               {monday.getDate()}
               {/* El mes, solo donde cambia: así caben ocho columnas en pantallas estrechas. */}
               {(i === 0 || weeks[i - 1]!.monday.getMonth() !== monday.getMonth()) && (

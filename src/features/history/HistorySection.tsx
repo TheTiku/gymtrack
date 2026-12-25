@@ -51,7 +51,7 @@ export function HistorySection() {
             <ChevronRight size={22} aria-hidden />
           </button>
         </div>
-        <div className="grid grid-cols-7 pb-1 text-center text-xs text-muted" aria-hidden>
+        <div className="grid grid-cols-7 pb-1 text-center text-sm text-muted" aria-hidden>
           {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => (
             <span key={d}>{d}</span>
           ))}
@@ -61,7 +61,7 @@ export function HistorySection() {
             const key = dayKey(date)
             if (!key.startsWith(monthKey)) return <span key={key} />
             const isToday = key === dayKey(Date.now())
-            const base = 'mx-auto grid size-11 place-items-center rounded-full font-mono text-sm'
+            const base = 'mx-auto grid aspect-square w-full max-w-11 place-items-center rounded-full font-mono text-sm'
             if (!trained.has(key))
               return (
                 <span key={key} className={`${base} ${isToday ? 'font-bold text-accent-ink' : 'text-muted'}`}>

@@ -14,7 +14,7 @@ export function Segmented<T extends string>({ label, hideLabel, value, options, 
   return (
     <fieldset>
       <legend className={hideLabel ? 'sr-only' : 'mb-2 text-sm font-medium'}>{label}</legend>
-      <div className="flex gap-1 rounded-xl bg-raised p-1">
+      <div className="flex flex-wrap gap-1 rounded-xl bg-raised p-1">
         {options.map((option) => (
           <label
             key={option.value}

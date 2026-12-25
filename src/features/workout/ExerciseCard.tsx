@@ -68,6 +68,7 @@ export function ExerciseCard({ entry, superset, hasNext, canMoveUp, canMoveDown,
           <span className="min-w-0">
             {superset && <span className="block text-sm font-semibold text-accent-ink">Superserie {superset}</span>}
             <span className="block leading-snug font-semibold">{exercise.name}</span>
+            {!last && <span className="block text-sm text-accent-ink">Ver cómo se hace</span>}
           </span>
         </button>
         <button

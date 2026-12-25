@@ -28,6 +28,7 @@ export function WorkoutActions({ workout }: { workout: SavedWorkout }) {
     <div className="mt-8 space-y-3">
       {!training && (
         <Button
+          variant="secondary"
           onClick={() => {
             startWorkout(repeatWorkout(workout, Date.now()))
             navigate('/entreno')

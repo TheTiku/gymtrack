@@ -121,8 +121,8 @@ function Calculator({ entries }: { entries: BodyEntry[] }) {
             value={goal}
             onChange={setGoal}
             options={[
-              { value: 'fuerza', label: 'Fuerza' },
-              { value: 'hipertrofia', label: 'Hipertrofia' },
+              { value: 'fuerza', label: 'Más fuerza' },
+              { value: 'hipertrofia', label: 'Más músculo' },
               { value: 'perdida_grasa', label: 'Perder grasa' },
             ]}
           />
@@ -134,7 +134,7 @@ function Calculator({ entries }: { entries: BodyEntry[] }) {
             <>
               <MacroSummary values={targets} />
               <p className="mt-3 text-sm text-pretty text-muted">
-                Para mantener tu peso necesitas unas {whole(targets.maintenance)} kcal.
+                Para mantener tu peso necesitas unas {whole(targets.maintenance)} calorías.
                 {targets.limit === 'bajo_peso' && ' Tu peso ya es bajo para tu altura, así que no se recortan calorías.'}
                 {targets.limit === 'minimo' && ' No bajamos más: menos calorías no es recomendable sin ayuda profesional.'}
               </p>

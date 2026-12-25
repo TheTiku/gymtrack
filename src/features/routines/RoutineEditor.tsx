@@ -92,7 +92,7 @@ function Editor({ initial }: { initial: SavedRoutine }) {
             type="button"
             aria-pressed={d.id === day?.id}
             onClick={() => setDayId(d.id)}
-            className={`min-h-11 max-w-40 shrink-0 truncate rounded-full px-4 font-medium ${d.id === day?.id ? 'bg-accent text-on-accent' : 'bg-raised'}`}
+            className={`min-h-11 max-w-64 shrink-0 truncate rounded-full px-4 font-medium ${d.id === day?.id ? 'bg-accent text-on-accent' : 'bg-raised'}`}
           >
             {d.name || 'Sin nombre'}
           </button>

@@ -50,10 +50,12 @@ export function ShoppingScreen() {
                     className="flex min-h-13 w-full items-center gap-3 py-2 text-left"
                   >
                     <CheckMark done={done} />
-                    <span className={`flex-1 ${done ? 'text-muted line-through' : 'font-medium'}`}>
-                      {getFood(item.food)?.name ?? item.food}
+                    <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
+                      <span className={`${done ? 'text-muted line-through' : 'font-medium'}`}>
+                        {getFood(item.food)?.name ?? item.food}
+                      </span>
+                      <span className="text-sm text-muted">{formatAmount(item)}</span>
                     </span>
-                    <span className="shrink-0 text-right font-mono text-sm text-muted">{formatAmount(item)}</span>
                   </button>
                 </li>
               )

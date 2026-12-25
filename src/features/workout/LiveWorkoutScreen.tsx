@@ -18,7 +18,7 @@ import { lastNote, sessionsOf, useWorkouts, type Workout, type WorkoutSet } from
 import { DEFAULT_REST } from './progression'
 import { findRecords, formatRecord, mainRecords, RECORD_LABEL, type PersonalRecord } from './records'
 import { RestBar } from './RestBar'
-import { editWorkout, startRest, useDraft } from './session'
+import { editWorkout, setRest, startRest, useDraft } from './session'
 
 export function LiveWorkoutScreen() {
   const { owner, profile } = useAccount()
@@ -43,6 +43,7 @@ export function LiveWorkoutScreen() {
   if (!history) return null
   const { workout, rest } = draft
   const labels = supersetLabels(workout.exercises)
+  const allDone = workout.exercises.length > 0 && nextExercise(workout, 0) === null
 
   function addExercises(ids: string[]) {
     const entries = ids.map((id) => {
@@ -74,9 +75,12 @@ export function LiveWorkoutScreen() {
     const index = updated.exercises.findIndex((e) => e.id === entryId)
     const entry = updated.exercises[index]!
     const following = updated.exercises[index + 1]
+    const next = nextExercise(updated, index)
+    // Hecha la última serie ya no hay para qué descansar.
+    if (!next) return setRest(null)
     // En una superserie se pasa al siguiente ejercicio y solo se descansa tras el último.
     if (entry.linkedToNext && following) document.getElementById(following.id)?.scrollIntoView({ behavior: 'smooth' })
-    else startRest(entry.restSeconds, nextExercise(updated, index))
+    else startRest(entry.restSeconds, next)
   }
 
   return (
@@ -92,7 +96,7 @@ export function LiveWorkoutScreen() {
             <ChevronDown size={26} aria-hidden />
           </button>
           <h1 className="flex-1">
-            <span className="block text-xs text-muted">Entreno en curso</span>
+            <span className="block text-sm text-muted">Entreno en curso</span>
             <Elapsed since={workout.startedAt} />
           </h1>
           <Button onClick={() => setFinishing(true)} className="min-h-11! w-auto!">
@@ -125,6 +129,11 @@ export function LiveWorkoutScreen() {
             onToggleSet={(setId, values) => toggleSet(entry.id, setId, values)}
           />
         ))}
+        {allDone && (
+          <Button className="min-h-16! text-xl" onClick={() => setFinishing(true)}>
+            Terminar entreno
+          </Button>
+        )}
         <Button variant={workout.exercises.length ? 'secondary' : 'primary'} onClick={() => setPicking(true)}>
           <Plus size={20} aria-hidden />
           Añadir ejercicios
@@ -159,5 +168,6 @@ function nextExercise(workout: Workout, index: number): string | null {
   const { exercises } = workout
   let start = index
   while (exercises[start - 1]?.linkedToNext) start--
-  return exercises.slice(start).find((e) => e.sets.some((s) => !s.done))?.exerciseId ?? null
+  const pending = (e: Workout['exercises'][number]) => e.sets.some((s) => !s.done)
+  return (exercises.slice(start).find(pending) ?? exercises.find(pending))?.exerciseId ?? null
 }

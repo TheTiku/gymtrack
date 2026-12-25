@@ -63,7 +63,7 @@ function FromList({ onAdd }: Props) {
         </div>
         <Amount label="Gramos" value={grams} max={5000} onChange={setGrams} />
         <p className="text-muted" aria-live="polite">
-          {whole(macros.kcal)} kcal, {whole(macros.protein)} g de proteína
+          {whole(macros.kcal)} calorías, {whole(macros.protein)} g de proteína
         </p>
         <Button
           disabled={!grams}

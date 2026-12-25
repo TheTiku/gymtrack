@@ -21,14 +21,15 @@ function Details({ exercise }: { exercise: Exercise }) {
   const { owner, profile } = useAccount()
   const last = sessionsOf(exercise.id, useWorkouts(owner) ?? [])[0]
   const rows = [
-    ['Músculo principal', MUSCLES[exercise.primary]],
-    ['Músculos secundarios', exercise.secondary.map((m) => MUSCLES[m]).join(', ') || 'Ninguno'],
-    ['Equipamiento', EQUIPMENT[exercise.equipment]],
+    ['Trabaja sobre todo', MUSCLES[exercise.primary]],
+    ['También trabaja', exercise.secondary.map((m) => MUSCLES[m]).join(', ') || 'Nada más'],
+    ['Material', EQUIPMENT[exercise.equipment]],
   ]
   return (
     <>
       <ExerciseFigures id={exercise.id} name={exercise.name} />
-      <dl className="mt-4 divide-y divide-line">
+      <HowTo id={exercise.id} />
+      <dl className="mt-6 divide-y divide-line">
         {rows.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-6 py-3">
             <dt className="text-muted">{label}</dt>
@@ -46,7 +47,6 @@ function Details({ exercise }: { exercise: Exercise }) {
           Ver progreso
         </Link>
       )}
-      <HowTo id={exercise.id} />
     </>
   )
 }

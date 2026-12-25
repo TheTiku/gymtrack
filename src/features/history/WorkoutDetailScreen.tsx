@@ -1,5 +1,5 @@
 import { Award, Trophy } from 'lucide-react'
-import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAccount } from '@/app/account'
 import { getExercise } from '@/features/exercises/catalog'
 import { ExerciseThumb } from '@/features/exercises/ExerciseImage'
@@ -11,6 +11,7 @@ import { useGoals } from '@/features/progress/goals'
 import type { Units } from '@/features/profile/profile'
 import { duration, shortDate } from '@/lib/time'
 import { formatVolume, formatWeight } from '@/lib/units'
+import { Button } from '@/ui/Button'
 import { BackButton } from '@/ui/Page'
 import { WorkoutActions } from './WorkoutActions'
 
@@ -20,6 +21,7 @@ export function WorkoutDetailScreen() {
   const { units } = profile
   const { id } = useParams()
   const justFinished = Boolean((useLocation().state as { justFinished?: boolean } | null)?.justFinished)
+  const navigate = useNavigate()
   const workouts = useWorkouts(owner)
   const goals = useGoals(owner)
   if (!workouts) return null
@@ -98,6 +100,12 @@ export function WorkoutDetailScreen() {
             ))}
           </ul>
         </section>
+      )}
+
+      {justFinished && (
+        <Button className="mt-4 min-h-14! text-lg" onClick={() => navigate('/')}>
+          Ir a Inicio
+        </Button>
       )}
 
       <div className="mt-6 space-y-6">

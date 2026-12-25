@@ -86,7 +86,7 @@ export function ExerciseProgressScreen() {
                       <span className="block font-medium">{RECORD_LABEL[value]}</span>
                       <span className="block text-sm text-muted">{shortDate(best.at)}</span>
                     </dt>
-                    <dd className="shrink-0 font-mono font-bold">{formatRecord({ kind: value, ...best }, units)}</dd>
+                    <dd className="text-right font-mono font-bold">{formatRecord({ kind: value, ...best }, units)}</dd>
                   </div>
                 )
               })}

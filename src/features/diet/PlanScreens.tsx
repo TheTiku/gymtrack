@@ -255,7 +255,7 @@ function SwapList({ day, index, preferences, onPick }: SwapProps) {
             <span className="flex-1">
               <span className="block font-medium text-pretty">{dish.name}</span>
               <span className="block text-sm text-muted">
-                {whole(macros.kcal)} kcal, {whole(macros.protein)} g de proteína
+                {whole(macros.kcal)} calorías, {whole(macros.protein)} g de proteína
               </span>
             </span>
             <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden />

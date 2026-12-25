@@ -80,7 +80,7 @@ export default function GeneratorScreen() {
         />
         <fieldset>
           <legend className="mb-2 text-sm font-medium">Material que tienes</legend>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-2">
             {OPTIONAL_EQUIPMENT.map((id) => (
               <label key={id} className="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-xl bg-surface px-3 text-sm font-medium">
                 <input

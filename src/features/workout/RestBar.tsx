@@ -4,7 +4,7 @@ import { canAskNotifications } from '@/lib/notify'
 import { clock, useNow } from '@/lib/time'
 import { adjustRest, setRest, type Rest } from './session'
 
-const button = 'min-h-11 rounded-xl px-3.5 font-semibold active:scale-95 transition'
+const button = 'min-h-12 rounded-xl px-3 font-semibold active:scale-95 transition'
 
 export function RestBar({ rest }: { rest: Rest }) {
   const now = useNow(250)
@@ -21,16 +21,16 @@ export function RestBar({ rest }: { rest: Rest }) {
       </div>
       <div className="mx-auto flex max-w-lg items-center gap-2 px-4 py-2.5">
         <div className="flex-1">
-          <p className="text-xs text-muted">Descanso</p>
+          <p className="text-sm text-muted">Descanso</p>
           <p role="timer" className="font-mono text-2xl leading-tight font-bold">
             {clock(Math.ceil(left / 1000))}
           </p>
         </div>
-        <button type="button" aria-label="Quitar 15 segundos" onClick={() => adjustRest(-15)} className={`${button} bg-raised font-mono`}>
-          −15
+        <button type="button" aria-label="Quitar 15 segundos" onClick={() => adjustRest(-15)} className={`${button} bg-raised whitespace-nowrap`}>
+          −15 s
         </button>
-        <button type="button" aria-label="Añadir 15 segundos" onClick={() => adjustRest(15)} className={`${button} bg-raised font-mono`}>
-          +15
+        <button type="button" aria-label="Añadir 15 segundos" onClick={() => adjustRest(15)} className={`${button} bg-raised whitespace-nowrap`}>
+          +15 s
         </button>
         <button type="button" onClick={() => setRest(null)} className={`${button} bg-accent text-on-accent`}>
           Saltar

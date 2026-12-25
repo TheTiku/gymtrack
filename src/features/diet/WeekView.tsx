@@ -52,14 +52,14 @@ export function WeekView({ days, target, onSwap }: Props) {
           <section key={meal.slot} className="rounded-2xl bg-surface p-5">
             <div className="flex justify-between gap-4 text-sm text-muted">
               <p>{SLOTS[meal.slot]}</p>
-              <p className="font-mono">{whole(macrosOf(meal.items).kcal)} kcal</p>
+              <p>{whole(macrosOf(meal.items).kcal)} calorías</p>
             </div>
             <h2 className="mt-0.5 text-lg leading-snug font-semibold text-pretty">{getDish(meal.dishId)?.name ?? 'Plato'}</h2>
             <ul className="mt-3 space-y-1.5">
               {meal.items.map((item) => (
-                <li key={item.food} className="flex justify-between gap-4">
+                <li key={item.food} className="flex flex-wrap justify-between gap-x-4">
                   <span>{getFood(item.food)?.name ?? item.food}</span>
-                  <span className="shrink-0 text-right font-mono text-sm leading-6 font-medium">{formatItem(item)}</span>
+                  <span className="leading-6 text-muted">{formatItem(item)}</span>
                 </li>
               ))}
             </ul>
