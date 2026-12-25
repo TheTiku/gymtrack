@@ -8,7 +8,7 @@ export function Meter({ label, value, max }: { label: string; value: number; max
       aria-valuenow={Math.floor(percent)}
       className="h-2 overflow-hidden rounded-full bg-raised"
     >
-      <div className="h-full rounded-full bg-accent-ink transition-[width] duration-500" style={{ width: `${percent}%` }} />
+      <div className="h-full rounded-full bg-accent-bar transition-[width] duration-500" style={{ width: `${percent}%` }} />
     </div>
   )
 }

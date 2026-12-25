@@ -114,12 +114,12 @@ export function LineChart({ label, points, format }: Props) {
             )}
             <polyline
               points={points.map((p) => `${x(p.at)},${y(p.value)}`).join(' ')}
-              className="fill-none stroke-accent-ink"
+              className="fill-none stroke-accent-bar"
               strokeWidth={2}
               strokeLinejoin="round"
               strokeLinecap="round"
             />
-            <circle cx={x(current.at)} cy={y(current.value)} r={5} className="fill-accent-ink stroke-surface" strokeWidth={2} />
+            <circle cx={x(current.at)} cy={y(current.value)} r={5} className="fill-accent-bar stroke-surface" strokeWidth={2} />
             <text x={last > 0 ? left : (left + right) / 2} y={HEIGHT - 6} textAnchor={last > 0 ? 'start' : 'middle'} className="fill-muted text-[11px]">
               {shortDate(start)}
             </text>

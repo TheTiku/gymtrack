@@ -4,7 +4,7 @@ export type ThemePreference = 'dark' | 'light' | 'system'
 
 const systemLight = () => window.matchMedia('(prefers-color-scheme: light)')
 /** Superficie más exigente de cada tema para calcular el contraste del acento. */
-const REFERENCE = { dark: '#202024', light: '#e9e9e6' }
+const REFERENCE = { dark: '#202024', light: '#e3e3df' }
 const BACKGROUND = { dark: '#0a0a0b', light: '#f4f4f2' }
 
 /** Aplica tema y acento, y los guarda para el arranque (ver index.html). */
@@ -14,6 +14,7 @@ export function applyTheme(preference: ThemePreference, accent: string) {
     '--accent': accent,
     '--on-accent': textOn(accent),
     '--accent-ink': readableOn(accent, REFERENCE[theme]),
+    '--accent-bar': readableOn(accent, REFERENCE[theme], 3),
   }
   const root = document.documentElement
   root.dataset.theme = theme

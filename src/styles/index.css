@@ -15,6 +15,7 @@
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-accent-ink: var(--accent-ink);
+  --color-accent-bar: var(--accent-bar);
   --font-sans: 'Inter Variable', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 }
@@ -32,19 +33,21 @@
   --accent: #c6f135;
   --on-accent: #0a0a0b;
   --accent-ink: #c6f135; /* acento legible como texto sobre el fondo */
+  --accent-bar: #c6f135; /* más vivo: barras, gráficas y dibujos */
 }
 
 :root[data-theme='light'] {
   color-scheme: light;
   --bg: #f4f4f2;
   --surface: #ffffff;
-  --raised: #e9e9e6;
-  --line: #dcdcd8;
+  --raised: #e3e3df;
+  --line: #d6d6d1;
   --control: #7f7f86;
   --ink: #131315;
   --muted: #5c5c64;
   --danger: #b42318;
   --accent-ink: #4f6400;
+  --accent-bar: #6d851d;
 }
 
 @layer base {

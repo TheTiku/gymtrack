@@ -144,7 +144,7 @@ export function Player({ steps, noun, what, workLabel, restLabel, nameOf, noteOf
         </p>
         <div className="mx-auto mb-5 h-2 [@media(max-height:700px)]:mb-3 overflow-hidden rounded-full bg-raised" aria-hidden>
           <div
-            className={`h-full rounded-full ${working ? 'bg-accent-ink' : 'bg-control'}`}
+            className={`h-full rounded-full ${working ? 'bg-accent-bar' : 'bg-control'}`}
             style={{ width: `${Math.min(100, ((paused ?? position.endsAt - now) / (step.seconds * 1000)) * 100)}%` }}
           />
         </div>

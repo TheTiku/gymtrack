@@ -24,13 +24,13 @@ export function contrast(a: string, b: string) {
 export const textOn = (hex: string) =>
   contrast(hex, '#0a0a0b') >= contrast(hex, '#ffffff') ? '#0a0a0b' : '#ffffff'
 
-/** Aclara u oscurece el color lo justo para leerse (4,5:1) sobre el fondo. */
-export function readableOn(hex: string, background: string) {
+/** Aclara u oscurece el color lo justo para leerse sobre el fondo: 4,5:1 un texto, 3:1 una barra o una línea. */
+export function readableOn(hex: string, background: string, minimum = 4.5) {
   const target = toRgb(luminance(background) < 0.18 ? '#ffffff' : '#000000')
   const from = toRgb(hex)
   for (let mix = 0; mix <= 1; mix += 0.05) {
     const candidate = toHex(from.map((c, i) => c + (target[i]! - c) * mix) as RGB)
-    if (contrast(candidate, background) >= 4.5) return candidate
+    if (contrast(candidate, background) >= minimum) return candidate
   }
   return toHex(target)
 }

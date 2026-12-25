@@ -11,7 +11,10 @@ it('calcula el contraste WCAG', () => {
 it('cualquier acento es legible, como fondo y como texto, en ambos temas', () => {
   for (const hex of SAMPLES) {
     expect(contrast(textOn(hex), hex)).toBeGreaterThanOrEqual(4.4)
-    for (const bg of ['#202024', '#e9e9e6']) expect(contrast(readableOn(hex, bg), bg)).toBeGreaterThanOrEqual(4.5)
+    for (const bg of ['#202024', '#e3e3df']) {
+      expect(contrast(readableOn(hex, bg), bg)).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(readableOn(hex, bg, 3), bg)).toBeGreaterThanOrEqual(3)
+    }
   }
 })
 

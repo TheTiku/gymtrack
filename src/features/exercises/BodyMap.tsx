@@ -57,7 +57,7 @@ function Figure({ shapes, levels }: { shapes: Shape[]; levels: Props['levels'] }
   )
   const painted = shapes.map(([muscle, d]) => {
     const level = levels[muscle] ?? 0
-    return level > 0 && <path key={d} d={d} className="fill-accent-ink" opacity={0.35 + 0.65 * Math.min(1, level)} />
+    return level > 0 && <path key={d} d={d} className="fill-accent-bar" opacity={0.5 + 0.5 * Math.min(1, level)} />
   })
   return (
     <svg viewBox="10 0 80 190" className="h-full" aria-hidden>

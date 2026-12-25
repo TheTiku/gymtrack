@@ -65,7 +65,7 @@ export function MuscleVolume({ workouts }: { workouts: Workout[] }) {
                 <span className="w-[6rem] shrink-0 text-sm font-medium">{MUSCLES[id]}</span>
                 <span className="flex min-w-[100px] flex-1 items-center gap-3">
                   <span className="flex-1">
-                    <span className="block h-3 rounded-r bg-accent-ink" style={{ width: `${(count / max) * 100}%` }} />
+                    <span className="block h-3 rounded-r bg-accent-bar" style={{ width: `${(count / max) * 100}%` }} />
                   </span>
                   <span className="w-[2.25rem] shrink-0 text-right font-mono text-sm font-semibold">
                     {Math.max(1, Math.round(count))}
@@ -105,7 +105,7 @@ function WeeklySets({ muscle, workouts }: { muscle: Muscle; workouts: Workout[] 
             <span className="flex h-40 w-full flex-col items-center justify-end border-b border-line">
               <span className="mb-1 font-mono text-sm font-semibold">{Math.round(sets)}</span>
               <span
-                className={`w-6 max-w-full rounded-t ${i === WEEKS_SHOWN - 1 ? 'bg-accent-ink' : 'bg-control'}`}
+                className={`w-6 max-w-full rounded-t ${i === WEEKS_SHOWN - 1 ? 'bg-accent-bar' : 'bg-control'}`}
                 style={{ height: `${(sets / max) * 82}%` }}
               />
             </span>
