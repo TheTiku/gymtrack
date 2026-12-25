@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useAccount } from '@/app/account'
 import { saveBodyEntry, useBodyEntries, type BodyEntry } from '@/features/body/model'
 import { saveProfile, type Goal } from '@/features/profile/profile'
+import { useGoals } from '@/features/progress/goals'
 import { dayKey } from '@/lib/time'
 import { fromKg, toKg } from '@/lib/units'
 import { Button } from '@/ui/Button'
@@ -9,15 +10,20 @@ import { NumberInput } from '@/ui/NumberInput'
 import { useGoBack } from '@/ui/navigation'
 import { BackButton } from '@/ui/Page'
 import { Segmented } from '@/ui/Segmented'
-import { ACTIVITY, ageOf, bodyDataProblem, calculateTargets, heightInCm, LIMITS, within, type Activity, type DietBody, type Sex } from './calculator'
+import { ACTIVITY, activityFor, ageOf, bodyDataProblem, calculateTargets, heightInCm, LIMITS, within, type Activity, type DietBody, type Sex } from './calculator'
 import { MacroSummary, whole } from './MacroSummary'
 
 export function CalculatorScreen() {
-  const entries = useBodyEntries(useAccount().owner)
-  return entries ? <Calculator entries={entries} /> : null
+  const { owner } = useAccount()
+  const entries = useBodyEntries(owner)
+  const goals = useGoals(owner)
+  if (!entries || !goals) return null
+  const days = goals.find((g) => g.period === 'semana' && g.metric === 'entrenos')?.target
+  return <Calculator entries={entries} usual={activityFor(days)} />
 }
 
-function Calculator({ entries }: { entries: BodyEntry[] }) {
+/** `usual`: la actividad que encaja con los días que dijo que iba a entrenar. */
+function Calculator({ entries, usual }: { entries: BodyEntry[]; usual: Activity }) {
   const { owner, profile } = useAccount()
   const { units, dietBody: saved } = profile
   const goBack = useGoBack('/dietas')
@@ -27,7 +33,7 @@ function Calculator({ entries }: { entries: BodyEntry[] }) {
   const [age, setAge] = useState<number | null>(saved ? ageOf(saved.birthYear) : null)
   const [height, setHeight] = useState<number | null>(saved?.heightCm ?? null)
   const [weight, setWeight] = useState<number | null>(lastWeight)
-  const [activity, setActivity] = useState<Activity>(saved?.activity ?? 'media')
+  const [activity, setActivity] = useState<Activity>(saved?.activity ?? usual)
   const [goal, setGoal] = useState<Goal>(profile.goal)
   const [busy, setBusy] = useState(false)
 
@@ -65,12 +71,12 @@ function Calculator({ entries }: { entries: BodyEntry[] }) {
             ]}
           />
           <p className="mt-2 text-sm text-pretty text-muted">
-            La fórmula solo tiene estas dos versiones. Elige la que mejor se ajuste a tu cuerpo.
+            Elige el que mejor se ajuste a tu cuerpo: el cálculo solo tiene estos dos.
           </p>
         </div>
 
         <div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 items-end gap-3">
             <Labelled text="Edad">
               <NumberInput label="Edad en años" integer max={LIMITS.age[1]} placeholder={null} value={age} onChange={setAge} />
             </Labelled>
@@ -87,7 +93,9 @@ function Calculator({ entries }: { entries: BodyEntry[] }) {
               />
             </Labelled>
           </div>
-          <p className="mt-2 text-sm text-muted">Si cambias el peso, se apunta también en Progreso.</p>
+          {lastWeight !== null && weight !== null && weight !== lastWeight && (
+            <p className="mt-2 text-sm text-muted">El peso nuevo se apuntará también en Progreso.</p>
+          )}
         </div>
 
         <fieldset>
@@ -125,7 +133,7 @@ function Calculator({ entries }: { entries: BodyEntry[] }) {
               { value: 'perdida_grasa', label: 'Perder grasa' },
             ]}
           />
-          <p className="mt-2 text-sm text-muted">Es el mismo objetivo de tu perfil y tus entrenos.</p>
+          {goal !== profile.goal && <p className="mt-2 text-sm text-muted">También cambiará en tu perfil y en tus entrenos.</p>}
         </div>
 
         <section className="rounded-2xl bg-surface p-5" aria-live="polite">

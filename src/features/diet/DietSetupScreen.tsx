@@ -23,7 +23,7 @@ export function DietSetupScreen() {
   return (
     <main className="enter mx-auto w-full max-w-lg px-5 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-12">
       <BackButton to="/dietas" />
-      <h1 className="mt-1 mb-5 text-2xl font-bold tracking-tight">Planes y ajustes</h1>
+      <h1 className="mt-1 mb-5 text-2xl font-bold tracking-tight">Menús y ajustes</h1>
 
       <Link to="/dietas/calculadora" className="flex min-h-16 items-center gap-3 rounded-2xl bg-surface px-5 py-3">
         <span className="flex-1">
@@ -39,13 +39,16 @@ export function DietSetupScreen() {
         </p>
       )}
 
-      <h2 className="mt-8 mb-3 text-lg font-semibold">Mis planes</h2>
+      <h2 className="mt-8 mb-3 text-lg font-semibold">Mis menús</h2>
       <div className="space-y-3">
         {plans.map((p) => (
           <Link key={p.id} to={`/dietas/plan/${p.id}`} className="flex min-h-16 items-center gap-3 rounded-2xl bg-surface px-5 py-3">
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-semibold">{p.name}</span>
-              <span className="block text-sm text-muted">{whole(p.target.kcal)} calorías al día</span>
+              <span className="block font-semibold break-words">{p.name}</span>
+              {/* El nombre que pone la app ya las lleva. */}
+              {!p.name.includes(whole(p.target.kcal)) && (
+                <span className="block text-sm text-muted">{whole(p.target.kcal)} calorías al día</span>
+              )}
               {plans.length > 1 && p === followed && (
                 <span className="mt-0.5 flex items-center gap-1.5 text-sm font-medium text-accent-ink">
                   <Check size={16} strokeWidth={3} aria-hidden />
@@ -58,11 +61,11 @@ export function DietSetupScreen() {
         ))}
         <Button variant="secondary" onClick={() => navigate('/dietas/generar')}>
           <Sparkles size={20} aria-hidden />
-          Crear un plan nuevo
+          Crear un menú nuevo
         </Button>
       </div>
 
-      <h2 className="mt-8 mb-1 text-lg font-semibold">Planes preparados</h2>
+      <h2 className="mt-8 mb-1 text-lg font-semibold">Menús preparados</h2>
       <ul className="divide-y divide-line">
         {DIET_TEMPLATES.map((t) => (
           <li key={t.id}>

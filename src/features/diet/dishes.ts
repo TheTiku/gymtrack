@@ -148,3 +148,25 @@ export function fits(dish: Dish, { eating, without }: DietPreferences) {
 }
 export const dishesFor = (kind: DishKind, preferences: DietPreferences) =>
   DISHES.filter((d) => d.kind === kind && fits(d, preferences))
+
+const SOY: FoodId[] = ['tofu', 'tempeh', 'seitan', 'soja_texturizada', 'edamame']
+const SOY_DAIRY: FoodId[] = ['bebida_soja', 'yogur_soja']
+/** Con menos platos que estos, el menú se repetiría demasiado. */
+const ENOUGH = 5
+
+/** Los sustitutos (pan sin gluten, tofu, bebida de soja) son para quien los necesita: a los demás les extrañan. */
+export function isSubstitute(dish: Dish, { eating, without }: DietPreferences) {
+  const odd: FoodId[] = [
+    ...(without.includes('gluten') ? [] : ['pan_sg' as const]),
+    ...(eating === 'todo' ? SOY : []),
+    ...(eating === 'todo' && !without.includes('lactosa') ? SOY_DAIRY : []),
+  ]
+  return dish.ingredients.some((i) => odd.includes(i.food))
+}
+
+/** Platos para proponer: los de siempre y, si no bastan, también los sustitutos. */
+export function dishesToPropose(kind: DishKind, preferences: DietPreferences) {
+  const all = dishesFor(kind, preferences)
+  const usual = all.filter((d) => !isSubstitute(d, preferences))
+  return usual.length >= ENOUGH ? usual : all
+}

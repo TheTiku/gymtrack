@@ -33,6 +33,9 @@ export const ACTIVITY: Record<Activity, { label: string; hint: string; factor: n
   alta: { label: 'Alta', hint: 'Entrenas casi a diario o tu trabajo es físico', factor: 1.725 },
 }
 
+/** Punto de partida según los días de entreno a la semana. */
+export const activityFor = (days = 3): Activity => (days < 3 ? 'ligera' : days > 5 ? 'alta' : 'media')
+
 export const LIMITS = { age: [18, 100], heightCm: [120, 230], weightKg: [35, 300] } as const
 export const within = (value: number | null, [min, max]: readonly [number, number]): value is number =>
   value !== null && value >= min && value <= max

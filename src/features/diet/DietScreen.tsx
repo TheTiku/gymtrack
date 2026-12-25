@@ -6,7 +6,7 @@ import { HelpLink, Page } from '@/ui/Page'
 import { DaySection } from './DaySection'
 import { currentPlan, useDiet, useMealPlans } from './store'
 
-/** Solo lo de hoy. Objetivo, gustos y planes se cambian de vez en cuando: están en "Planes y ajustes". */
+/** Solo lo de hoy. Objetivo, gustos y planes se cambian de vez en cuando: están en "Menús y ajustes". */
 export default function DietScreen() {
   const { owner, profile } = useAccount()
   const diet = useDiet()
@@ -21,7 +21,7 @@ export default function DietScreen() {
           <Utensils size={28} className="mb-3 text-accent-ink" aria-hidden />
           <h2 className="text-2xl font-bold">¿Cuánto deberías comer?</h2>
           <p className="mt-1 mb-4 text-pretty text-muted">
-            Contesta unas preguntas sobre ti y te diremos cuánto comer al día. Después podrás tener un menú para toda la semana.
+            Dinos tu edad, tu altura y tu peso, y lo calculamos. Después puedes tener un menú para toda la semana.
           </p>
           <Button className="min-h-16! text-xl" onClick={() => navigate('/dietas/calculadora')}>
             Empezar
@@ -47,7 +47,7 @@ export default function DietScreen() {
       <DaySection target={diet.targets} plan={plan} />
       <div className="space-y-3">
         {plan && <Row to={`/dietas/plan/${plan.id}`} icon={CalendarDays} title="Menú de la semana" text="Todos los platos y la lista de la compra" />}
-        <Row to="/dietas/planes" icon={SlidersHorizontal} title="Planes y ajustes" text="Tus calorías, tus gustos y otros planes" />
+        <Row to="/dietas/planes" icon={SlidersHorizontal} title="Menús y ajustes" text="Tus calorías, tus gustos y otros menús" />
       </div>
     </Page>
   )

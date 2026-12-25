@@ -34,7 +34,7 @@ export function DaySection({ target, plan }: { target: Macros; plan: SavedPlan |
 
   return (
     <section className="mb-3 rounded-2xl bg-surface p-5" aria-label="Lo que has comido">
-      <div className="-mt-2 mb-2 flex items-center justify-between">
+      <div className="-mt-2 mb-2 flex flex-wrap items-center justify-between">
         <h2 className="text-lg font-semibold first-letter:uppercase">{label}</h2>
         <div className="-mr-3 flex">
           <button
@@ -122,7 +122,7 @@ export function DaySection({ target, plan }: { target: Macros; plan: SavedPlan |
 
       <Button variant="secondary" className="mt-3" onClick={() => setAdding(true)}>
         <Plus size={20} aria-hidden />
-        Añadir otra cosa
+        {meals.length > 0 ? 'Añadir otra cosa' : 'Añadir comida'}
       </Button>
 
       <WaterRow date={date} />
@@ -149,9 +149,9 @@ function WaterRow({ date }: { date: string }) {
   const glasses = useWater(owner, date) ?? 0
   const button = 'grid size-12 shrink-0 place-items-center rounded-full bg-raised transition active:scale-95 disabled:opacity-40'
   return (
-    <div className="mt-4 flex items-center gap-3 border-t border-line pt-4">
+    <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
       <Droplet size={24} className="shrink-0 text-accent-ink" fill={glasses >= GLASSES ? 'currentColor' : 'none'} aria-hidden />
-      <p className="min-w-0 flex-1" role="status">
+      <p className="flex-1" role="status">
         <span className="block font-medium">Agua</span>
         <span className="block text-sm text-muted">
           {glasses} de {GLASSES} vasos

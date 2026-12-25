@@ -18,7 +18,7 @@ const COUNTED: [Collection, one: string, many: string][] = [
   ['routines', 'rutina', 'rutinas'],
   ['body_entries', 'día con peso o medidas', 'días con peso o medidas'],
   ['goals', 'meta', 'metas'],
-  ['meal_plans', 'plan de comidas', 'planes de comidas'],
+  ['meal_plans', 'menú semanal', 'menús semanales'],
   ['food_logs', 'día de comidas', 'días de comidas'],
 ]
 const MAX_BYTES = 50_000_000

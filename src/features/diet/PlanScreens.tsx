@@ -11,7 +11,7 @@ import { BackButton } from '@/ui/Page'
 import { Segmented } from '@/ui/Segmented'
 import { Sheet } from '@/ui/Sheet'
 import type { Macros } from './calculator'
-import { dishesFor, fits, getDish, type DietPreferences, type Dish } from './dishes'
+import { dishesFor, fits, getDish, isSubstitute, type DietPreferences, type Dish } from './dishes'
 import { whole } from './MacroSummary'
 import { adaptDays, generatePlan, kindOf, macrosOf, sameMeal, swapDish, swapInWeek, WEEK_DAYS, type Meal, type MealPlan } from './plan'
 import { PreferencesRow } from './PreferencesForm'
@@ -60,17 +60,17 @@ function Proposal({ target, preferences }: { target: Macros; preferences: DietPr
   return (
     <main className={`${page} pb-32`}>
       <BackButton to="/dietas" />
-      <h1 className="mt-1 text-2xl font-bold tracking-tight">Tu plan semanal</h1>
+      <h1 className="mt-1 text-2xl font-bold tracking-tight">Tu menú de la semana</h1>
       <p className="mt-1 mb-4 text-pretty text-muted">
-        Varios días repiten menú: cocinas una vez y la compra es más corta. Cuando lo guardes podrás cambiar los platos.
+        Algunos días se repiten, para cocinar y comprar menos. Después podrás cambiar cualquier plato.
       </p>
       <PreferencesRow value={preferences} className="mb-3" />
       <Button variant="secondary" className="mb-5" onClick={() => setSeed((s) => s + 1)}>
         <RefreshCw size={20} aria-hidden />
-        Otra propuesta
+        Otro menú
       </Button>
       <WeekView days={plan.days} target={target} />
-      <SaveBar label="Guardar plan" busy={busy} onSave={() => void save(plan)} />
+      <SaveBar label="Guardar menú" busy={busy} onSave={() => void save(plan)} />
     </main>
   )
 }
@@ -99,7 +99,7 @@ export function DietTemplateScreen() {
         {adapted ? ' y hemos cambiado los platos que no encajan con tus preferencias.' : '.'}
       </p>
       <WeekView days={plan.days} target={plan.target} />
-      <SaveBar label="Usar este plan" busy={busy} onSave={() => void save(plan)} />
+      <SaveBar label="Usar este menú" busy={busy} onSave={() => void save(plan)} />
     </main>
   )
 }
@@ -140,7 +140,7 @@ export function PlanScreen() {
             setName(plan.name)
             setMenu('options')
           }}
-          aria-label="Cambiar nombre o borrar plan"
+          aria-label="Cambiar nombre o borrar menú"
           className="-mr-3 grid size-11 place-items-center rounded-full"
         >
           <SquarePen size={22} aria-hidden />
@@ -152,17 +152,17 @@ export function PlanScreen() {
         (plan === currentPlan(plans, profile) ? (
           <p className="mb-5 flex items-center gap-2 font-medium text-accent-ink" role="status">
             <Check size={20} strokeWidth={3} aria-hidden />
-            Es el plan que sigues ahora
+            Es el menú que sigues ahora
           </p>
         ) : (
           <Button className="mb-5" onClick={() => void saveProfile(owner, { dietPlan: plan.id })}>
-            Seguir este plan
+            Seguir este menú
           </Button>
         ))}
 
       {outdated && (
         <section className="mb-5 rounded-2xl border border-line p-5">
-          <p className="mb-4 text-pretty">Tus calorías o tus preferencias han cambiado desde que creaste este plan.</p>
+          <p className="mb-4 text-pretty">Tus calorías o tus preferencias han cambiado desde que creaste este menú.</p>
           <Button
             variant="secondary"
             onClick={() =>
@@ -173,7 +173,7 @@ export function PlanScreen() {
               }))
             }
           >
-            Ajustar plan
+            Ajustar menú
           </Button>
         </section>
       )}
@@ -204,7 +204,7 @@ export function PlanScreen() {
         )}
       </Sheet>
 
-      <Sheet open={menu === 'options'} title="Tu plan" onClose={() => setMenu(null)}>
+      <Sheet open={menu === 'options'} title="Tu menú" onClose={() => setMenu(null)}>
         <form
           className="space-y-3"
           onSubmit={(e) => {
@@ -216,16 +216,16 @@ export function PlanScreen() {
           <Button type="submit">Guardar nombre</Button>
           <Button type="button" variant="ghost" className="text-danger!" onClick={() => setMenu('delete')}>
             <Trash2 size={20} aria-hidden />
-            Borrar plan
+            Borrar menú
           </Button>
         </form>
       </Sheet>
 
       <Sheet open={menu === 'delete'} title="¿Seguro?" onClose={() => setMenu(null)}>
-        <p className="mb-5 text-pretty text-muted">Se borrará el plan «{plan.name}».</p>
+        <p className="mb-5 text-pretty text-muted">Se borrará el menú «{plan.name}».</p>
         <div className="space-y-3">
           <Button variant="danger" onClick={() => void deleteMealPlan(owner, plan.id)}>
-            Sí, borrar plan
+            Sí, borrar menú
           </Button>
           <Button variant="secondary" onClick={() => setMenu(null)}>
             Cancelar
@@ -255,7 +255,7 @@ function SwapList({ days, day, index, preferences, onPick }: SwapProps) {
     return dishesFor(kindOf(meal.slot), preferences)
       .filter((d) => !(everyDay ? repeated : [days[day]!]).flat().some((m) => m.dishId === d.id))
       .map((dish) => ({ dish, macros: macrosOf(swapDish(meal, dish).items) }))
-      .sort((a, b) => Math.abs(a.macros.protein - protein) - Math.abs(b.macros.protein - protein))
+      .sort((a, b) => Number(isSubstitute(a.dish, preferences)) - Number(isSubstitute(b.dish, preferences)) || Math.abs(a.macros.protein - protein) - Math.abs(b.macros.protein - protein))
   }, [everyDay])
   return (
     <>

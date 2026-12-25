@@ -1,5 +1,5 @@
 import type { Macros } from './calculator'
-import { dishesFor, fits, getDish, type Dish, type DietPreferences, type DishKind, type Role } from './dishes'
+import { dishesToPropose, fits, getDish, type Dish, type DietPreferences, type DishKind, type Role } from './dishes'
 import { getFood, type FoodId } from './foods'
 
 export type Slot = 'desayuno' | 'media_manana' | 'comida' | 'merienda' | 'cena'
@@ -208,7 +208,7 @@ export function generatePlan(target: Macros, preferences: DietPreferences, seed:
       const chosen: Dish[] = []
       for (const [slot] of slots) {
         const kind = kindOf(slot)
-        const options = dishesFor(kind, preferences).filter((d) => !chosen.includes(d))
+        const options = dishesToPropose(kind, preferences).filter((d) => !chosen.includes(d))
         const known = new Set(planned.filter((m) => m.slot === slot).map((m) => m.dishId))
         const wanted =
           kind !== 'principal' && known.size >= LIGHT_CHOICES
@@ -253,10 +253,10 @@ export function adaptDays(
         chosen.push(planned)
         continue
       }
-      const options = dishesFor(kindOf(slot), preferences).filter(
+      const options = dishesToPropose(kindOf(slot), preferences).filter(
         (d) => !chosen.includes(d) && !day.some((m) => m.dishId === d.id),
       )
-      const pool = options.length ? options : dishesFor(kindOf(slot), preferences).filter((d) => !chosen.includes(d))
+      const pool = options.length ? options : dishesToPropose(kindOf(slot), preferences).filter((d) => !chosen.includes(d))
       const replacement = pool.reduce((a, b) => ((used.get(b.id) ?? 0) < (used.get(a.id) ?? 0) ? b : a))
       count(replacement.id)
       chosen.push(replacement)

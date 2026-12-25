@@ -180,6 +180,7 @@ function Units({ unit, grams, onChange, onGrams }: { unit: { grams: number; one:
 }
 
 function ByHand({ onAdd }: Props) {
+  const { expert } = useAccount().profile
   const [name, setName] = useState('')
   const [values, setValues] = useState<Record<'kcal' | 'protein' | 'carbs' | 'fat', number | null>>({
     kcal: null,
@@ -191,13 +192,19 @@ function ByHand({ onAdd }: Props) {
   return (
     <div className="space-y-5">
       <Field label="Qué has comido" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
-      <Amount label="Calorías (kcal)" value={values.kcal} max={9999} onChange={set('kcal')} />
-      <div className="grid grid-cols-3 gap-2">
-        <Amount label="Proteína, g" value={values.protein} max={999} onChange={set('protein')} />
-        <Amount label="Hidratos, g" value={values.carbs} max={999} onChange={set('carbs')} />
-        <Amount label="Grasa, g" value={values.fat} max={999} onChange={set('fat')} />
-      </div>
-      <p className="text-sm text-muted">Solo hacen falta las calorías.</p>
+      <Amount label="Calorías" value={values.kcal} max={9999} onChange={set('kcal')} />
+      {expert ? (
+        <>
+          <div className="grid grid-cols-3 gap-2">
+            <Amount label="Proteína, g" value={values.protein} max={999} onChange={set('protein')} />
+            <Amount label="Hidratos, g" value={values.carbs} max={999} onChange={set('carbs')} />
+            <Amount label="Grasa, g" value={values.fat} max={999} onChange={set('fat')} />
+          </div>
+          <p className="text-sm text-muted">Solo hacen falta las calorías.</p>
+        </>
+      ) : (
+        <Amount label="Proteína en gramos (opcional)" value={values.protein} max={999} onChange={set('protein')} />
+      )}
       <Button
         disabled={(values.kcal ?? 0) < 1}
         onClick={() =>

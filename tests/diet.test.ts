@@ -4,7 +4,7 @@ import type { Profile } from '@/features/profile/profile'
 import { recentFoods } from '@/features/diet/log'
 import { describe, expect, it } from 'vitest'
 import { calculateTargets, type DietBody, type Macros } from '@/features/diet/calculator'
-import { DEFAULT_PREFERENCES, dishesFor, DISHES, EXCLUSIONS, fits, getDish, type DietPreferences, type Eating, type Exclusion } from '@/features/diet/dishes'
+import { DEFAULT_PREFERENCES, dishesFor, isSubstitute, DISHES, EXCLUSIONS, fits, getDish, type DietPreferences, type Eating, type Exclusion } from '@/features/diet/dishes'
 import { FOODS, getFood } from '@/features/diet/foods'
 import { adaptDays, dayMacros, formatItem, generatePlan, macrosOf, swapDish, swapInWeek, type Meal } from '@/features/diet/plan'
 import { addEaten, isFavorite, toggleFavorite, mealItemId, mealToItem, totalOf, type FoodLog } from '@/features/diet/log'
@@ -222,4 +222,21 @@ it('las favoritas se marcan, se quitan y no se repiten en recientes', async () =
   expect(recentFoods([{ items: [item('8', 'Pan'), item('9', 'Yogur')] }], await favorites()).map((f) => f.name)).toEqual(['Pan'])
   await toggleFavorite('eva', item('9', 'Yogur'))
   expect((await favorites()).map((f) => f.name)).toEqual(['Café'])
+})
+
+describe('platos que se proponen', () => {
+  const dishes = (preferences: DietPreferences) =>
+    Array.from({ length: 60 }, (_, seed) => generatePlan(TARGETS[2]!, preferences, seed).days.flat())
+      .flat()
+      .map((m) => getDish(m.dishId)!)
+
+  it('a quien come de todo no le salen sustitutos', () => {
+    expect(dishes(DEFAULT_PREFERENCES).filter((d) => isSubstitute(d, DEFAULT_PREFERENCES)).map((d) => d.name)).toEqual([])
+  })
+  it('a quien los necesita, sí', () => {
+    const has = (preferences: DietPreferences, food: string) => dishes(preferences).some((d) => d.ingredients.some((i) => i.food === food))
+    expect(has({ ...DEFAULT_PREFERENCES, without: ['gluten'] }, 'pan_sg')).toBe(true)
+    expect(has({ ...DEFAULT_PREFERENCES, without: ['lactosa'] }, 'bebida_soja')).toBe(true)
+    expect(has({ ...DEFAULT_PREFERENCES, eating: 'vegetariano' }, 'tofu')).toBe(true)
+  })
 })
