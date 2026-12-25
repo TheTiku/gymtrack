@@ -9,7 +9,7 @@ export function StartButton({ secondary }: { secondary?: boolean }) {
   return (
     <Button
       variant={secondary && !draft ? 'secondary' : 'primary'}
-      className="min-h-14!"
+      className={draft ? 'min-h-16! text-xl' : 'min-h-14!'}
       onClick={() => {
         startWorkout()
         navigate('/entreno')

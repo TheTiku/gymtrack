@@ -33,7 +33,8 @@ export function HomeScreen() {
         <NextWorkout />
         <FirstSteps workouts={workouts} />
         <MonthCard workouts={workouts} />
-        <WeekSummary workouts={workouts} />
+        {/* Antes del primer entreno solo serían siete círculos vacíos. */}
+        {workouts.length > 0 && <WeekSummary workouts={workouts} />}
         {/* Aparte: los platos y alimentos no hacen falta para abrir la app. */}
         <Suspense fallback={null}>
           <DietCard />

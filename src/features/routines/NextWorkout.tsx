@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAccount } from '@/app/account'
 import { useWorkouts } from '@/features/workout/model'
 import { useDraft } from '@/features/workout/session'
+import { SessionClock } from '@/features/workout/SessionBar'
 import { StartButton } from '@/features/workout/StartButton'
 import { dayKey } from '@/lib/time'
 import { Button } from '@/ui/Button'
@@ -26,8 +27,16 @@ export function NextWorkout({ quiet }: { quiet?: boolean }) {
   if (draft)
     return (
       <section className={card}>
-        <h2 className="mb-4 text-2xl font-bold">Tienes un entreno a medias</h2>
-        <StartButton />
+        <h2 className="text-2xl font-bold">Tienes un entreno a medias</h2>
+        {/* En las demás pantallas el tiempo ya está en la barra de abajo. */}
+        {!quiet && (
+          <p className="mt-1 text-muted">
+            <SessionClock draft={draft} label="Llevas" />
+          </p>
+        )}
+        <div className="mt-4">
+          <StartButton />
+        </div>
       </section>
     )
   if (!next)

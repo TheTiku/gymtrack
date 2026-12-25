@@ -8,16 +8,15 @@ import type { Workout } from '@/features/workout/model'
 /** Con estos entrenos ya se conoce la app. */
 const KNOWS_THE_APP = 5
 
-/** Qué probar los primeros días. Desaparece al completarlo, al cerrarlo o con unos cuantos entrenos. */
+/** Qué más probar los primeros días; entrenar ya lo pide el botón grande de Inicio. Desaparece al completarlo, al cerrarlo o con unos cuantos entrenos. */
 export function FirstSteps({ workouts }: { workouts: Workout[] }) {
   const { owner, profile } = useAccount()
   const entries = useBodyEntries(owner)
   if (!entries || profile.firstStepsHidden || workouts.length >= KNOWS_THE_APP) return null
 
   const steps = [
-    { to: '/entrenar', label: 'Haz tu primer entreno', done: workouts.length > 0 },
     { to: '/progreso?ver=cuerpo', label: 'Apunta cuánto pesas', done: entries.some((e) => e.values.peso) },
-    { to: '/dietas', label: 'Mira cuánto deberías comer', done: profile.dietBody !== undefined },
+    { to: '/dietas', label: 'Calcula cuánto comer', done: profile.dietBody !== undefined },
   ]
   if (steps.every((s) => s.done)) return null
 
