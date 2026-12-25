@@ -4,12 +4,13 @@ import { Segmented } from '@/ui/Segmented'
 type Range = '3m' | '1a' | 'todo'
 const DAYS = { '3m': 91, '1a': 365, todo: Infinity }
 
-/** Periodo que se muestra en las gráficas. */
-export function useRange() {
+/** Periodo que se muestra en las gráficas. Solo se elige si hay datos (`oldest`) de antes de tres meses. */
+export function useRange(oldest = Infinity) {
   const [range, setRange] = useState<Range>('3m')
+  const since = (r: Range) => Date.now() - DAYS[r] * 86_400_000
   return {
-    inRange: ({ at }: { at: number }) => at >= Date.now() - DAYS[range] * 86_400_000,
-    control: (
+    inRange: ({ at }: { at: number }) => at >= since(range),
+    control: oldest < since('3m') && (
       <Segmented
         label="Periodo"
         hideLabel

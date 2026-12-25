@@ -28,12 +28,12 @@ export function ExerciseProgressScreen() {
   const { units } = profile
   const id = useParams().id ?? ''
   const workouts = useWorkouts(owner)
-  const { inRange, control } = useRange()
   const [chosen, setChosen] = useState<RecordKind | null>(null)
   const [showAll, setShowAll] = useState(false)
+  const sessions = exerciseSessions(id, workouts ?? [])
+  const { inRange, control } = useRange(sessions[0]?.at)
   if (!workouts) return null
 
-  const sessions = exerciseSessions(id, workouts)
   // Sin peso no hay 1RM ni volumen: solo se ofrecen las medidas con datos.
   const kinds = KINDS.filter(({ value }) => (profile.expert || value === 'peso' || value === 'reps') && sessions.some((s) => s.best[value]))
   const kind = kinds.find((k) => k.value === chosen)?.value ?? kinds[0]?.value ?? 'reps'
@@ -57,24 +57,28 @@ export function ExerciseProgressScreen() {
         </EmptyState>
       ) : (
         <div className="space-y-7">
-          <section className="space-y-3">
-            {control}
-            {kinds.length > 1 && <Segmented label="Medida" hideLabel value={kind} onChange={setChosen} options={kinds.map((k) => (k.value === 'reps' ? { ...k, label: word[0]!.toUpperCase() + word.slice(1) } : k))} />}
-            <div className="rounded-2xl bg-surface p-4">
-              <h2 className="mb-3 font-semibold">{kind === 'volumen' ? 'Peso total de cada día' : recordLabel(kind, id)}</h2>
-              {points.length > 0 ? (
-                <LineChart label={recordLabel(kind, id)} points={points} format={format} />
-              ) : (
-                <p className="py-6 text-pretty text-muted">No hay datos en este periodo. Prueba con uno más largo.</p>
-              )}
-              {points.length === 1 && <p className="mt-2 text-sm text-muted">Con una sesión más verás la evolución.</p>}
-              {kind === '1rm' && points.length > 0 && (
-                <p className="mt-2 text-sm text-pretty text-muted">
-                  Lo máximo que podrías levantar una vez, calculado con tus series de 12 repeticiones o menos.
-                </p>
-              )}
-            </div>
-          </section>
+          {sessions.length === 1 ? (
+            <p className="text-pretty text-muted">Cuando lo repitas verás aquí si mejoras.</p>
+          ) : (
+            <section className="space-y-3">
+              {control}
+              {kinds.length > 1 && <Segmented label="Medida" hideLabel value={kind} onChange={setChosen} options={kinds.map((k) => (k.value === 'reps' ? { ...k, label: word[0]!.toUpperCase() + word.slice(1) } : k))} />}
+              <div className="rounded-2xl bg-surface p-4">
+                <h2 className="mb-3 font-semibold">{kind === 'volumen' ? 'Peso total de cada día' : recordLabel(kind, id)}</h2>
+                {points.length > 0 ? (
+                  <LineChart label={recordLabel(kind, id)} points={points} format={format} />
+                ) : (
+                  <p className="py-6 text-pretty text-muted">No hay datos en este periodo. Prueba con uno más largo.</p>
+                )}
+                {points.length === 1 && <p className="mt-2 text-sm text-muted">Con un entreno más verás la evolución.</p>}
+                {kind === '1rm' && points.length > 0 && (
+                  <p className="mt-2 text-sm text-pretty text-muted">
+                    Lo máximo que podrías levantar una vez, calculado con tus series de 12 repeticiones o menos.
+                  </p>
+                )}
+              </div>
+            </section>
+          )}
 
           <section>
             <h2 className="mb-1 text-lg font-semibold">Récords personales</h2>
@@ -95,7 +99,7 @@ export function ExerciseProgressScreen() {
           </section>
 
           <section>
-            <h2 className="mb-1 text-lg font-semibold">Sesiones</h2>
+            <h2 className="mb-1 text-lg font-semibold">Entrenos</h2>
             <ul className="divide-y divide-line">
               {(showAll ? newestFirst : newestFirst.slice(0, FIRST_SESSIONS)).map((s) => (
                 <li key={s.workoutId}>
@@ -111,7 +115,7 @@ export function ExerciseProgressScreen() {
             </ul>
             {!showAll && sessions.length > FIRST_SESSIONS && (
               <Button variant="secondary" className="mt-3" onClick={() => setShowAll(true)}>
-                Ver las {sessions.length} sesiones
+                Ver los {sessions.length} entrenos
               </Button>
             )}
           </section>

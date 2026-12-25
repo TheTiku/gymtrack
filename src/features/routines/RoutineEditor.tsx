@@ -317,7 +317,7 @@ function ExerciseSettings({ exercise, hasNext, onChange, onRemove }: SettingsPro
         <span className="font-medium">Descanso</span>
         <Select
           label="Descanso entre series"
-          className="w-40"
+          className="w-[10rem]"
           value={exercise.restSeconds}
           onChange={(e) => onChange({ restSeconds: Number(e.target.value) })}
         >

@@ -38,7 +38,7 @@ export function HistorySection() {
           <button type="button" onClick={() => move(-1)} aria-label="Mes anterior" className="grid size-11 place-items-center">
             <ChevronLeft size={22} aria-hidden />
           </button>
-          <h2 className="font-semibold" aria-live="polite">
+          <h2 className="text-center text-[min(1rem,6vw)] font-semibold" aria-live="polite">
             {capitalize(month.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }))}
           </h2>
           <button
@@ -61,7 +61,7 @@ export function HistorySection() {
             const key = dayKey(date)
             if (!key.startsWith(monthKey)) return <span key={key} />
             const isToday = key === dayKey(Date.now())
-            const base = 'mx-auto grid aspect-square w-full max-w-11 place-items-center rounded-full font-mono text-sm'
+            const base = 'mx-auto grid aspect-square w-full max-w-11 place-items-center rounded-full font-mono text-[min(0.875rem,4.5vw)]'
             if (!trained.has(key))
               return (
                 <span key={key} className={`${base} ${isToday ? 'font-bold text-accent-ink' : 'text-muted'}`}>
@@ -97,7 +97,7 @@ export function HistorySection() {
           <WorkoutRow key={w.id} workout={w} />
         ))}
         {visible.length === 0 && (
-          <EmptyState icon={CalendarDays} title={workouts.length ? 'Sin entrenos este mes' : 'Sin sesiones todavía'}>
+          <EmptyState icon={CalendarDays} title={workouts.length ? 'Sin entrenos este mes' : 'Sin entrenos todavía'}>
             {workouts.length ? 'Usa las flechas para ver otros meses.' : 'Los días que entrenes aparecerán en el calendario.'}
           </EmptyState>
         )}
@@ -126,7 +126,7 @@ function WorkoutRow({ workout }: { workout: SavedWorkout }) {
         <span className="block text-sm text-muted">
           {capitalize(new Date(workout.startedAt).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' }))}
         </span>
-        <span className="block truncate text-lg font-semibold">{workout.name}</span>
+        <span className="block text-lg leading-snug break-words font-semibold">{workout.name}</span>
         <span className="block text-muted">
           {workout.circuitId ? 'Circuito' : `${count} ${count === 1 ? 'ejercicio' : 'ejercicios'}`}, {duration(workoutTotals(workout).ms)}
         </span>

@@ -7,6 +7,10 @@ import { Sheet } from '@/ui/Sheet'
 import { muscleSets, workoutsOfWeek } from './stats'
 
 const WEEKS_SHOWN = 8
+/** Los que conviene no olvidar; los pequeños ya trabajan con ellos. */
+const MAIN: Muscle[] = ['pecho', 'espalda', 'hombros', 'biceps', 'triceps', 'abdomen', 'cuadriceps', 'gluteos', 'isquios']
+/** Con más, la lista no ayuda: es que la semana acaba de empezar. */
+const MAX_MISSING = 4
 
 /** Series semanales de cada músculo; al tocar uno se ve su evolución. */
 export function MuscleVolume({ workouts }: { workouts: Workout[] }) {
@@ -19,7 +23,7 @@ export function MuscleVolume({ workouts }: { workouts: Workout[] }) {
   const sets = muscleSets(workoutsOfWeek(workouts, week))
   const rows = [...sets].sort((a, b) => b[1] - a[1])
   const max = Math.max(1, ...sets.values())
-  const missing = (Object.keys(MUSCLES) as Muscle[]).filter((m) => !sets.has(m))
+  const missing = MAIN.filter((m) => !sets.has(m))
 
   return (
     <section className="rounded-2xl bg-surface p-4">
@@ -57,21 +61,23 @@ export function MuscleVolume({ workouts }: { workouts: Workout[] }) {
         <ul>
           {rows.map(([id, count]) => (
             <li key={id}>
-              <button type="button" onClick={() => setMuscle(id)} className="flex min-h-11 w-full items-center gap-3 text-left">
-                <span className="w-24 shrink-0 text-sm font-medium">{MUSCLES[id]}</span>
-                <span className="flex-1">
-                  <span className="block h-3 rounded-r bg-accent-ink" style={{ width: `${(count / max) * 100}%` }} />
-                </span>
-                <span className="w-9 shrink-0 text-right font-mono text-sm font-semibold">
-                  {Math.max(1, Math.round(count))}
-                  <span className="sr-only"> series. Ver evolución</span>
+              <button type="button" onClick={() => setMuscle(id)} className="flex min-h-11 w-full flex-wrap items-center gap-x-3 text-left">
+                <span className="w-[6rem] shrink-0 text-sm font-medium">{MUSCLES[id]}</span>
+                <span className="flex min-w-[100px] flex-1 items-center gap-3">
+                  <span className="flex-1">
+                    <span className="block h-3 rounded-r bg-accent-ink" style={{ width: `${(count / max) * 100}%` }} />
+                  </span>
+                  <span className="w-[2.25rem] shrink-0 text-right font-mono text-sm font-semibold">
+                    {Math.max(1, Math.round(count))}
+                    <span className="sr-only"> series. Ver evolución</span>
+                  </span>
                 </span>
               </button>
             </li>
           ))}
         </ul>
       )}
-      {rows.length > 0 && missing.length > 0 && (
+      {rows.length > 0 && missing.length > 0 && missing.length <= MAX_MISSING && (
         <p className="mt-2 text-sm text-pretty text-muted">Sin trabajar: {missing.map((m) => MUSCLES[m].toLowerCase()).join(', ')}.</p>
       )}
 

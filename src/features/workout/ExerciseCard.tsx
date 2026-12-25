@@ -134,7 +134,7 @@ export function ExerciseCard({ entry, superset, light, hasNext, canMoveUp, canMo
         )}
       </div>
 
-      <div className={`${columns} mt-4 mb-1.5 text-center text-sm break-words hyphens-auto text-muted`} aria-hidden>
+      <div className={`${columns} mt-4 mb-1.5 text-center text-[min(0.875rem,4.4vw)] break-words hyphens-auto text-muted`} aria-hidden>
         <span />
         {!cardio && <span>{bodyweight ? `Extra (${units})` : `Peso (${units})`}</span>}
         <span className="first-letter:uppercase">{expert && measure === 'reps' ? 'Reps' : MEASURE[measure].word}</span>
@@ -193,7 +193,7 @@ export function ExerciseCard({ entry, superset, light, hasNext, canMoveUp, canMo
               label="Descanso entre series"
               value={entry.restSeconds}
               onChange={(e) => editWorkout((w) => patchEntry(w, entry.id, { restSeconds: Number(e.target.value) }))}
-              className="w-40"
+              className="w-[10rem]"
             >
               {REST_OPTIONS.map((s) => (
                 <option key={s} value={s}>

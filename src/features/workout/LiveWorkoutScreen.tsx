@@ -105,13 +105,13 @@ export function LiveWorkoutScreen() {
             <ChevronDown size={26} aria-hidden />
           </button>
           <h1 className="flex-1">
-            <span className="block text-sm text-muted">
+            <span className="block text-[min(0.875rem,4.4vw)] whitespace-nowrap text-muted">
               {sets.length ? `${sets.filter((s) => s.done).length} de ${sets.length} series` : 'Entreno en curso'}
             </span>
             <Elapsed draft={draft} />
           </h1>
           {/* Mientras quedan series, lo que toca es marcarlas: el verde se reserva para ellas. */}
-          <Button variant={allDone ? 'primary' : 'secondary'} onClick={() => setFinishing(true)} className="min-h-11! w-auto! px-3!">
+          <Button variant={allDone ? 'primary' : 'secondary'} onClick={() => setFinishing(true)} className="min-h-11! w-auto! px-3! text-[min(1rem,5vw)]">
             Terminar
           </Button>
         </div>

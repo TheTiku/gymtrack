@@ -73,7 +73,7 @@ export function WorkoutDetailScreen() {
       <dl className="mt-5 grid auto-cols-fr grid-flow-col divide-x divide-line rounded-2xl bg-surface py-4 text-center">
         {stats.map(([label, value]) => (
           <div key={label} className="flex flex-col-reverse px-1">
-            <dt className="text-sm text-muted">{label}</dt>
+            <dt className="text-[min(0.875rem,4.4vw)] text-muted">{label}</dt>
             <dd className="font-mono font-bold">{value}</dd>
           </div>
         ))}
@@ -169,7 +169,7 @@ export function WorkoutDetailScreen() {
               {expert && <ol className="mt-2 divide-y divide-line">
                 {entry.sets.map((set) => (
                   <li key={set.id} className="flex min-h-10 items-center gap-4">
-                    <span className="w-28 text-sm text-muted">{set.warmup ? 'Calentamiento' : `Serie ${++number}`}</span>
+                    <span className="w-[7rem] text-sm text-muted">{set.warmup ? 'Calentamiento' : `Serie ${++number}`}</span>
                     <span className="flex-1 font-mono font-semibold">
                       {set.weight ? `${formatWeight(set.weight, units)} × ${set.reps}` : `${set.reps} ${MEASURE[measureOf(entry.exerciseId)].short}`}
                     </span>

@@ -35,10 +35,10 @@ export function BodySection() {
   const { owner, profile } = useAccount()
   const { units } = profile
   const entries = useBodyEntries(owner)
-  const { inRange, control } = useRange()
   const [chosen, setChosen] = useState<BodyMetric | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
   const [showAll, setShowAll] = useState(false)
+  const { inRange, control } = useRange(entries?.length ? dateOf(entries.at(-1)!.date) : undefined)
   if (!entries) return null
 
   const metrics = METRIC_IDS.filter((m) => entries.some((e) => e.values[m]))
@@ -55,41 +55,45 @@ export function BodySection() {
 
       {entries.length === 0 ? (
         <EmptyState icon={Ruler} title="Sin medidas todavía">
-          Apunta tu peso o cualquier medida y verás aquí cómo cambia. Para comparar bien, hazlo siempre a la misma hora.
+          Pésate una vez a la semana, siempre a la misma hora, y verás aquí cómo cambias.
         </EmptyState>
       ) : (
         <>
-          <section className="space-y-3">
-            {control}
-            {metrics.length > 1 && (
-              <div className="-mr-5 flex gap-2 overflow-x-auto pr-5 [scrollbar-width:none]" role="group" aria-label="Medida">
-                {metrics.map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    aria-pressed={m === metric}
-                    onClick={() => setChosen(m)}
-                    className={`min-h-11 shrink-0 rounded-full px-4 font-medium ${m === metric ? 'bg-accent text-on-accent' : 'bg-raised'}`}
-                  >
-                    {BODY_METRICS[m]}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="rounded-2xl bg-surface p-4">
-              <h2 className="mb-3 font-semibold">{metric === 'peso' ? 'Peso corporal' : BODY_METRICS[metric]}</h2>
-              {points.length > 0 ? (
-                <LineChart
-                  label={BODY_METRICS[metric]}
-                  points={points}
-                  format={(v) => `${formatNumber(Number(v.toFixed(1)))} ${metric === 'peso' ? units : 'cm'}`}
-                />
-              ) : (
-                <p className="py-6 text-pretty text-muted">No hay datos en este periodo. Prueba con uno más largo.</p>
+          {entries.length === 1 ? (
+            <p className="text-pretty text-muted">Apúntalo otro día y verás aquí cómo cambia.</p>
+          ) : (
+            <section className="space-y-3">
+              {control}
+              {metrics.length > 1 && (
+                <div className="-mr-5 flex gap-2 overflow-x-auto pr-5 [scrollbar-width:none]" role="group" aria-label="Medida">
+                  {metrics.map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      aria-pressed={m === metric}
+                      onClick={() => setChosen(m)}
+                      className={`min-h-11 shrink-0 rounded-full px-4 font-medium ${m === metric ? 'bg-accent text-on-accent' : 'bg-raised'}`}
+                    >
+                      {BODY_METRICS[m]}
+                    </button>
+                  ))}
+                </div>
               )}
-              {metric === 'peso' && <Trend entries={entries} units={units} />}
-            </div>
-          </section>
+              <div className="rounded-2xl bg-surface p-4">
+                <h2 className="mb-3 font-semibold">{metric === 'peso' ? 'Peso corporal' : BODY_METRICS[metric]}</h2>
+                {points.length > 0 ? (
+                  <LineChart
+                    label={BODY_METRICS[metric]}
+                    points={points}
+                    format={(v) => `${formatNumber(Number(v.toFixed(1)))} ${metric === 'peso' ? units : 'cm'}`}
+                  />
+                ) : (
+                  <p className="py-6 text-pretty text-muted">No hay datos en este periodo. Prueba con uno más largo.</p>
+                )}
+                {metric === 'peso' && <Trend entries={entries} units={units} />}
+              </div>
+            </section>
+          )}
 
           <section>
             <h2 className="mb-1 text-lg font-semibold">Registros</h2>
@@ -197,7 +201,6 @@ function EntryForm({ initialDate, entries, units, onSave, onDelete }: FormProps)
 
   return (
     <div className="space-y-5">
-      <Field label="Día" type="date" min={FIRST_DAY} max={dayKey(Date.now())} value={date} onChange={(e) => setDate(e.target.value)} />
       <div className="grid grid-cols-2 gap-x-3 gap-y-4">
         {METRIC_IDS.filter((m) => measuring || m === 'peso').map((metric) => {
           const unit = metric === 'peso' ? units : 'cm'
@@ -219,6 +222,7 @@ function EntryForm({ initialDate, entries, units, onSave, onDelete }: FormProps)
         })}
       </div>
       {measuring && <p className="text-sm text-muted">Rellena solo lo que hayas medido.</p>}
+      <Field label="Día" type="date" min={FIRST_DAY} max={dayKey(Date.now())} value={date} onChange={(e) => setDate(e.target.value)} />
       {checked && problem && <Notice tone="error">{problem}</Notice>}
       <div className="space-y-3">
         <Button disabled={!hasValues} onClick={() => (problem ? setChecked(true) : onSave({ date, values }))}>

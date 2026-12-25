@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Dumbbell, Flame, Plus, Trophy, Weight, type LucideIcon } from 'lucide-react'
+import { Dumbbell, Flame, Pencil, Plus, Trophy, Weight, type LucideIcon } from 'lucide-react'
 import { useAccount } from '@/app/account'
 import { useWorkouts } from '@/features/workout/model'
 import { formatVolume, fromKg, toKg } from '@/lib/units'
@@ -29,16 +29,16 @@ export function GoalsSection() {
   return (
     <div className="space-y-7">
       <section>
-        <h2 className="mb-2 text-lg font-semibold">Metas</h2>
+        <h2 className="mb-2 text-lg font-semibold">Tus metas</h2>
         {goals.length === 0 && (
           <p className="mb-4 text-pretty text-muted">Ponte una meta semanal o mensual de días de entreno, tiempo o peso total.</p>
         )}
         <ul className="mb-3 space-y-2">
           {goals.map((goal) => (
             <li key={goalId(goal)}>
-              <button type="button" onClick={() => setEditing(goal)} className="w-full rounded-2xl bg-surface p-4 text-left">
+              <button type="button" onClick={() => setEditing(goal)} className="flex w-full items-center gap-4 rounded-2xl bg-surface p-4 text-left">
                 <GoalMeter goal={goal} workouts={workouts} />
-                <span className="sr-only">Editar meta</span>
+                <Pencil size={18} className="shrink-0 text-muted" aria-label="Editar meta" />
               </button>
             </li>
           ))}

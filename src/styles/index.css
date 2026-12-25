@@ -2,6 +2,8 @@
 
 /* Los colores salen de variables para poder cambiar tema y acento en vivo. */
 @theme inline {
+  /* Con la letra del móvil muy grande crece el texto, no los márgenes: si no, se comen el sitio. */
+  --spacing: min(0.25rem, 5px);
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-raised: var(--raised);

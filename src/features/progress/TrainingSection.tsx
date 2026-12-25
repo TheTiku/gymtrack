@@ -30,11 +30,9 @@ export function TrainingSection() {
   const exercises = trainedExercises(workouts)
   return (
     <div className="space-y-7">
-      <section>
-        <h2 className="mb-2 text-lg font-semibold">Últimos récords</h2>
-        {records.length === 0 ? (
-          <p className="text-pretty text-muted">Aparecerán aquí cuando superes alguna de tus marcas.</p>
-        ) : (
+      {records.length > 0 && (
+        <section>
+          <h2 className="mb-2 text-lg font-semibold">Últimos récords</h2>
           <ul className="divide-y divide-line">
             {records.map((r) => (
               <li key={`${r.workoutId}-${r.exerciseId}`}>
@@ -51,11 +49,12 @@ export function TrainingSection() {
               </li>
             ))}
           </ul>
-        )}
-      </section>
+        </section>
+      )}
 
       <section>
-        <h2 className="mb-2 text-lg font-semibold">Tus ejercicios</h2>
+        <h2 className="text-lg font-semibold">Tus ejercicios</h2>
+        <p className="mt-0.5 mb-2 text-sm text-pretty text-muted">Toca uno para ver tus récords y cuánto has mejorado.</p>
         <ul className="divide-y divide-line">
           {(showAll ? exercises : exercises.slice(0, FIRST_EXERCISES)).map(({ exerciseId, at }) => (
             <li key={exerciseId}>

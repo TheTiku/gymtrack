@@ -64,7 +64,7 @@ export function PlatesRow({ exerciseId, weight }: { exerciseId: string; weight: 
             <Select
               label="Peso de la barra"
               value={bar}
-              className="w-32"
+              className="w-[8rem]"
               onChange={(e) =>
                 void saveProfile(owner, { bars: { ...profile.bars, [exerciseId]: toKg(Number(e.target.value), units) } })
               }

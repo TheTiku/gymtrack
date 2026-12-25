@@ -77,7 +77,7 @@ export default function MonthScreen() {
       <dl className="mt-5 grid auto-cols-fr grid-flow-col divide-x divide-line rounded-2xl bg-surface py-4 text-center">
         {stats.map(([label, value]) => (
           <div key={label} className="flex min-w-0 flex-col-reverse px-1">
-            <dt className="text-sm text-muted">{label}</dt>
+            <dt className="text-[min(0.875rem,4.4vw)] text-muted">{label}</dt>
             <dd className="font-mono font-bold">{value}</dd>
           </div>
         ))}

@@ -62,7 +62,7 @@ export function PhotosSection() {
     <section>
       <h2 className="text-lg font-semibold">Fotos de progreso</h2>
       <p className="mt-1 mb-4 text-sm text-pretty text-muted">
-        Solo se guardan en este móvil. Si borras la app, se pierden: toca una foto para guardar una copia.
+        Solo se guardan en este móvil.{photos.length > 0 && ' Si borras la app, se pierden: toca una para guardar una copia.'}
       </p>
 
       {photos.length > 0 && (
