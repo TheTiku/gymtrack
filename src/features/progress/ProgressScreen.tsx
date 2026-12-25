@@ -1,17 +1,18 @@
 import { useSearchParams } from 'react-router-dom'
 import { BodySection } from '@/features/body/BodySection'
+import { HistorySection } from '@/features/history/HistorySection'
 import { Page } from '@/ui/Page'
 import { Segmented } from '@/ui/Segmented'
 import { GoalsSection } from './GoalsSection'
 import { TrainingSection } from './TrainingSection'
 
-const SECTIONS = { entrenos: TrainingSection, cuerpo: BodySection, metas: GoalsSection }
+const SECTIONS = { historial: HistorySection, records: TrainingSection, cuerpo: BodySection, metas: GoalsSection }
 type Section = keyof typeof SECTIONS
 
 export function ProgressScreen() {
   const [params, setParams] = useSearchParams()
   const asked = params.get('ver')
-  const section: Section = asked === 'cuerpo' || asked === 'metas' ? asked : 'entrenos'
+  const section: Section = asked && asked in SECTIONS ? (asked as Section) : 'historial'
   const Content = SECTIONS[section]
   return (
     <Page title="Progreso">
@@ -20,9 +21,10 @@ export function ProgressScreen() {
           label="Sección"
           hideLabel
           value={section}
-          onChange={(ver) => setParams(ver === 'entrenos' ? {} : { ver }, { replace: true })}
+          onChange={(ver) => setParams(ver === 'historial' ? {} : { ver }, { replace: true })}
           options={[
-            { value: 'entrenos', label: 'Entrenos' },
+            { value: 'historial', label: 'Historial' },
+            { value: 'records', label: 'Récords' },
             { value: 'cuerpo', label: 'Cuerpo' },
             { value: 'metas', label: 'Metas' },
           ]}

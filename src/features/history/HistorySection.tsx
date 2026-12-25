@@ -5,11 +5,12 @@ import { useAccount } from '@/app/account'
 import { useWorkouts, workoutTotals, type SavedWorkout } from '@/features/workout/model'
 import { dayKey, duration, monthGrid } from '@/lib/time'
 import { Button } from '@/ui/Button'
-import { EmptyState, Page } from '@/ui/Page'
+import { EmptyState } from '@/ui/Page'
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
-export function HistoryScreen() {
+/** Los entrenos hechos: calendario del mes y lista. */
+export function HistorySection() {
   const { owner } = useAccount()
   const workouts = useWorkouts(owner)
   const [month, setMonth] = useState(() => {
@@ -31,7 +32,7 @@ export function HistoryScreen() {
   }
 
   return (
-    <Page title="Historial">
+    <>
       <section aria-label="Calendario" className="rounded-2xl bg-surface p-3">
         <div className="flex items-center justify-between">
           <button type="button" onClick={() => move(-1)} aria-label="Mes anterior" className="grid size-11 place-items-center">
@@ -105,7 +106,7 @@ export function HistoryScreen() {
           </Button>
         )}
       </div>
-    </Page>
+    </>
   )
 }
 

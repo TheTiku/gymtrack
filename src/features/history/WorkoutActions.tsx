@@ -73,7 +73,7 @@ export function WorkoutActions({ workout }: { workout: SavedWorkout }) {
           <Button
             variant="danger"
             onClick={() => {
-              navigate('/historial', { replace: true })
+              navigate('/progreso', { replace: true })
               void deleteRecord('workouts', owner, workout.id)
             }}
           >

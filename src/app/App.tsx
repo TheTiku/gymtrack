@@ -4,7 +4,6 @@ import { AuthScreen } from '@/features/auth/AuthScreen'
 import { NewPasswordScreen } from '@/features/auth/NewPasswordScreen'
 import { isGuest, sessionStore } from '@/features/auth/session'
 import { WelcomeScreen } from '@/features/auth/WelcomeScreen'
-import { HistoryScreen } from '@/features/history/HistoryScreen'
 import { WorkoutDetailScreen } from '@/features/history/WorkoutDetailScreen'
 import { HomeScreen } from '@/features/home/HomeScreen'
 import { isNewUser } from '@/features/onboarding/newUser'
@@ -32,6 +31,7 @@ const RoutineEditor = lazy(() => import('@/features/routines/RoutineEditor'))
 const GeneratorScreen = lazy(() => import('@/features/routines/GeneratorScreen'))
 
 // Alimentos, platos y planes solo hacen falta al entrar en Dietas.
+const DietScreen = lazy(() => import('@/features/diet/DietScreen'))
 const DietRoutes = lazy(() => import('@/features/diet/DietRoutes'))
 const DataScreen = lazy(() => import('@/features/backup/DataScreen'))
 
@@ -102,10 +102,11 @@ function SignedInApp({ owner }: { owner: string }) {
             <Route element={<TabLayout />}>
               <Route index element={<HomeScreen />} />
               <Route path="/entrenar" element={<TrainScreen />} />
-              <Route path="/historial" element={<HistoryScreen />} />
+              <Route path="/dietas" element={<DietScreen />} />
               <Route path="/progreso" element={<ProgressScreen />} />
             </Route>
             <Route path="/entreno" element={<LiveWorkoutScreen />} />
+            <Route path="/historial" element={<Navigate to="/progreso" replace />} />
             <Route path="/historial/:id" element={<WorkoutDetailScreen />} />
             <Route path="/progreso/:id" element={<ExerciseProgressScreen />} />
             <Route path="/rutina/:id" element={<RoutineScreen />} />

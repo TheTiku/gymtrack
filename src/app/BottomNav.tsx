@@ -1,4 +1,5 @@
-import { CalendarDays, ChartLine, Dumbbell, House } from 'lucide-react'
+import { Suspense } from 'react'
+import { ChartLine, Dumbbell, House, Utensils } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { SessionBar } from '@/features/workout/SessionBar'
 import { applyUpdate, pwaStore } from '@/lib/pwa'
@@ -19,14 +20,17 @@ function UpdateBar() {
 const TABS = [
   { to: '/', label: 'Inicio', icon: House },
   { to: '/entrenar', label: 'Entrenar', icon: Dumbbell },
-  { to: '/historial', label: 'Historial', icon: CalendarDays },
+  { to: '/dietas', label: 'Dietas', icon: Utensils },
   { to: '/progreso', label: 'Progreso', icon: ChartLine },
 ]
 
 export function TabLayout() {
   return (
     <>
-      <Outlet />
+      {/* Aquí, para que el menú no desaparezca mientras se descarga una sección. */}
+      <Suspense fallback={null}>
+        <Outlet />
+      </Suspense>
       <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)]">
         <UpdateBar />
         <SessionBar />

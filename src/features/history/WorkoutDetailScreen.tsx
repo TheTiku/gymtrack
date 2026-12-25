@@ -24,7 +24,7 @@ export function WorkoutDetailScreen() {
   const goals = useGoals(owner)
   if (!workouts) return null
   const workout = workouts.find((w) => w.id === id)
-  if (!workout) return <Navigate to="/historial" replace />
+  if (!workout) return <Navigate to="/progreso" replace />
 
   const records = mainRecords(findRecords(workout, workouts.filter((w) => w.startedAt < workout.startedAt)))
   const reached = justFinished && goals ? reachedWith(workout.id, workouts, goals, units) : []
@@ -42,7 +42,7 @@ export function WorkoutDetailScreen() {
 
   return (
     <main className="enter mx-auto w-full max-w-lg px-5 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-12">
-      <BackButton to="/historial" />
+      <BackButton to="/progreso" />
       {justFinished && <p className="mt-2 font-semibold text-accent-ink">Entreno guardado. Buen trabajo.</p>}
       <h1 className="mt-1 text-2xl font-bold tracking-tight text-balance">{workout.name}</h1>
       <p className="mt-1 text-muted first-letter:uppercase">{date}</p>

@@ -48,7 +48,7 @@ export function ExerciseProgressScreen() {
 
   return (
     <main className="enter mx-auto w-full max-w-lg px-5 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-12">
-      <BackButton to="/progreso" />
+      <BackButton to="/progreso?ver=records" />
       <h1 className="mt-1 mb-5 text-2xl font-bold tracking-tight text-balance">{getExercise(id).name}</h1>
       {sessions.length === 0 ? (
         <EmptyState icon={ChartLine} title="Aún no lo has hecho">

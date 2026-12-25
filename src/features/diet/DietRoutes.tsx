@@ -1,13 +1,12 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { CalculatorScreen } from './CalculatorScreen'
-import { DietScreen } from './DietScreen'
 import { DietTemplateScreen, GeneratePlanScreen, PlanScreen } from './PlanScreens'
 import { ShoppingScreen } from './ShoppingScreen'
 
+/** Las pantallas a las que se llega desde Dietas; la principal está en el menú. */
 export default function DietRoutes() {
   return (
     <Routes>
-      <Route index element={<DietScreen />} />
       <Route path="calculadora" element={<CalculatorScreen />} />
       <Route path="generar" element={<GeneratePlanScreen />} />
       <Route path="plantilla/:id" element={<DietTemplateScreen />} />

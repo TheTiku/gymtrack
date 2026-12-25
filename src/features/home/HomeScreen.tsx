@@ -10,7 +10,7 @@ import { WeekSummary } from './WeekSummary'
 
 const DietCard = lazy(() => import('./DietCard'))
 
-/** Tres cosas y nada más: qué toca hoy, cómo va la semana y la comida. */
+/** Lo de hoy y nada más: qué toca, cómo va la semana y, si se sigue una dieta, lo comido. */
 export function HomeScreen() {
   const { owner, profile } = useAccount()
   const workouts = useWorkouts(owner)
@@ -28,7 +28,7 @@ export function HomeScreen() {
         <NextWorkout />
         <WeekSummary workouts={workouts} />
         {/* Aparte: los platos y alimentos no hacen falta para abrir la app. */}
-        <Suspense fallback={<div className="h-24 rounded-3xl bg-surface" />}>
+        <Suspense fallback={null}>
           <DietCard />
         </Suspense>
       </div>

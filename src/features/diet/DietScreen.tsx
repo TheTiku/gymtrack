@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { ChevronRight, Sparkles, UtensilsCrossed } from 'lucide-react'
+import { ChevronRight, Sparkles, Utensils } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAccount } from '@/app/account'
 import { Button } from '@/ui/Button'
-import { BackButton } from '@/ui/Page'
+import { Page } from '@/ui/Page'
 import { Sheet } from '@/ui/Sheet'
 import { DaySection } from './DaySection'
 import { whole } from './MacroSummary'
@@ -11,7 +11,7 @@ import { describePreferences, PreferencesForm } from './PreferencesForm'
 import { useDiet, useMealPlans } from './store'
 import { DIET_TEMPLATES } from './templates'
 
-export function DietScreen() {
+export default function DietScreen() {
   const { owner } = useAccount()
   const diet = useDiet()
   const plans = useMealPlans(owner)
@@ -21,10 +21,7 @@ export function DietScreen() {
   const { targets, preferences } = diet
 
   return (
-    <main className="enter mx-auto w-full max-w-lg px-5 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-12">
-      <BackButton to="/" />
-      <h1 className="mt-1 mb-5 text-2xl font-bold tracking-tight">Dietas</h1>
-
+    <Page title="Dietas">
       {targets && <DaySection target={targets} plans={plans} />}
       {targets ? (
         <Link to="/dietas/calculadora" className="flex min-h-16 items-center gap-3 rounded-2xl bg-surface px-5 py-3">
@@ -36,7 +33,7 @@ export function DietScreen() {
         </Link>
       ) : (
         <section className="rounded-2xl bg-surface p-5">
-          <UtensilsCrossed size={28} className="mb-3 text-accent-ink" aria-hidden />
+          <Utensils size={28} className="mb-3 text-accent-ink" aria-hidden />
           <h2 className="font-semibold">Empieza por tus calorías</h2>
           <p className="mt-1 mb-4 text-pretty text-muted">
             Con tus datos y tu objetivo calculamos cuánto comer al día. Después podrás crear planes a tu medida.
@@ -109,6 +106,6 @@ export function DietScreen() {
       <Sheet open={editing} title="Qué como y qué no" onClose={() => setEditing(false)}>
         <PreferencesForm value={preferences} />
       </Sheet>
-    </main>
+    </Page>
   )
 }
