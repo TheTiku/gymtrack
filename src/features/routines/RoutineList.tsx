@@ -2,16 +2,19 @@ import { useState } from 'react'
 import { ChevronRight, Pencil, Plus, Sparkles } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAccount } from '@/app/account'
+import { useDraft } from '@/features/workout/session'
 import { StartButton } from '@/features/workout/StartButton'
 import { Button } from '@/ui/Button'
 import { Sheet } from '@/ui/Sheet'
 import { createRoutine, newDay, useRoutines } from './model'
+import { NextWorkout } from './NextWorkout'
 import { TEMPLATES } from './templates'
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 export function RoutineList() {
   const routines = useRoutines(useAccount().owner)
+  const draft = useDraft()
   const [adding, setAdding] = useState(false)
   if (!routines) return null
 
@@ -28,6 +31,8 @@ export function RoutineList() {
 
   return (
     <div className="space-y-3">
+      <NextWorkout quiet />
+      <h2 className="pt-4 text-lg font-semibold">{routines.length === 1 ? 'Tu rutina' : 'Tus rutinas'}</h2>
       {routines.map((r) => (
         <Link key={r.id} to={`/rutina/${r.id}`} className="flex min-h-20 items-center gap-3 rounded-2xl bg-surface px-5 py-3">
           <span className="min-w-0 flex-1">
@@ -43,7 +48,8 @@ export function RoutineList() {
         <Plus size={20} aria-hidden />
         Añadir otra rutina
       </Button>
-      <StartButton secondary />
+      {/* Con un entreno a medias, el botón de continuar ya está arriba. */}
+      {!draft && <StartButton secondary />}
 
       <Sheet open={adding} title="Añadir otra rutina" onClose={() => setAdding(false)}>
         <NewRoutine />

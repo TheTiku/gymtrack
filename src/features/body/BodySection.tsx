@@ -172,6 +172,8 @@ function EntryForm({ date, entries, units, onDate, onSave, onDelete }: FormProps
   const saved = entries.find((e) => e.date === date)
   const [values, setValues] = useState<BodyValues>(saved?.values ?? {})
   const [confirming, setConfirming] = useState(false)
+  // Casi siempre se apunta solo el peso: las medidas salen a quien ya las usa o las pide.
+  const [measuring, setMeasuring] = useState(() => entries.some((e) => METRIC_IDS.some((m) => m !== 'peso' && e.values[m])))
   const today = dayKey(Date.now())
 
   if (confirming)
@@ -191,11 +193,11 @@ function EntryForm({ date, entries, units, onDate, onSave, onDelete }: FormProps
     <div className="space-y-5">
       <Field label="Día" type="date" max={today} value={date} onChange={(e) => e.target.value && e.target.value <= today && onDate(e.target.value)} />
       <div className="grid grid-cols-2 gap-x-3 gap-y-4">
-        {METRIC_IDS.map((metric) => {
+        {METRIC_IDS.filter((m) => measuring || m === 'peso').map((metric) => {
           const unit = metric === 'peso' ? units : 'cm'
           const value = values[metric] ?? null
           return (
-            <div key={metric}>
+            <div key={metric} className={measuring ? '' : 'col-span-2'}>
               <p className="mb-1.5 text-sm font-medium" aria-hidden>
                 {BODY_METRICS[metric]} ({unit})
               </p>
@@ -214,11 +216,17 @@ function EntryForm({ date, entries, units, onDate, onSave, onDelete }: FormProps
           )
         })}
       </div>
-      <p className="text-sm text-muted">Rellena solo lo que hayas medido.</p>
+      {measuring && <p className="text-sm text-muted">Rellena solo lo que hayas medido.</p>}
       <div className="space-y-3">
         <Button disabled={Object.keys(values).length === 0} onClick={() => onSave({ date, values })}>
           Guardar
         </Button>
+        {!measuring && (
+          <Button variant="secondary" onClick={() => setMeasuring(true)}>
+            <Ruler size={20} aria-hidden />
+            Añadir medidas
+          </Button>
+        )}
         {saved && (
           <Button variant="ghost" className="text-danger!" onClick={() => setConfirming(true)}>
             Borrar registro

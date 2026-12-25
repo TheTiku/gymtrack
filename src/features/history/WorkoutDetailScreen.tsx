@@ -4,7 +4,8 @@ import { useAccount } from '@/app/account'
 import { getExercise } from '@/features/exercises/catalog'
 import { ExerciseThumb } from '@/features/exercises/ExerciseImage'
 import { supersetLabels } from '@/features/workout/edits'
-import { previousLike, useWorkouts, workoutTotals } from '@/features/workout/model'
+import { previousLike, useWorkouts, workingSets, workoutTotals } from '@/features/workout/model'
+import { SetSummary } from '@/features/workout/SetSummary'
 import { mainRecords, findRecords, formatRecord, RECORD_LABEL } from '@/features/workout/records'
 import { reachedWith } from '@/features/progress/achievements'
 import { useGoals } from '@/features/progress/goals'
@@ -18,7 +19,7 @@ import { WorkoutActions } from './WorkoutActions'
 /** Detalle de un entreno; también es el resumen que se ve al terminarlo. */
 export function WorkoutDetailScreen() {
   const { owner, profile } = useAccount()
-  const { units } = profile
+  const { units, expert = false } = profile
   const { id } = useParams()
   const justFinished = Boolean((useLocation().state as { justFinished?: boolean } | null)?.justFinished)
   const navigate = useNavigate()
@@ -111,6 +112,8 @@ export function WorkoutDetailScreen() {
       <div className="mt-6 space-y-6">
         {workout.exercises.map((entry, i) => {
           const exercise = getExercise(entry.exerciseId)
+          const working = workingSets(entry)
+          const warmups = entry.sets.length - working.length
           let number = 0
           return (
             <section key={entry.id}>
@@ -119,9 +122,15 @@ export function WorkoutDetailScreen() {
                 <div>
                   {labels[i] && <p className="text-sm font-semibold text-accent-ink">Superserie {labels[i]}</p>}
                   <h2 className="font-semibold">{exercise.name}</h2>
+                  {!expert && (
+                    <p className="text-muted">
+                      <SetSummary sets={working} units={units} />
+                      {warmups > 0 && `${working.length ? ' y ' : ''}${warmups} de calentamiento`}
+                    </p>
+                  )}
                 </div>
               </header>
-              <ol className="mt-2 divide-y divide-line">
+              {expert && <ol className="mt-2 divide-y divide-line">
                 {entry.sets.map((set) => (
                   <li key={set.id} className="flex min-h-10 items-center gap-4">
                     <span className="w-28 text-sm text-muted">{set.warmup ? 'Calentamiento' : `Serie ${++number}`}</span>
@@ -133,7 +142,7 @@ export function WorkoutDetailScreen() {
                     )}
                   </li>
                 ))}
-              </ol>
+              </ol>}
               {entry.notes && <p className="mt-2 rounded-xl bg-surface px-4 py-3 text-sm break-words whitespace-pre-wrap">{entry.notes}</p>}
             </section>
           )

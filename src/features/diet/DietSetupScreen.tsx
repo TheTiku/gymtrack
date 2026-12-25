@@ -1,11 +1,9 @@
 import { useState } from 'react'
-import { ChevronRight, Sparkles } from 'lucide-react'
+import { Check, ChevronRight, Sparkles } from 'lucide-react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAccount } from '@/app/account'
-import { saveProfile } from '@/features/profile/profile'
 import { Button } from '@/ui/Button'
 import { BackButton } from '@/ui/Page'
-import { Select } from '@/ui/Select'
 import { Sheet } from '@/ui/Sheet'
 import { Disclaimer } from './DietScreen'
 import { whole } from './MacroSummary'
@@ -22,6 +20,7 @@ export function DietSetupScreen() {
   const [editing, setEditing] = useState(false)
   if (!diet || !plans) return null
   const { targets, preferences } = diet
+  const followed = currentPlan(plans, profile)
   if (!targets) return <Navigate to="/dietas" replace />
   // Al volver desde un plan se regresa aquí, no a la pantalla de hoy.
   const state = { from: '/dietas/planes' }
@@ -57,27 +56,17 @@ export function DietSetupScreen() {
 
       <h2 className="mt-8 mb-3 text-lg font-semibold">Mis planes</h2>
       <div className="space-y-3">
-        {plans.length > 1 && (
-          <div>
-            <p className="mb-2 text-pretty text-muted">Plan que sigues ahora</p>
-            <Select
-              label="Plan que sigues ahora"
-              value={currentPlan(plans, profile)!.id}
-              onChange={(e) => void saveProfile(owner, { dietPlan: e.target.value })}
-            >
-              {plans.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-        )}
         {plans.map((p) => (
           <Link key={p.id} to={`/dietas/plan/${p.id}`} state={state} className="flex min-h-16 items-center gap-3 rounded-2xl bg-surface px-5 py-3">
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold">{p.name}</span>
               <span className="block text-sm text-muted">{whole(p.target.kcal)} calorías al día</span>
+              {plans.length > 1 && p === followed && (
+                <span className="mt-0.5 flex items-center gap-1.5 text-sm font-medium text-accent-ink">
+                  <Check size={16} strokeWidth={3} aria-hidden />
+                  Lo sigues ahora
+                </span>
+              )}
             </span>
             <ChevronRight size={20} className="text-muted" aria-hidden />
           </Link>

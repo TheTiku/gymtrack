@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ChevronRight, RefreshCw, ShoppingCart, SquarePen, Trash2 } from 'lucide-react'
+import { Check, ChevronRight, RefreshCw, ShoppingCart, SquarePen, Trash2 } from 'lucide-react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAccount } from '@/app/account'
 import { saveProfile } from '@/features/profile/profile'
@@ -13,7 +13,7 @@ import type { Macros } from './calculator'
 import { dishesFor, fits, getDish, type DietPreferences } from './dishes'
 import { whole } from './MacroSummary'
 import { adaptDays, generatePlan, kindOf, macrosOf, swapDish, type Meal, type MealPlan } from './plan'
-import { changeMealPlan, createMealPlan, deleteMealPlan, useDiet, useMealPlans } from './store'
+import { changeMealPlan, createMealPlan, currentPlan, deleteMealPlan, useDiet, useMealPlans } from './store'
 import { DIET_TEMPLATES, planFromTemplate, templateMenus } from './templates'
 import { WeekView } from './WeekView'
 
@@ -106,7 +106,7 @@ export function DietTemplateScreen() {
 
 export function PlanScreen() {
   const back = useBack()
-  const { owner } = useAccount()
+  const { owner, profile } = useAccount()
   const { id } = useParams()
   const diet = useDiet()
   const plans = useMealPlans(owner)
@@ -148,6 +148,18 @@ export function PlanScreen() {
         </button>
       </div>
       <h1 className="mt-1 mb-5 text-2xl font-bold tracking-tight text-balance">{plan.name}</h1>
+
+      {plans.length > 1 &&
+        (plan === currentPlan(plans, profile) ? (
+          <p className="mb-5 flex items-center gap-2 font-medium text-accent-ink" role="status">
+            <Check size={20} strokeWidth={3} aria-hidden />
+            Es el plan que sigues ahora
+          </p>
+        ) : (
+          <Button className="mb-5" onClick={() => void saveProfile(owner, { dietPlan: plan.id })}>
+            Seguir este plan
+          </Button>
+        ))}
 
       {outdated && (
         <section className="mb-5 rounded-2xl border border-line p-5">

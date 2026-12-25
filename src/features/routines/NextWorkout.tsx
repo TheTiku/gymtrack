@@ -11,8 +11,8 @@ import { useStartDay } from './useStartDay'
 
 const card = 'rounded-3xl bg-surface p-5'
 
-/** Lo primero que se ve en Inicio: qué toca hoy y un solo botón grande para empezar. */
-export function NextWorkout() {
+/** Qué toca hoy y un solo botón grande para empezar. Sin nada que toque, invita a elegir rutina salvo con `quiet`. */
+export function NextWorkout({ quiet }: { quiet?: boolean }) {
   const { owner } = useAccount()
   const routines = useRoutines(owner)
   const workouts = useWorkouts(owner)
@@ -30,7 +30,7 @@ export function NextWorkout() {
       </section>
     )
   if (!next)
-    return (
+    return quiet ? null : (
       <section className={card}>
         <h2 className="text-2xl font-bold">¿Empezamos?</h2>
         <p className="mt-1 mb-4 text-pretty text-muted">Elige una rutina y la app te dirá qué hacer cada día.</p>

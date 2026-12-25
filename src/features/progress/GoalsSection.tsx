@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Dumbbell, Flame, Plus, Trophy, Weight, type LucideIcon } from 'lucide-react'
 import { useAccount } from '@/app/account'
 import { useWorkouts } from '@/features/workout/model'
-import { fromKg, toKg } from '@/lib/units'
+import { formatVolume, fromKg, toKg } from '@/lib/units'
 import { Button } from '@/ui/Button'
 import { Meter } from '@/ui/Meter'
 import { NumberInput } from '@/ui/NumberInput'
@@ -102,16 +102,15 @@ function AchievementRow({ achievement: { id, value, reached, next } }: { achieve
       </span>
       <div className="min-w-0 flex-1">
         <h3 className="text-sm text-muted">{title}</h3>
-        <p className="font-semibold">{last ? formatLevel(id, last, units) : 'Aún sin logros'}</p>
         {next ? (
           <>
-            <p className="mt-1 mb-2 text-sm text-muted">
-              Llevas {formatLevel(id, value, units)}. Siguiente: {formatLevel(id, next, units)}.
+            <p className="mb-2 font-semibold">
+              {id === 'volumen' ? formatVolume(value, units) : value} de {formatLevel(id, next, units)}
             </p>
             <Meter label={`${title}, hacia ${formatLevel(id, next, units)}`} value={value} max={next} />
           </>
         ) : (
-          <p className="mt-1 text-sm text-muted">Has conseguido todos.</p>
+          <p className="font-semibold">{formatLevel(id, value, units)}. Has conseguido todos.</p>
         )}
       </div>
     </li>
