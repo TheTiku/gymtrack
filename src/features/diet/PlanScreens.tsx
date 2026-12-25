@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { ChevronRight, RefreshCw, ShoppingCart, SquarePen, Trash2 } from 'lucide-react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAccount } from '@/app/account'
+import { saveProfile } from '@/features/profile/profile'
 import { GOAL_LABEL } from '@/features/routines/generator'
 import { SaveBar } from '@/features/routines/RoutineScreen'
 import { Button } from '@/ui/Button'
@@ -20,6 +21,9 @@ const page = 'enter mx-auto w-full max-w-lg px-5 pt-[calc(0.75rem+env(safe-area-
 
 const macrosOnly = ({ kcal, protein, carbs, fat }: Macros): Macros => ({ kcal, protein, carbs, fat })
 
+/** Se vuelve a la pantalla desde la que se entró. */
+const useBack = () => (useLocation().state as { from?: string } | null)?.from ?? '/dietas'
+
 function useSavePlan() {
   const { owner } = useAccount()
   const navigate = useNavigate()
@@ -28,7 +32,10 @@ function useSavePlan() {
     busy,
     save: async (plan: MealPlan) => {
       setBusy(true)
-      navigate(`/dietas/plan/${await createMealPlan(owner, plan)}`, { replace: true })
+      const id = await createMealPlan(owner, plan)
+      // Quien guarda un plan nuevo quiere seguirlo.
+      await saveProfile(owner, { dietPlan: id })
+      navigate(`/dietas/plan/${id}`, { replace: true })
     },
   }
 }
@@ -45,15 +52,16 @@ export function GeneratePlanScreen() {
 
 function Proposal({ target, preferences }: { target: Macros; preferences: DietPreferences }) {
   const { goal } = useAccount().profile
+  const back = useBack()
   const { save, busy } = useSavePlan()
   const [seed, setSeed] = useState(() => Date.now())
   const plan = useMemo<MealPlan>(
-    () => ({ name: `${GOAL_LABEL[goal]}, ${whole(target.kcal)} kcal`, ...generatePlan(target, preferences, seed) }),
+    () => ({ name: `${GOAL_LABEL[goal]}, ${whole(target.kcal)} calorías`, ...generatePlan(target, preferences, seed) }),
     [seed, target.kcal, preferences],
   )
   return (
     <main className={`${page} pb-32`}>
-      <BackButton to="/dietas" />
+      <BackButton to={back} />
       <h1 className="mt-1 text-2xl font-bold tracking-tight">Tu plan semanal</h1>
       <p className="mt-1 mb-4 text-pretty text-muted">Cuando lo guardes podrás cambiar los platos que no te convenzan.</p>
       <Button variant="secondary" className="mb-5" onClick={() => setSeed((s) => s + 1)}>
@@ -67,6 +75,7 @@ function Proposal({ target, preferences }: { target: Macros; preferences: DietPr
 }
 
 export function DietTemplateScreen() {
+  const back = useBack()
   const diet = useDiet()
   const { id } = useParams()
   const { save, busy } = useSavePlan()
@@ -83,19 +92,20 @@ export function DietTemplateScreen() {
 
   return (
     <main className={`${page} pb-32`}>
-      <BackButton to="/dietas" />
+      <BackButton to={back} />
       <h1 className="mt-1 text-2xl font-bold tracking-tight">{template.name}</h1>
       <p className="mt-1 mb-5 text-pretty text-muted">
         {template.summary} Las cantidades están ajustadas a ti
         {adapted ? ' y hemos cambiado los platos que no encajan con tus preferencias.' : '.'}
       </p>
       <WeekView days={plan.days} target={plan.target} />
-      <SaveBar label="Usar esta plantilla" busy={busy} onSave={() => void save(plan)} />
+      <SaveBar label="Usar este plan" busy={busy} onSave={() => void save(plan)} />
     </main>
   )
 }
 
 export function PlanScreen() {
+  const back = useBack()
   const { owner } = useAccount()
   const { id } = useParams()
   const diet = useDiet()
@@ -124,7 +134,7 @@ export function PlanScreen() {
   return (
     <main className={`${page} pb-12`}>
       <div className="flex items-center justify-between">
-        <BackButton to="/dietas" />
+        <BackButton to={back} />
         <button
           type="button"
           onClick={() => {

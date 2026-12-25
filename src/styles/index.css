@@ -133,7 +133,9 @@
   ::after,
   ::backdrop {
     animation-duration: 1ms !important;
-    transition-duration: 1ms !important;
+    /* Sin transición, no una muy corta: con duración, todo elemento anima también el color
+       y al cambiar de tema el texto se quedaba con el del anterior. */
+    transition: none !important;
   }
 }
 

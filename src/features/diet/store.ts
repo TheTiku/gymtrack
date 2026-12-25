@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useAccount } from '@/app/account'
 import { db, deleteRecord, updateRecord } from '@/db/local'
 import { useBodyEntries } from '@/features/body/model'
+import type { Profile } from '@/features/profile/profile'
 import { calculateTargets, type Targets } from './calculator'
 import { DEFAULT_PREFERENCES } from './dishes'
 import type { MealPlan } from './plan'
@@ -28,6 +29,10 @@ export function useMealPlans(owner: string): SavedPlan[] | undefined {
       .sort((a, b) => b.createdAt - a.createdAt)
   }, [owner])
 }
+
+/** El plan que se sigue: el elegido o, si no, el más reciente. */
+export const currentPlan = (plans: SavedPlan[], { dietPlan }: Profile): SavedPlan | undefined =>
+  plans.find((p) => p.id === dietPlan) ?? plans[0]
 
 export async function createMealPlan(owner: string, plan: MealPlan) {
   const id = crypto.randomUUID()

@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { ChevronRight, ClipboardList, Pencil, Plus, Sparkles } from 'lucide-react'
+import { ChevronRight, Pencil, Plus, Sparkles } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAccount } from '@/app/account'
 import { StartButton } from '@/features/workout/StartButton'
 import { Button } from '@/ui/Button'
-import { EmptyState } from '@/ui/Page'
 import { Sheet } from '@/ui/Sheet'
 import { createRoutine, newDay, useRoutines } from './model'
 import { TEMPLATES } from './templates'
@@ -12,11 +11,51 @@ import { TEMPLATES } from './templates'
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 export function RoutineList() {
-  const { owner } = useAccount()
-  const routines = useRoutines(owner)
-  const navigate = useNavigate()
-  const [creating, setCreating] = useState(false)
+  const routines = useRoutines(useAccount().owner)
+  const [adding, setAdding] = useState(false)
   if (!routines) return null
+
+  if (routines.length === 0)
+    return (
+      <>
+        <p className="mb-5 text-lg text-pretty text-muted">Una rutina te dice qué ejercicios hacer cada día. ¿Cómo quieres la tuya?</p>
+        <NewRoutine />
+        <div className="mt-8">
+          <StartButton secondary />
+        </div>
+      </>
+    )
+
+  return (
+    <div className="space-y-3">
+      {routines.map((r) => (
+        <Link key={r.id} to={`/rutina/${r.id}`} className="flex min-h-20 items-center gap-3 rounded-2xl bg-surface px-5 py-3">
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-lg font-semibold">{r.name}</span>
+            <span className="block truncate text-muted">
+              {plural(r.days.length, 'día', 'días')}: {r.days.map((d) => d.name).join(', ')}
+            </span>
+          </span>
+          <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden />
+        </Link>
+      ))}
+      <Button variant="secondary" className="min-h-14!" onClick={() => setAdding(true)}>
+        <Plus size={20} aria-hidden />
+        Añadir otra rutina
+      </Button>
+      <StartButton secondary />
+
+      <Sheet open={adding} title="Añadir otra rutina" onClose={() => setAdding(false)}>
+        <NewRoutine />
+      </Sheet>
+    </div>
+  )
+}
+
+/** Las tres formas de tener una rutina: pedirla, hacerla o elegir una preparada. */
+function NewRoutine() {
+  const { owner } = useAccount()
+  const navigate = useNavigate()
 
   async function createBlank() {
     const id = await createRoutine(owner, { name: 'Mi rutina', createdAt: Date.now(), days: [newDay('Día 1')] })
@@ -26,30 +65,16 @@ export function RoutineList() {
   return (
     <>
       <div className="space-y-3">
-        {routines.map((r) => (
-          <Link key={r.id} to={`/rutina/${r.id}`} className="flex min-h-18 items-center gap-3 rounded-2xl bg-surface px-4 py-3">
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-semibold">{r.name}</span>
-              <span className="block truncate text-sm text-muted">
-                {plural(r.days.length, 'día', 'días')}: {r.days.map((d) => d.name).join(', ')}
-              </span>
-            </span>
-            <ChevronRight size={20} className="text-muted" aria-hidden />
-          </Link>
-        ))}
-        {routines.length === 0 && (
-          <EmptyState icon={ClipboardList} title="Aún no tienes rutinas">
-            Una rutina te dice qué ejercicios hacer cada día. Elige una de las preparadas o crea la tuya.
-          </EmptyState>
-        )}
-        <Button variant="secondary" onClick={() => setCreating(true)}>
-          <Plus size={20} aria-hidden />
-          Crear una rutina
+        <Button className="min-h-14!" onClick={() => navigate('/generar')}>
+          <Sparkles size={20} aria-hidden />
+          Que me la haga la app
         </Button>
-        <StartButton secondary />
+        <Button variant="secondary" className="min-h-14!" onClick={() => void createBlank()}>
+          <Pencil size={20} aria-hidden />
+          Hacerla yo
+        </Button>
       </div>
-
-      <h2 className="mt-8 mb-1 text-lg font-semibold">Rutinas preparadas</h2>
+      <h2 className="mt-7 mb-1 text-lg font-semibold">O elige una preparada</h2>
       <ul className="divide-y divide-line">
         {TEMPLATES.map((t) => (
           <li key={t.id}>
@@ -63,19 +88,6 @@ export function RoutineList() {
           </li>
         ))}
       </ul>
-
-      <Sheet open={creating} title="Crear una rutina" onClose={() => setCreating(false)}>
-        <div className="space-y-3">
-          <Button onClick={() => navigate('/generar')}>
-            <Sparkles size={20} aria-hidden />
-            Que me la haga la app
-          </Button>
-          <Button variant="secondary" onClick={createBlank}>
-            <Pencil size={20} aria-hidden />
-            Hacerla yo
-          </Button>
-        </div>
-      </Sheet>
     </>
   )
 }

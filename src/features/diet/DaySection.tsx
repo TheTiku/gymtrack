@@ -1,11 +1,9 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight, Plus, X } from 'lucide-react'
 import { useAccount } from '@/app/account'
-import { saveProfile } from '@/features/profile/profile'
 import { dayKey, useNow } from '@/lib/time'
 import { Button } from '@/ui/Button'
 import { Meter } from '@/ui/Meter'
-import { Select } from '@/ui/Select'
 import { Sheet } from '@/ui/Sheet'
 import { AddFoodForm } from './AddFoodForm'
 import type { Macros } from './calculator'
@@ -16,8 +14,8 @@ import { CheckMark } from './ShoppingScreen'
 import type { SavedPlan } from './store'
 
 /** Lo que se ha comido en un día frente al objetivo. Empieza por hoy y deja corregir días pasados. */
-export function DaySection({ target, plans }: { target: Macros; plans: SavedPlan[] }) {
-  const { owner, profile } = useAccount()
+export function DaySection({ target, plan }: { target: Macros; plan: SavedPlan | undefined }) {
+  const { owner } = useAccount()
   const [daysAgo, setDaysAgo] = useState(0)
   const [adding, setAdding] = useState(false)
   const now = new Date(useNow(60_000))
@@ -26,7 +24,6 @@ export function DaySection({ target, plans }: { target: Macros; plans: SavedPlan
   const eaten = useFoodLog(owner, date)
   if (!eaten) return null
 
-  const plan = plans.find((p) => p.id === profile.dietPlan) ?? plans[0]
   const meals = plan?.days[(day.getDay() + 6) % 7] ?? []
   const planned = new Set(meals.map(mealItemId))
   const others = eaten.filter((i) => !planned.has(i.id))
@@ -66,21 +63,6 @@ export function DaySection({ target, plans }: { target: Macros; plans: SavedPlan
         {remaining(total, target)}
       </p>
 
-      {plans.length > 1 && (
-        <Select
-          label="Plan que sigues"
-          className="mt-4"
-          value={plan!.id}
-          onChange={(e) => void saveProfile(owner, { dietPlan: e.target.value })}
-        >
-          {plans.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </Select>
-      )}
-
       {(meals.length > 0 || others.length > 0) && (
         <ul className="mt-3 divide-y divide-line border-t border-line">
           {meals.map((meal) => {
@@ -98,10 +80,9 @@ export function DaySection({ target, plans }: { target: Macros; plans: SavedPlan
                 >
                   <CheckMark done={!!logged} />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm text-muted">{SLOTS[meal.slot]}</span>
+                    <span className="block text-sm text-muted">{SLOTS[meal.slot]}, {whole(item.kcal)} calorías</span>
                     <span className="block leading-snug font-medium text-pretty">{item.name}</span>
                   </span>
-                  <span className="shrink-0 font-mono text-sm text-muted">{whole(item.kcal)} kcal</span>
                 </button>
               </li>
             )
@@ -109,8 +90,10 @@ export function DaySection({ target, plans }: { target: Macros; plans: SavedPlan
           {others.map((item) => (
             <li key={item.id} className="flex min-h-14 items-center gap-3 py-1.5">
               <CheckMark done />
-              <span className="min-w-0 flex-1 leading-snug font-medium break-words">{item.name}</span>
-              <span className="shrink-0 font-mono text-sm text-muted">{whole(item.kcal)} kcal</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm text-muted">{whole(item.kcal)} calorías</span>
+                <span className="block leading-snug font-medium break-words">{item.name}</span>
+              </span>
               <button
                 type="button"
                 aria-label={`Quitar ${item.name}`}

@@ -109,7 +109,7 @@ export function LiveWorkoutScreen() {
         )}
         {workout.exercises.length > 0 && history.length === 0 && (
           <p className="rounded-2xl bg-surface p-4 text-pretty">
-            Al acabar cada serie, escribe el peso y las repeticiones y toca el botón de «Hecha».
+            Elige un peso que puedas levantar bien, sin llegar al límite. Al acabar cada serie, escríbelo y toca el botón de «Hecha».
           </p>
         )}
         {workout.exercises.map((entry, i) => (

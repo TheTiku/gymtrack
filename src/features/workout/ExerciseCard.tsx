@@ -318,13 +318,17 @@ function SetRow({ set, number, proposed, weightOptional, units, expert, onChange
   const weightRef = useRef<HTMLInputElement>(null)
   const repsRef = useRef<HTMLInputElement>(null)
   const name = set.warmup ? 'Calentamiento' : `Serie ${number}`
+  // Lo que falta por escribir para dar la serie por hecha: sin decirlo, el botón parece roto.
+  const [missing, setMissing] = useState<'weight' | 'reps' | null>(null)
 
   function toggle() {
     if (set.done) return onToggle({ done: false })
     const weight = set.weight ?? proposed.weight ?? (weightOptional ? 0 : null)
     const reps = set.reps || proposed.reps
-    if (weight === null) return weightRef.current?.focus()
-    if (!reps) return repsRef.current?.focus()
+    if (weight === null || !reps) {
+      setMissing(weight === null ? 'weight' : 'reps')
+      return (weight === null ? weightRef : repsRef).current?.focus()
+    }
     onToggle({ done: true, weight, reps })
   }
 
@@ -344,9 +348,10 @@ function SetRow({ set, number, proposed, weightOptional, units, expert, onChange
         value={set.weight === null ? null : fromKg(set.weight, units)}
         placeholder={proposed.weight === null ? null : fromKg(proposed.weight, units)}
         max={2000}
-        onChange={(value) =>
+        onChange={(value) => {
+          setMissing(null)
           onChange(value === null ? { weight: null, done: set.done && weightOptional } : { weight: toKg(value, units) })
-        }
+        }}
       />
       <NumberInput
         ref={repsRef}
@@ -355,7 +360,10 @@ function SetRow({ set, number, proposed, weightOptional, units, expert, onChange
         placeholder={proposed.reps}
         integer
         max={999}
-        onChange={(reps) => onChange(reps ? { reps } : { reps: null, done: false })}
+        onChange={(reps) => {
+          setMissing(null)
+          onChange(reps ? { reps } : { reps: null, done: false })
+        }}
       />
       {expert && <select
         aria-label={`${name}: RPE, esfuerzo percibido`}
@@ -379,6 +387,11 @@ function SetRow({ set, number, proposed, weightOptional, units, expert, onChange
       >
         <Check size={26} strokeWidth={3} aria-hidden />
       </button>
+      {missing && (
+        <p className="col-span-full px-1 pb-1.5 font-medium text-accent-ink" role="alert">
+          {missing === 'weight' ? 'Escribe antes el peso que has levantado.' : 'Escribe antes cuántas repeticiones has hecho.'}
+        </p>
+      )}
     </li>
   )
 }
