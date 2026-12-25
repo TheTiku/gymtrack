@@ -8,6 +8,21 @@ export function useGoBack(fallback: string) {
   return () => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate(fallback, { replace: true }))
 }
 
+/** Al entrar en la cuenta se empieza en Inicio y el botón atrás no vuelve a la bienvenida ni a las preguntas. */
+export function FreshStart({ signedIn }: { signedIn: boolean }) {
+  const navigate = useNavigate()
+  const before = useRef(signedIn)
+  useEffect(() => {
+    const entered = signedIn && !before.current
+    before.current = signedIn
+    const opened = window.history.state?.idx ?? 0
+    if (!entered || opened === 0) return
+    window.addEventListener('popstate', () => navigate('/', { replace: true }), { once: true })
+    window.history.go(-opened)
+  }, [signedIn])
+  return null
+}
+
 const FRAMES = 60
 
 /** Cada pantalla nueva empieza arriba; al volver a una, se queda a la altura en la que estaba. */

@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { BicepsFlexed, ChevronLeft, ChevronRight, Dumbbell, Flame, House, PersonStanding, Sprout, TrendingUp, Trophy, Warehouse, type LucideIcon } from 'lucide-react'
 import type { Goal } from '@/features/profile/profile'
 import type { Level } from '@/features/routines/generator'
-import type { Routine } from '@/features/routines/model'
 import { Button } from '@/ui/Button'
 import { Field } from '@/ui/Field'
-import type { Answers, Place } from './answers'
+import { currentStep, type Answers, type OnboardingState, type Place } from './answers'
 import { routineFor } from './newUser'
 
 type Choice<T> = { value: T; label: string; text?: string; icon?: LucideIcon }
@@ -27,6 +27,7 @@ const PLACES: Choice<Place>[] = [
 ]
 const DAYS: Choice<number>[] = [2, 3, 4, 5].map((days) => ({ value: days, label: `${days} días`, text: days === 3 ? 'Lo mejor para empezar' : undefined }))
 const STEPS = 5
+const NO_ANSWERS: Answers = { name: '', goal: 'hipertrofia', level: 'principiante', place: 'gimnasio', days: 3 }
 
 interface Props {
   /** Texto del botón final: antes de tener cuenta, crearla; con ella, entrar. */
@@ -38,23 +39,32 @@ interface Props {
   onBack?: () => void
 }
 
-/** Entrada guiada: cinco preguntas, una por pantalla, y sale con su rutina hecha. */
+/**
+ * Entrada guiada: cinco preguntas, una por pantalla, y sale con su rutina hecha.
+ * Cada pregunta es una entrada del historial, para que el botón atrás del móvil vuelva a la anterior.
+ */
 export default function Onboarding({ finishLabel, finishText, onFinish, onSkip, onBack }: Props) {
-  const [step, setStep] = useState(1)
-  const [answers, setAnswers] = useState<Answers>({ name: '', goal: 'hipertrofia', level: 'principiante', place: 'gimnasio', days: 3 })
-  const [routine, setRoutine] = useState<Routine | null>(null)
+  const navigate = useNavigate()
+  const { pathname, search, state } = useLocation()
+  const saved = state as OnboardingState | null
+  const step = saved?.step ?? 1
+  // Lo contestado viaja con cada pantalla: al volver desde la de crear la cuenta sigue ahí.
+  const [answers, setAnswers] = useState<Answers>(saved?.answers ?? NO_ANSWERS)
+  const routine = useMemo(() => (step > STEPS ? routineFor(answers) : null), [step, answers])
+  const goBack = () => navigate(-1)
   const name = answers.name.trim()
 
   const answer = (patch: Partial<Answers>) => {
+    // Un segundo toque antes de que cambie la pantalla no contesta dos veces.
+    if (currentStep() !== step) return
     const next = { ...answers, ...patch }
     setAnswers(next)
-    if (step === STEPS) setRoutine(routineFor(next))
-    else setStep(step + 1)
+    navigate(pathname + search, { state: { step: step + 1, answers: next } satisfies OnboardingState })
   }
 
   if (routine)
     return (
-      <Screen key="listo" header={<BackRow onBack={() => setRoutine(null)} />} title={name ? `${name}, esta es tu rutina` : 'Esta es tu rutina'}>
+      <Screen key="listo" header={<BackRow onBack={goBack} />} title={name ? `${name}, esta es tu rutina` : 'Esta es tu rutina'}>
         <p className="text-lg text-pretty text-muted">Haz un entreno cada día que vayas a entrenar. La app te dirá cuál toca y cómo se hace cada ejercicio.</p>
         <ol className="mt-6 space-y-3">
           {routine.days.map((day, i) => (
@@ -78,7 +88,7 @@ export default function Onboarding({ finishLabel, finishText, onFinish, onSkip, 
 
   const header = (
     <>
-      <BackRow onBack={step > 1 ? () => setStep(step - 1) : onBack}>
+      <BackRow onBack={step > 1 ? goBack : onBack}>
         <p className="text-muted">
           Pregunta {step} de {STEPS}
         </p>
@@ -102,7 +112,7 @@ export default function Onboarding({ finishLabel, finishText, onFinish, onSkip, 
         <form
           onSubmit={(e) => {
             e.preventDefault()
-            setStep(2)
+            answer({})
           }}
         >
           <Field

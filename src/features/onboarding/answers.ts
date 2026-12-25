@@ -18,6 +18,15 @@ export interface Answers {
   days: number
 }
 
+/** Lo que guarda el historial en cada pregunta. */
+export interface OnboardingState {
+  step: number
+  answers: Answers
+}
+
+/** Pregunta en la que está el historial ahora mismo; el router la guarda en `usr`. */
+export const currentStep = () => (window.history.state?.usr as OnboardingState | null | undefined)?.step ?? 1
+
 /** Las preguntas se contestan antes de tener cuenta: se guardan aquí hasta que la haya. */
 const KEY = 'gymtrack-answers'
 

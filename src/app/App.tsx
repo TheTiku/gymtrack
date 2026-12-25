@@ -5,7 +5,7 @@ import { isGuest, sessionStore } from '@/features/auth/session'
 import { WelcomeScreen } from '@/features/auth/WelcomeScreen'
 import { WorkoutDetailScreen } from '@/features/history/WorkoutDetailScreen'
 import { HomeScreen } from '@/features/home/HomeScreen'
-import { saveAnswers } from '@/features/onboarding/answers'
+import { currentStep, saveAnswers } from '@/features/onboarding/answers'
 import { finishOnboarding, prepareUser } from '@/features/onboarding/newUser'
 import { saveProfile, useProfile } from '@/features/profile/profile'
 import { ProfileScreen } from '@/features/profile/ProfileScreen'
@@ -18,7 +18,7 @@ import { saveImagesForOffline } from '@/lib/pwa'
 import { isCloudConfigured } from '@/lib/supabase'
 import { applyTheme, onSystemThemeChange } from '@/lib/theme'
 import { BannerHost } from '@/ui/Banner'
-import { ScrollPosition, useGoBack } from '@/ui/navigation'
+import { FreshStart, ScrollPosition, useGoBack } from '@/ui/navigation'
 import { RoutineScreen, TemplateScreen } from '@/features/routines/RoutineScreen'
 import { AccountContext } from './account'
 import { TabLayout } from './BottomNav'
@@ -48,11 +48,13 @@ export function App() {
   const { account } = sessionStore.use()
   // La cuenta es obligatoria. Quien ya usaba la app sin ella conserva sus datos, que pasan a la cuenta al crearla.
   const needsAccount = isCloudConfigured && account !== null && isGuest(account)
+  const signedIn = account !== null && !needsAccount
   return (
     <ErrorScreen>
       <HashRouter>
         <ScrollPosition />
-        {account && !needsAccount ? <SignedInApp owner={account.owner} /> : <SignedOutApp hasData={needsAccount} />}
+        <FreshStart signedIn={signedIn} />
+        {signedIn ? <SignedInApp owner={account.owner} /> : <SignedOutApp hasData={needsAccount} />}
       </HashRouter>
     </ErrorScreen>
   )
@@ -110,6 +112,13 @@ function SignedInApp({ owner }: { owner: string }) {
 
   useEffect(() => void saveImagesForOffline(), [])
 
+  // Deja atrás las preguntas también en el historial: si no, el botón atrás parecería no hacer nada en Inicio.
+  const leaveQuestions = () => {
+    const answered = currentStep() - 1
+    setStage('ready')
+    if (answered > 0) window.history.go(-answered)
+  }
+
   useEffect(() => {
     if (!profile) return
     const apply = () => applyTheme(profile.theme, profile.accent)
@@ -127,8 +136,8 @@ function SignedInApp({ owner }: { owner: string }) {
           {stage === 'new' ? <Onboarding
             finishLabel="Ir a Inicio"
             finishText="Puedes cambiarla cuando quieras en Entrenar."
-            onFinish={(answers) => void finishOnboarding(owner, answers).then(() => setStage('ready'))}
-            onSkip={() => void saveProfile(owner, {}).then(() => setStage('ready'))}
+            onFinish={(answers) => void finishOnboarding(owner, answers).then(leaveQuestions)}
+            onSkip={() => void saveProfile(owner, {}).then(leaveQuestions)}
           /> : <Routes>
             <Route element={<TabLayout />}>
               <Route index element={<HomeScreen />} />
