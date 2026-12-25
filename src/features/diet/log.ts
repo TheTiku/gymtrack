@@ -49,8 +49,8 @@ export const mealToItem = (meal: Meal): EatenItem => ({
 const change = (owner: string, date: string, edit: (items: EatenItem[]) => EatenItem[]) =>
   updateRecord<FoodLog>('food_logs', owner, date, (log) => ({ items: edit(log?.items ?? []) }))
 
-export const addEaten = (owner: string, date: string, item: EatenItem) =>
-  change(owner, date, (items) => [...items.filter((i) => i.id !== item.id), item])
+export const addEaten = (owner: string, date: string, ...added: EatenItem[]) =>
+  change(owner, date, (items) => [...items.filter((i) => !added.some((a) => a.id === i.id)), ...added])
 export const removeEaten = (owner: string, date: string, id: string) =>
   change(owner, date, (items) => items.filter((i) => i.id !== id))
 

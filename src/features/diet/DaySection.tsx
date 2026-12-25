@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight, Plus, X } from 'lucide-react'
+import { CheckCheck, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react'
 import { useAccount } from '@/app/account'
 import { dayKey, useNow } from '@/lib/time'
 import { Button } from '@/ui/Button'
@@ -27,6 +27,7 @@ export function DaySection({ target, plan }: { target: Macros; plan: SavedPlan |
   const meals = plan?.days[(day.getDay() + 6) % 7] ?? []
   const planned = new Set(meals.map(mealItemId))
   const others = eaten.filter((i) => !planned.has(i.id))
+  const pending = meals.filter((meal) => !eaten.some((i) => i.id === mealItemId(meal)))
   const total = totalOf(eaten)
   const label = daysAgo === 0 ? 'Hoy' : daysAgo === 1 ? 'Ayer' : day.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' })
 
@@ -63,7 +64,7 @@ export function DaySection({ target, plan }: { target: Macros; plan: SavedPlan |
         {remaining(total, target)}
       </p>
 
-      {(meals.length > 0 || others.length > 0) && (
+      {meals.length > 0 && (
         <ul className="mt-3 divide-y divide-line border-t border-line">
           {meals.map((meal) => {
             const id = mealItemId(meal)
@@ -87,6 +88,16 @@ export function DaySection({ target, plan }: { target: Macros; plan: SavedPlan |
               </li>
             )
           })}
+        </ul>
+      )}
+      {pending.length > 0 && (
+        <Button className="mt-3" onClick={() => void addEaten(owner, date, ...pending.map(mealToItem))}>
+          <CheckCheck size={20} aria-hidden />
+          Marcar todo como comido
+        </Button>
+      )}
+      {others.length > 0 && (
+        <ul className="mt-3 divide-y divide-line border-t border-line">
           {others.map((item) => (
             <li key={item.id} className="flex min-h-14 items-center gap-3 py-1.5">
               <CheckMark done />

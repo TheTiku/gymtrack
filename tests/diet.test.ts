@@ -1,10 +1,12 @@
+import 'fake-indexeddb/auto'
+import { getRecord } from '@/db/local'
 import { recentFoods } from '@/features/diet/log'
 import { describe, expect, it } from 'vitest'
 import { calculateTargets, type DietBody, type Macros } from '@/features/diet/calculator'
 import { DEFAULT_PREFERENCES, dishesFor, DISHES, EXCLUSIONS, fits, getDish, type DietPreferences, type Eating, type Exclusion } from '@/features/diet/dishes'
 import { FOODS, getFood } from '@/features/diet/foods'
 import { adaptDays, dayMacros, formatItem, generatePlan, macrosOf, swapDish, type Meal } from '@/features/diet/plan'
-import { mealItemId, mealToItem, totalOf } from '@/features/diet/log'
+import { addEaten, mealItemId, mealToItem, totalOf, type FoodLog } from '@/features/diet/log'
 import { AISLES, formatAmount, shoppingList } from '@/features/diet/shopping'
 import { DIET_TEMPLATES, planFromTemplate, templateMenus } from '@/features/diet/templates'
 
@@ -100,14 +102,13 @@ function check(days: Meal[][], target: Macros, preferences: DietPreferences, lab
 }
 
 describe('planes', () => {
-  it('se acercan al objetivo con cualquier preferencia', () => {
+  it.each<Eating>(['todo', 'vegetariano', 'vegano'])('se acercan al objetivo con cualquier preferencia: %s', (eating) => {
     for (const target of [TARGETS[0]!, TARGETS[2]!, TARGETS[4]!])
-      for (const eating of ['todo', 'vegetariano', 'vegano'] as Eating[])
-        for (const without of [[], STRICT] as Exclusion[][])
-          for (const mealsPerDay of [3, 5] as const) {
-            const preferences = { eating, without, mealsPerDay }
-            check(generatePlan(target, preferences, 7).days, target, preferences, `${target.kcal} ${eating} [${without}] ${mealsPerDay}`, eating === 'todo' ? 0.97 : 0.85)
-          }
+      for (const without of [[], STRICT] as Exclusion[][])
+        for (const mealsPerDay of [3, 5] as const) {
+          const preferences = { eating, without, mealsPerDay }
+          check(generatePlan(target, preferences, 7).days, target, preferences, `${target.kcal} ${eating} [${without}] ${mealsPerDay}`, eating === 'todo' ? 0.97 : 0.85)
+        }
   })
   it('las plantillas usan platos reales y se adaptan', () => {
     for (const t of DIET_TEMPLATES) {
@@ -183,4 +184,14 @@ it('los recientes salen sin repetir, los últimos primero y sin los platos del p
   const item = (id: string, name: string, kcal = 100) => ({ id, name, kcal, protein: 1, carbs: 1, fat: 1 })
   const logs = [{ items: [item('a', 'Pan'), item('comida:x', 'Arroz'), item('b', 'Kiwi')] }, { items: [item('c', 'Pan'), item('d', 'Pan', 200)] }]
   expect(recentFoods(logs).map((i) => i.id)).toEqual(['b', 'a', 'd'])
+})
+
+it('marcar todo el menú añade solo lo que falta y conserva lo demás', async () => {
+  const item = (id: string, kcal: number) => ({ id, name: id, kcal, protein: 1, carbs: 1, fat: 1 })
+  await addEaten('ana', '2026-12-25', item('extra', 90))
+  await addEaten('ana', '2026-12-25', item('desayuno:a', 300))
+  await addEaten('ana', '2026-12-25', item('comida:b', 700), item('cena:c', 500))
+  const log = await getRecord<FoodLog>('food_logs', 'ana', '2026-12-25')
+  expect(log?.items.map((i) => i.id)).toEqual(['extra', 'desayuno:a', 'comida:b', 'cena:c'])
+  expect(totalOf(log!.items).kcal).toBe(1590)
 })
