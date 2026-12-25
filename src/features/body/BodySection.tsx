@@ -3,16 +3,18 @@ import { ChevronRight, Plus, Ruler } from 'lucide-react'
 import { useAccount } from '@/app/account'
 import { useRange } from '@/features/progress/range'
 import type { Units } from '@/features/profile/profile'
-import { dayKey, shortDate } from '@/lib/time'
+import { DAY_PROBLEM, dayKey, FIRST_DAY, isPastDay, shortDate } from '@/lib/time'
 import { formatNumber, fromKg, toKg } from '@/lib/units'
 import { Button } from '@/ui/Button'
 import { Field } from '@/ui/Field'
 import { LineChart } from '@/ui/LineChart'
+import { Notice } from '@/ui/Notice'
 import { NumberInput } from '@/ui/NumberInput'
 import { EmptyState } from '@/ui/Page'
 import { Sheet } from '@/ui/Sheet'
 import {
   BODY_METRICS,
+  bodyProblem,
   dateOf,
   deleteBodyEntry,
   formatBody,
@@ -128,12 +130,11 @@ export function BodySection() {
         {editing && (
           <EntryForm
             key={editing}
-            date={editing}
+            initialDate={editing}
             entries={entries}
             units={units}
-            onDate={setEditing}
             onSave={(entry) => void saveBodyEntry(owner, entry).then(() => setEditing(null))}
-            onDelete={() => void deleteBodyEntry(owner, editing).then(() => setEditing(null))}
+            onDelete={(date) => void deleteBodyEntry(owner, date).then(() => setEditing(null))}
           />
         )}
       </Sheet>
@@ -159,28 +160,33 @@ function Trend({ entries, units }: { entries: BodyEntry[]; units: Units }) {
 }
 
 interface FormProps {
-  date: string
+  initialDate: string
   entries: BodyEntry[]
   units: Units
-  onDate: (date: string) => void
   onSave: (entry: BodyEntry) => void
-  onDelete: () => void
+  onDelete: (date: string) => void
 }
 
 /** Registro de un día. Si ya existía, parte de lo guardado. */
-function EntryForm({ date, entries, units, onDate, onSave, onDelete }: FormProps) {
+function EntryForm({ initialDate, entries, units, onSave, onDelete }: FormProps) {
+  const [date, setDate] = useState(initialDate)
   const saved = entries.find((e) => e.date === date)
-  const [values, setValues] = useState<BodyValues>(saved?.values ?? {})
+  // Solo lo escrito, y null lo borrado: así no se pierde al cambiar de día.
+  const [edits, setEdits] = useState<Partial<Record<BodyMetric, number | null>>>({})
+  const values = Object.fromEntries(Object.entries({ ...saved?.values, ...edits }).filter(([, v]) => v !== null)) as BodyValues
   const [confirming, setConfirming] = useState(false)
+  // Se avisa al guardar: mientras se escribe "80", el 8 todavía no es un error.
+  const [checked, setChecked] = useState(false)
   // Casi siempre se apunta solo el peso: las medidas salen a quien ya las usa o las pide.
   const [measuring, setMeasuring] = useState(() => entries.some((e) => METRIC_IDS.some((m) => m !== 'peso' && e.values[m])))
-  const today = dayKey(Date.now())
+  const hasValues = Object.keys(values).length > 0
+  const problem = !isPastDay(date) ? DAY_PROBLEM : bodyProblem(values, units)
 
   if (confirming)
     return (
       <div className="space-y-3">
         <p className="mb-5 text-pretty">¿Seguro? Se borrará el registro del {shortDate(dateOf(date))}.</p>
-        <Button variant="danger" onClick={onDelete}>
+        <Button variant="danger" onClick={() => onDelete(date)}>
           Sí, borrar registro
         </Button>
         <Button variant="secondary" onClick={() => setConfirming(false)}>
@@ -191,7 +197,7 @@ function EntryForm({ date, entries, units, onDate, onSave, onDelete }: FormProps
 
   return (
     <div className="space-y-5">
-      <Field label="Día" type="date" max={today} value={date} onChange={(e) => e.target.value && e.target.value <= today && onDate(e.target.value)} />
+      <Field label="Día" type="date" min={FIRST_DAY} max={dayKey(Date.now())} value={date} onChange={(e) => setDate(e.target.value)} />
       <div className="grid grid-cols-2 gap-x-3 gap-y-4">
         {METRIC_IDS.filter((m) => measuring || m === 'peso').map((metric) => {
           const unit = metric === 'peso' ? units : 'cm'
@@ -206,19 +212,16 @@ function EntryForm({ date, entries, units, onDate, onSave, onDelete }: FormProps
                 value={value !== null && metric === 'peso' ? fromKg(value, units) : value}
                 placeholder={null}
                 max={999}
-                onChange={(next) =>
-                  setValues(({ [metric]: _, ...rest }) =>
-                    next ? { ...rest, [metric]: metric === 'peso' ? toKg(next, units) : next } : rest,
-                  )
-                }
+                onChange={(next) => setEdits((now) => ({ ...now, [metric]: next ? (metric === 'peso' ? toKg(next, units) : next) : null }))}
               />
             </div>
           )
         })}
       </div>
       {measuring && <p className="text-sm text-muted">Rellena solo lo que hayas medido.</p>}
+      {checked && problem && <Notice tone="error">{problem}</Notice>}
       <div className="space-y-3">
-        <Button disabled={Object.keys(values).length === 0} onClick={() => onSave({ date, values })}>
+        <Button disabled={!hasValues} onClick={() => (problem ? setChecked(true) : onSave({ date, values }))}>
           Guardar
         </Button>
         {!measuring && (

@@ -31,6 +31,11 @@ export function NumberInput({ label, value, placeholder, onChange, integer, max,
           setText('')
           return onChange(null)
         }
+        // "," es el principio de ",5": si se descartase, quedaría un 5.
+        if (/^[.,]$/.test(next) && !integer) {
+          setText(next)
+          return onChange(null)
+        }
         const number = parseNumber(next)
         if (number === null || number > max || (integer && !Number.isInteger(number))) return
         setText(next)

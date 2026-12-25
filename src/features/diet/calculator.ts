@@ -37,6 +37,19 @@ export const LIMITS = { age: [18, 100], heightCm: [120, 230], weightKg: [35, 300
 export const within = (value: number | null, [min, max]: readonly [number, number]): value is number =>
   value !== null && value >= min && value <= max
 
+/** Qué falta o qué dato no puede ser correcto; null si se puede calcular. */
+export function bodyDataProblem(age: number | null, heightCm: number | null, weightKg: number | null): string | null {
+  if (age !== null && age >= 10 && age < LIMITS.age[0]) return 'Este cálculo es solo para adultos. Si eres menor de 18, pide consejo a un profesional.'
+  if (age === null || heightCm === null || weightKg === null) return 'Completa tus datos para ver tus calorías.'
+  if (!within(age, LIMITS.age)) return 'Revisa tu edad.'
+  if (!within(heightCm, LIMITS.heightCm)) return 'Revisa tu altura. Va en centímetros, por ejemplo 170.'
+  if (!within(weightKg, LIMITS.weightKg)) return 'Revisa tu peso.'
+  return null
+}
+
+/** Mucha gente escribe su altura en metros: 1,75 son 175 cm. */
+export const heightInCm = (typed: number) => Math.round(typed < 3 && !Number.isInteger(typed) ? typed * 100 : typed)
+
 const ADJUSTMENT: Record<Goal, number> = { fuerza: 1.05, hipertrofia: 1.1, perdida_grasa: 0.8 }
 const PROTEIN_PER_KG: Record<Goal, number> = { fuerza: 1.8, hipertrofia: 1.8, perdida_grasa: 2 }
 /** No se recomienda bajar de aquí sin supervisión, aunque la fórmula lo diga. */

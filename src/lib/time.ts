@@ -23,6 +23,12 @@ export function dayKey(at: number | Date) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
+/** Primer día que se puede elegir: evita años a medio escribir, como el 0002. */
+export const FIRST_DAY = '2000-01-01'
+/** Si se puede apuntar algo en ese día: existe, no es futuro y su año tiene sentido. */
+export const isPastDay = (day: string, now = Date.now()) => day >= FIRST_DAY && day <= dayKey(now)
+export const DAY_PROBLEM = 'Revisa el día: no puede ser futuro ni anterior al año 2000.'
+
 /** Los siete días de la semana (de lunes a domingo) que contiene la fecha. */
 export function weekDays(at: Date): Date[] {
   const monday = at.getDate() - ((at.getDay() + 6) % 7)

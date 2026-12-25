@@ -50,6 +50,9 @@ export function AuthScreen() {
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
+    // El servidor no admite más, y su mensaje no lo explica.
+    if (mode === 'crear' && new TextEncoder().encode(password).length > 72)
+      return setError('Esa contraseña es demasiado larga. Usa 72 caracteres como máximo.')
     void attempt(async () => {
       if (mode === 'entrar') return signIn(email, password)
       if (await signUp(email, password))

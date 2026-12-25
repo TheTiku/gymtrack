@@ -3,7 +3,7 @@ import { Camera, Columns2, Download } from 'lucide-react'
 import { useAccount } from '@/app/account'
 import type { LocalPhoto } from '@/db/local'
 import { saveFile } from '@/features/backup/saveFile'
-import { dayKey, shortDate } from '@/lib/time'
+import { DAY_PROBLEM, dayKey, FIRST_DAY, isPastDay, shortDate } from '@/lib/time'
 import { Button } from '@/ui/Button'
 import { Field } from '@/ui/Field'
 import { Notice } from '@/ui/Notice'
@@ -33,7 +33,8 @@ export function PhotosSection() {
     try {
       const image = await shrinkPhoto(file)
       // La fecha del archivo suele ser la de la foto; se puede corregir antes de guardar.
-      setDraft({ image, date: dayKey(Math.min(file.lastModified || Date.now(), Date.now())) })
+      const taken = dayKey(file.lastModified)
+      setDraft({ image, date: isPastDay(taken) ? taken : today })
     } catch (e) {
       console.warn('Foto de progreso:', e)
       setError('No se ha podido abrir esa imagen. Prueba con otra.')
@@ -99,11 +100,13 @@ export function PhotosSection() {
             <Field
               label="Día de la foto"
               type="date"
+              min={FIRST_DAY}
               max={today}
               value={draft.date}
-              onChange={(e) => e.target.value && e.target.value <= today && setDraft({ ...draft, date: e.target.value })}
+              onChange={(e) => setDraft({ ...draft, date: e.target.value })}
             />
-            <Button loading={busy} onClick={() => void save()}>
+            {!isPastDay(draft.date) && <Notice tone="error">{DAY_PROBLEM}</Notice>}
+            <Button loading={busy} disabled={!isPastDay(draft.date)} onClick={() => void save()}>
               Guardar
             </Button>
           </div>

@@ -9,7 +9,7 @@ import { NumberInput } from '@/ui/NumberInput'
 import { useGoBack } from '@/ui/navigation'
 import { BackButton } from '@/ui/Page'
 import { Segmented } from '@/ui/Segmented'
-import { ACTIVITY, ageOf, calculateTargets, LIMITS, within, type Activity, type DietBody, type Sex } from './calculator'
+import { ACTIVITY, ageOf, bodyDataProblem, calculateTargets, heightInCm, LIMITS, within, type Activity, type DietBody, type Sex } from './calculator'
 import { MacroSummary, whole } from './MacroSummary'
 
 export function CalculatorScreen() {
@@ -31,7 +31,6 @@ function Calculator({ entries }: { entries: BodyEntry[] }) {
   const [goal, setGoal] = useState<Goal>(profile.goal)
   const [busy, setBusy] = useState(false)
 
-  const isMinor = age !== null && age >= 10 && age < LIMITS.age[0]
   const body: DietBody | null =
     sex && within(age, LIMITS.age) && within(height, LIMITS.heightCm)
       ? { sex, birthYear: new Date().getFullYear() - age, heightCm: height, activity }
@@ -76,7 +75,7 @@ function Calculator({ entries }: { entries: BodyEntry[] }) {
               <NumberInput label="Edad en años" integer max={LIMITS.age[1]} placeholder={null} value={age} onChange={setAge} />
             </Labelled>
             <Labelled text="Altura (cm)">
-              <NumberInput label="Altura en centímetros" integer max={LIMITS.heightCm[1]} placeholder={null} value={height} onChange={setHeight} />
+              <NumberInput label="Altura en centímetros" max={LIMITS.heightCm[1]} placeholder={null} value={height} onChange={(h) => setHeight(h === null ? null : heightInCm(h))} />
             </Labelled>
             <Labelled text={`Peso (${units})`}>
               <NumberInput
@@ -141,9 +140,7 @@ function Calculator({ entries }: { entries: BodyEntry[] }) {
             </>
           ) : (
             <p className="text-pretty text-muted">
-              {isMinor
-                ? 'Este cálculo es solo para adultos. Si eres menor de 18, pide consejo a un profesional.'
-                : 'Completa tus datos para ver tus calorías.'}
+              {bodyDataProblem(age, height, weight) ?? 'Completa tus datos para ver tus calorías.'}
             </p>
           )}
         </section>

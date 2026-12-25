@@ -104,6 +104,12 @@ const DEFAULT_TARGET: Record<GoalPeriod, Record<GoalMetric, number>> = {
   mes: { entrenos: 12, tiempo: 720, volumen: 40_000 },
 }
 
+/** En una semana o en un mes no caben más minutos ni más entrenos. */
+const MAX_TARGET: Record<GoalPeriod, Record<GoalMetric, number>> = {
+  semana: { entrenos: 21, tiempo: 10_080, volumen: 9_999_999 },
+  mes: { entrenos: 93, tiempo: 44_640, volumen: 9_999_999 },
+}
+
 function GoalForm({ goals, initial, onDone }: { goals: TrainingGoal[]; initial: TrainingGoal | null; onDone: () => void }) {
   const { owner, profile } = useAccount()
   const { units } = profile
@@ -155,7 +161,7 @@ function GoalForm({ goals, initial, onDone }: { goals: TrainingGoal[]; initial: 
           key={`${period}-${metric}`}
           label={`Meta en ${unit} ${period === 'semana' ? 'por semana' : 'al mes'}`}
           integer
-          max={metric === 'entrenos' ? 100 : 9_999_999}
+          max={MAX_TARGET[period][metric]}
           placeholder={null}
           value={target === null ? null : isVolume ? Math.round(fromKg(target, units)) : target}
           onChange={(n) => setTyped(n && isVolume ? toKg(n, units) : n)}

@@ -75,7 +75,7 @@ function FromList({ onAdd }: Props) {
           {whole(macros.kcal)} calorías, {whole(macros.protein)} g de proteína
         </p>
         <Button
-          disabled={!grams}
+          disabled={(grams ?? 0) < 1}
           onClick={() => onAdd({ id: crypto.randomUUID(), name: `${name}, ${formatItem({ food, grams: grams! })}`, ...macros })}
         >
           Añadir
@@ -199,7 +199,7 @@ function ByHand({ onAdd }: Props) {
       </div>
       <p className="text-sm text-muted">Solo hacen falta las calorías.</p>
       <Button
-        disabled={!values.kcal}
+        disabled={(values.kcal ?? 0) < 1}
         onClick={() =>
           onAdd({
             id: crypto.randomUUID(),

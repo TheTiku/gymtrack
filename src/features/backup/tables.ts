@@ -1,7 +1,7 @@
-import { BODY_METRICS, METRIC_IDS, type BodyEntry, type BodyValues } from '@/features/body/model'
+import { BODY_METRICS, bodyProblem, METRIC_IDS, type BodyEntry, type BodyValues } from '@/features/body/model'
 import { EXERCISES, getExercise } from '@/features/exercises/catalog'
 import type { SavedWorkout, Workout, WorkoutExercise } from '@/features/workout/model'
-import { dayKey } from '@/lib/time'
+import { dayKey, isPastDay } from '@/lib/time'
 import { parseNumber } from '@/lib/units'
 import { ImportError, type Incoming } from './backup'
 import { parseDay, parseTable, toCsv } from './csv'
@@ -102,7 +102,7 @@ function importWorkouts(rows: Record<string, string>[], saved: SavedWorkout[]): 
     const weight = numberIn(row.peso_kg, 2000)
     const rpe = numberIn(row.rpe, 10)
     const startedAt = day && time ? new Date(`${day}T${time[1]!.padStart(2, '0')}:${time[2]}`).getTime() : NaN
-    if (Number.isNaN(startedAt) || !exerciseId || !reps || !Number.isInteger(reps) || weight === undefined || rpe === undefined) {
+    if (Number.isNaN(startedAt) || !isPastDay(day!) || !exerciseId || !reps || !Number.isInteger(reps) || weight === undefined || rpe === undefined) {
       skippedRows++
       continue
     }
@@ -149,13 +149,14 @@ function importBody(rows: Record<string, string>[], saved: BodyEntry[]): CsvResu
   for (const row of rows) {
     const date = parseDay(row.fecha ?? '')
     const values = METRIC_IDS.map((m) => [m, numberIn(row[bodyColumn(m)], 500)] as const)
-    if (!date || values.some(([, v]) => v === undefined) || values.every(([, v]) => !v)) {
+    const found = Object.fromEntries(values.filter(([, v]) => v)) as BodyValues
+    if (!date || !isPastDay(date) || values.some(([, v]) => v === undefined) || !Object.keys(found).length || bodyProblem(found, 'kg')) {
       skippedRows++
       continue
     }
     // Se conserva lo que ya hubiera de ese día y no esté en el archivo.
     const before = days.get(date) ?? saved.find((e) => e.date === date)?.values
-    days.set(date, { ...before, ...Object.fromEntries(values.filter(([, v]) => v)) })
+    days.set(date, { ...before, ...found })
   }
   return {
     incoming: { body_entries: [...days].map(([id, data]) => ({ id, data })) },

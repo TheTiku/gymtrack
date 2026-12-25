@@ -44,6 +44,18 @@ export const dateOf = (date: string) => new Date(`${date}T12:00`).getTime()
 export const formatBody = (metric: BodyMetric, value: number, units: Units) =>
   metric === 'peso' ? formatWeight(value, units) : `${formatNumber(value)} cm`
 
+/** Fuera de aquí es casi seguro un despiste al escribir, y estropearía las gráficas. */
+const limitsOf = (metric: BodyMetric) => (metric === 'peso' ? [20, 400] : [10, 300]) as [number, number]
+
+/** Qué dato no puede ser correcto, dicho para quien lo ha escrito; null si todos valen. */
+export function bodyProblem(values: BodyValues, units: Units): string | null {
+  const wrong = METRIC_IDS.find((m) => {
+    const [min, max] = limitsOf(m)
+    return values[m] !== undefined && (values[m] < min || values[m] > max)
+  })
+  return wrong ? `Revisa este dato: ${BODY_METRICS[wrong].toLowerCase()}, ${formatBody(wrong, values[wrong]!, units)}.` : null
+}
+
 const DAY = 86_400_000
 /**
  * Peso medio de los últimos 7 días y cambio frente a los 7 anteriores. El peso sube y baja

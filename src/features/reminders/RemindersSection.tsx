@@ -133,6 +133,7 @@ function ReminderForm({ reminder, active, onActive }: FormProps) {
             )
           })}
         </div>
+        {reminder.days.length === 0 && <p className="mt-2 text-sm text-muted">Elige al menos un día para que te lleguen avisos.</p>}
       </fieldset>
       <Field
         label="Hora"

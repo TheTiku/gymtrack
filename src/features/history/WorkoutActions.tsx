@@ -9,7 +9,7 @@ import { REP_RANGE } from '@/features/workout/progression'
 import { createRoutine, routineFromWorkout } from '@/features/routines/model'
 import type { SavedWorkout, Workout } from '@/features/workout/model'
 import { startWorkout, useDraft } from '@/features/workout/session'
-import { dayKey } from '@/lib/time'
+import { DAY_PROBLEM, dayKey, FIRST_DAY, isPastDay } from '@/lib/time'
 import { fromKg, toKg } from '@/lib/units'
 import { Button } from '@/ui/Button'
 import { Field } from '@/ui/Field'
@@ -116,8 +116,12 @@ function WorkoutForm({ workout, onSave }: { workout: SavedWorkout; onSave: (work
   const ms = when.minutes === initial.minutes ? (workout.endedAt ?? workout.startedAt) - workout.startedAt : (when.minutes ?? 0) * 60_000
   const problem = !when.minutes
     ? 'Escribe cuántos minutos duró.'
+    : moved && !isPastDay(when.date)
+      ? DAY_PROBLEM
     : !(startedAt <= Date.now())
-      ? 'Elige un día y una hora que ya hayan pasado.'
+      ? 'Elige una hora que ya haya pasado.'
+      : (moved || when.minutes !== initial.minutes) && startedAt + ms > Date.now() + 60_000
+      ? 'Con esa hora y esa duración, todavía no habría terminado.'
       : result.exercises.length === 0
         ? 'Deja al menos una serie con repeticiones.'
         : null
@@ -129,6 +133,7 @@ function WorkoutForm({ workout, onSave }: { workout: SavedWorkout; onSave: (work
         <Field
           label="Día"
           type="date"
+          min={FIRST_DAY}
           max={dayKey(Date.now())}
           value={when.date}
           onChange={(e) => setWhen({ ...when, date: e.target.value })}
