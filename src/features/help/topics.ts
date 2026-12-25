@@ -67,7 +67,7 @@ export const TOPICS: Topic[] = [
       ['¿Cómo apunto lo que como?', 'En Dietas, marca los platos de tu menú o toca «Marcar todo como comido». Si has comido otra cosa, añádela aparte.'],
       ['¿Cómo repito lo que como a menudo?', 'Toca la estrella de una comida que hayas añadido. La tendrás siempre arriba en «Añadir otra cosa»: tócala y queda apuntada.'],
       ['¿Cuánta agua debo beber?', 'Unos ocho vasos al día es una buena referencia, y algo más si sudas mucho. Puedes contarlos en Dietas.'],
-      ['No me gusta un plato', 'Ábrelo en el menú y cámbialo por otro. En «Planes y ajustes» puedes indicar los alimentos que no comes.'],
+      ['No me gusta un plato', 'Ábrelo en el menú y cámbialo por otro, un solo día o todos los que sale. En «Planes y ajustes» puedes indicar los alimentos que no comes.'],
       ['¿Tengo que apuntarlo todo?', 'No. Seguir el menú la mayoría de los días ya ayuda. Apuntarlo sirve para saber si te quedas corto o te pasas.'],
       ['¿Quién no debería guiarse por esto?', 'Si eres menor, estás embarazada, tienes una enfermedad o has tenido problemas con la alimentación, consulta antes a un profesional.'],
     ],

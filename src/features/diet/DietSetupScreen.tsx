@@ -1,13 +1,11 @@
-import { useState } from 'react'
 import { Check, ChevronRight, Sparkles } from 'lucide-react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAccount } from '@/app/account'
 import { Button } from '@/ui/Button'
 import { BackButton } from '@/ui/Page'
-import { Sheet } from '@/ui/Sheet'
 import { Disclaimer } from './DietScreen'
 import { whole } from './MacroSummary'
-import { describePreferences, PreferencesForm } from './PreferencesForm'
+import { PreferencesRow } from './PreferencesForm'
 import { currentPlan, useDiet, useMealPlans } from './store'
 import { DIET_TEMPLATES } from './templates'
 
@@ -17,7 +15,6 @@ export function DietSetupScreen() {
   const diet = useDiet()
   const plans = useMealPlans(owner)
   const navigate = useNavigate()
-  const [editing, setEditing] = useState(false)
   if (!diet || !plans) return null
   const { targets, preferences } = diet
   const followed = currentPlan(plans, profile)
@@ -37,17 +34,7 @@ export function DietSetupScreen() {
         </span>
         <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden />
       </Link>
-      <button
-        type="button"
-        onClick={() => setEditing(true)}
-        className="mt-3 flex min-h-16 w-full items-center gap-3 rounded-2xl bg-surface px-5 py-3 text-left"
-      >
-        <span className="flex-1">
-          <span className="block font-medium">Qué como y qué no</span>
-          <span className="block text-sm text-pretty text-muted">{describePreferences(preferences)}</span>
-        </span>
-        <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden />
-      </button>
+      <PreferencesRow value={preferences} className="mt-3" />
       {targets.kcal > 3200 && preferences.mealsPerDay === 3 && (
         <p className="mt-2 text-sm text-pretty text-muted">
           Con tantas calorías, tres comidas quedan muy grandes. Prueba con cuatro o cinco.
@@ -92,10 +79,6 @@ export function DietSetupScreen() {
         ))}
       </ul>
       <Disclaimer />
-
-      <Sheet open={editing} title="Qué como y qué no" onClose={() => setEditing(false)}>
-        <PreferencesForm value={preferences} />
-      </Sheet>
     </main>
   )
 }

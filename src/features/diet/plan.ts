@@ -155,38 +155,47 @@ function random(seed: number) {
 
 const mainFood = (dish: Dish) => dish.ingredients.find((i) => i.role === 'p')?.food
 
-const ATTEMPTS = 16
-/** Con menos platos sin usar que estos, también se admiten los que ya han salido una vez más. */
-const MIN_CHOICES = 6
+const ATTEMPTS = 14
+/** Días distintos de la semana; los demás los repiten, para cocinar una vez y comer dos. */
+const MENUS = 4
+/** Desayunos y tentempiés distintos en cada comida del día: son los que menos cansa repetir. */
+const LIGHT_CHOICES = 2
+
 export function generatePlan(target: Macros, preferences: DietPreferences, seed: number): Omit<MealPlan, 'name'> {
   const next = random(seed)
+  const pick = <T,>(list: T[]) => list[Math.floor(next() * list.length)]!
   const slots = SHARES[preferences.mealsPerDay]
-  const used = new Map<string, number>()
-  const uses = (id: string) => used.get(id) ?? 0
+  const menus: Meal[][] = []
 
-  const days = WEEK_DAYS.map(() => {
+  while (menus.length < MENUS) {
+    const planned = menus.flat()
+    const used = new Set(planned.map((m) => m.dishId))
+    const foods = new Set(planned.flatMap((m) => m.items.map((i) => i.food)))
     let best: { score: number; meals: Meal[] } | null = null
     for (let i = 0; i < ATTEMPTS; i++) {
       const chosen: Dish[] = []
       for (const [slot] of slots) {
-        const options = dishesFor(kindOf(slot), preferences).filter((d) => !chosen.includes(d))
-        // Entre los menos repetidos de la semana.
-        const least = Math.min(...options.map((d) => uses(d.id)))
-        let fresh = options.filter((d) => uses(d.id) === least)
-        if (fresh.length < MIN_CHOICES) fresh = options.filter((d) => uses(d.id) <= least + 1)
-        chosen.push(fresh[Math.floor(next() * fresh.length)]!)
+        const kind = kindOf(slot)
+        const options = dishesFor(kind, preferences).filter((d) => !chosen.includes(d))
+        const known = new Set(planned.filter((m) => m.slot === slot).map((m) => m.dishId))
+        const wanted =
+          kind !== 'principal' && known.size >= LIGHT_CHOICES
+            ? options.filter((d) => known.has(d.id))
+            : options.filter((d) => !used.has(d.id))
+        chosen.push(pick(wanted.length ? wanted : options))
       }
       const items = fitDishes(chosen.map((dish, j) => ({ dish, share: slots[j]![1] })), target)
       const proteins = chosen.map(mainFood).filter(Boolean)
       const repeated = proteins.length - new Set(proteins).size
-      const score = distance(macrosOf(items.flat()), target) + repeated * 0.15 + chosen.reduce((sum, d) => sum + uses(d.id), 0) * 0.03
+      // Cada alimento que aún no estaba alarga la lista de la compra.
+      const extra = new Set(items.flat().map((item) => item.food).filter((food) => !foods.has(food))).size
+      const score = distance(macrosOf(items.flat()), target) + repeated * 0.15 + extra * 0.03
       if (!best || score < best.score)
         best = { score, meals: chosen.map((dish, j) => ({ slot: slots[j]![0], dishId: dish.id, items: items[j]! })) }
     }
-    for (const m of best!.meals) used.set(m.dishId, uses(m.dishId) + 1)
-    return best!.meals
-  })
-  return { createdAt: Date.now(), target, days }
+    menus.push(best!.meals)
+  }
+  return { createdAt: Date.now(), target, days: WEEK_DAYS.map((_, day) => structuredClone(menus[day % MENUS]!)) }
 }
 
 /**
@@ -237,4 +246,13 @@ export function formatItem({ food, grams }: MealItem) {
   if (!unit || grams % unit.grams !== 0) return `${grams} g`
   const n = grams / unit.grams
   return `${n} ${n === 1 ? unit.one : unit.many} (${grams} g)`
+}
+
+/** El mismo plato en la misma comida del día. */
+export const sameMeal = (a: Meal, b: Meal) => a.slot === b.slot && a.dishId === b.dishId
+
+/** Cambia un plato solo ese día o en todos los que sale a la misma hora. */
+export function swapInWeek(days: Meal[][], day: number, index: number, dish: Dish, everyDay: boolean): Meal[][] {
+  const meal = days[day]![index]!
+  return days.map((meals, i) => (i === day || everyDay ? meals.map((m) => (sameMeal(m, meal) ? swapDish(m, dish) : m)) : meals))
 }

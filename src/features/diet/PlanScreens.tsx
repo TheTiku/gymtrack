@@ -8,11 +8,13 @@ import { SaveBar } from '@/features/routines/RoutineScreen'
 import { Button } from '@/ui/Button'
 import { Field } from '@/ui/Field'
 import { BackButton } from '@/ui/Page'
+import { Segmented } from '@/ui/Segmented'
 import { Sheet } from '@/ui/Sheet'
 import type { Macros } from './calculator'
-import { dishesFor, fits, getDish, type DietPreferences } from './dishes'
+import { dishesFor, fits, getDish, type DietPreferences, type Dish } from './dishes'
 import { whole } from './MacroSummary'
-import { adaptDays, generatePlan, kindOf, macrosOf, swapDish, type Meal, type MealPlan } from './plan'
+import { adaptDays, generatePlan, kindOf, macrosOf, sameMeal, swapDish, swapInWeek, WEEK_DAYS, type Meal, type MealPlan } from './plan'
+import { PreferencesRow } from './PreferencesForm'
 import { changeMealPlan, createMealPlan, currentPlan, deleteMealPlan, useDiet, useMealPlans } from './store'
 import { DIET_TEMPLATES, planFromTemplate, templateMenus } from './templates'
 import { WeekView } from './WeekView'
@@ -63,7 +65,10 @@ function Proposal({ target, preferences }: { target: Macros; preferences: DietPr
     <main className={`${page} pb-32`}>
       <BackButton to={back} />
       <h1 className="mt-1 text-2xl font-bold tracking-tight">Tu plan semanal</h1>
-      <p className="mt-1 mb-4 text-pretty text-muted">Cuando lo guardes podrás cambiar los platos que no te convenzan.</p>
+      <p className="mt-1 mb-4 text-pretty text-muted">
+        Varios días repiten menú: cocinas una vez y la compra es más corta. Cuando lo guardes podrás cambiar los platos.
+      </p>
+      <PreferencesRow value={preferences} className="mb-3" />
       <Button variant="secondary" className="mb-5" onClick={() => setSeed((s) => s + 1)}>
         <RefreshCw size={20} aria-hidden />
         Otra propuesta
@@ -193,14 +198,12 @@ export function PlanScreen() {
       <Sheet open={swapping !== null} title="Cambiar plato" tall onClose={() => setSwapping(null)}>
         {swapping && (
           <SwapList
-            day={plan.days[swapping.day]!}
+            days={plan.days}
+            day={swapping.day}
             index={swapping.meal}
             preferences={preferences}
-            onPick={(meal) => {
-              void changeMealPlan(owner, plan.id, (p) => ({
-                ...p,
-                days: p.days.map((d, i) => (i === swapping.day ? d.map((m, j) => (j === swapping.meal ? meal : m)) : d)),
-              }))
+            onPick={(dish, everyDay) => {
+              void changeMealPlan(owner, plan.id, (p) => ({ ...p, days: swapInWeek(p.days, swapping.day, swapping.meal, dish, everyDay) }))
               setSwapping(null)
             }}
           />
@@ -240,40 +243,54 @@ export function PlanScreen() {
 }
 
 interface SwapProps {
-  day: Meal[]
+  days: Meal[][]
+  day: number
   index: number
   preferences: DietPreferences
-  onPick: (meal: Meal) => void
+  onPick: (dish: Dish, everyDay: boolean) => void
 }
 
 /** Alternativas ya ajustadas a las calorías de esa comida, con las de macros más parecidos primero. */
-function SwapList({ day, index, preferences, onPick }: SwapProps) {
-  const meal = day[index]!
+function SwapList({ days, day, index, preferences, onPick }: SwapProps) {
+  const meal = days[day]![index]!
+  const repeated = days.filter((d) => d.some((m) => sameMeal(m, meal)))
+  const [scope, setScope] = useState<'todos' | 'uno'>('todos')
+  const everyDay = repeated.length > 1 && scope === 'todos'
   const options = useMemo(() => {
     const { protein } = macrosOf(meal.items)
     return dishesFor(kindOf(meal.slot), preferences)
-      .filter((d) => !day.some((m) => m.dishId === d.id))
-      .map((dish) => {
-        const swapped = swapDish(meal, dish)
-        return { dish, swapped, macros: macrosOf(swapped.items) }
-      })
+      .filter((d) => !(everyDay ? repeated : [days[day]!]).flat().some((m) => m.dishId === d.id))
+      .map((dish) => ({ dish, macros: macrosOf(swapDish(meal, dish).items) }))
       .sort((a, b) => Math.abs(a.macros.protein - protein) - Math.abs(b.macros.protein - protein))
-  }, [])
+  }, [everyDay])
   return (
-    <ul className="divide-y divide-line">
-      {options.map(({ dish, swapped, macros }) => (
-        <li key={dish.id}>
-          <button type="button" onClick={() => onPick(swapped)} className="flex min-h-16 w-full items-center gap-3 py-2.5 text-left">
-            <span className="flex-1">
-              <span className="block font-medium text-pretty">{dish.name}</span>
-              <span className="block text-sm text-muted">
-                {whole(macros.kcal)} calorías, {whole(macros.protein)} g de proteína
+    <>
+      {repeated.length > 1 && (
+        <Segmented
+          label="Este plato sale varios días. ¿Dónde lo cambias?"
+          value={scope}
+          onChange={setScope}
+          options={[
+            { value: 'todos', label: `Los ${repeated.length} días` },
+            { value: 'uno', label: `Solo el ${WEEK_DAYS[day]!.toLowerCase()}` },
+          ]}
+        />
+      )}
+      <ul className="mt-2 divide-y divide-line">
+        {options.map(({ dish, macros }) => (
+          <li key={dish.id}>
+            <button type="button" onClick={() => onPick(dish, everyDay)} className="flex min-h-16 w-full items-center gap-3 py-2.5 text-left">
+              <span className="flex-1">
+                <span className="block font-medium text-pretty">{dish.name}</span>
+                <span className="block text-sm text-muted">
+                  {whole(macros.kcal)} calorías, {whole(macros.protein)} g de proteína
+                </span>
               </span>
-            </span>
-            <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden />
-          </button>
-        </li>
-      ))}
-    </ul>
+              <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }

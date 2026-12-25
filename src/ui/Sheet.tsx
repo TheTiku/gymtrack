@@ -24,8 +24,9 @@ export function Sheet({ open, title, onClose, tall, children }: Props) {
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      // El evento llega con retraso: si ya se ha vuelto a abrir, no debe cerrarla.
-      onClose={() => !ref.current?.open && onClose()}
+      // Solo avisa si la cierra el usuario (atrás o Escape). El evento llega con retraso: si se cerró desde fuera
+      // para abrir otra ventana, o ya se ha vuelto a abrir, no debe cerrar nada más.
+      onClose={() => open && !ref.current?.open && onClose()}
       // Un toque directo en el <dialog> es un toque en el fondo: el contenido lo cubre entero.
       onClick={(e) => e.target === e.currentTarget && onClose()}
       className={`sheet rounded-t-3xl bg-surface text-ink ${tall ? 'h-[92dvh]' : ''}`}

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { calculateTargets, type DietBody, type Macros } from '@/features/diet/calculator'
 import { DEFAULT_PREFERENCES, dishesFor, DISHES, EXCLUSIONS, fits, getDish, type DietPreferences, type Eating, type Exclusion } from '@/features/diet/dishes'
 import { FOODS, getFood } from '@/features/diet/foods'
-import { adaptDays, dayMacros, formatItem, generatePlan, macrosOf, swapDish, type Meal } from '@/features/diet/plan'
+import { adaptDays, dayMacros, formatItem, generatePlan, macrosOf, swapDish, swapInWeek, type Meal } from '@/features/diet/plan'
 import { addEaten, isFavorite, toggleFavorite, mealItemId, mealToItem, totalOf, type FoodLog } from '@/features/diet/log'
 import { AISLES, formatAmount, shoppingList } from '@/features/diet/shopping'
 import { DIET_TEMPLATES, planFromTemplate, templateMenus } from '@/features/diet/templates'
@@ -130,9 +130,23 @@ describe('planes', () => {
     expect(ids(1)).toBe(ids(1))
     expect(ids(1)).not.toBe(ids(2))
   })
-  it('comidas y cenas no se repiten en la semana', () => {
-    const mains = generatePlan(TARGETS[2]!, DEFAULT_PREFERENCES, 3).days.flat().filter((m) => m.slot === 'comida' || m.slot === 'cena')
-    expect(new Set(mains.map((m) => m.dishId)).size).toBe(14)
+  it('repite menús para acortar la compra, pero nunca dos días seguidos', () => {
+    for (const seed of [3, 4, 5]) {
+      const { days } = generatePlan(TARGETS[2]!, DEFAULT_PREFERENCES, seed)
+      const mains = days.map((d) => d.filter((m) => m.slot === 'comida' || m.slot === 'cena').map((m) => m.dishId))
+      expect(new Set(mains.flat()).size).toBe(8)
+      for (const [i, day] of mains.slice(1).entries()) expect(day.some((id) => mains[i]!.includes(id))).toBe(false)
+      expect(shoppingList(days).flatMap((a) => a.items).length).toBeLessThanOrEqual(35)
+    }
+  })
+  it('un plato se cambia un solo día o todos los que sale', () => {
+    const { days } = generatePlan(TARGETS[2]!, DEFAULT_PREFERENCES, 5)
+    const index = days[0]!.findIndex((m) => m.slot === 'comida')
+    const used = new Set(days.flat().map((m) => m.dishId))
+    const dish = dishesFor('principal', DEFAULT_PREFERENCES).find((d) => !used.has(d.id))!
+    const changed = (everyDay: boolean) => swapInWeek(days, 0, index, dish, everyDay).flatMap((d, i) => (d[index]!.dishId === dish.id ? [i] : []))
+    expect(changed(false)).toEqual([0])
+    expect(changed(true)).toEqual([0, 4])
   })
   it('cambiar un plato mantiene las calorías de esa comida', () => {
     const day = generatePlan(TARGETS[2]!, DEFAULT_PREFERENCES, 5).days[0]!
