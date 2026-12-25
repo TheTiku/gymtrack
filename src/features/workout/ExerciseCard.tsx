@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ArrowDown, ArrowLeftRight, ArrowUp, Check, ChevronRight, EllipsisVertical, Flame, Link2, Link2Off, NotebookPen, Plus, Trash2, TrendingUp } from 'lucide-react'
+import { ArrowDown, ArrowLeftRight, ArrowUp, Check, ChevronDown, ChevronRight, EllipsisVertical, Flame, Link2, Link2Off, NotebookPen, Plus, Trash2, TrendingUp } from 'lucide-react'
 import { useAccount } from '@/app/account'
 import { getExercise, isUnloaded, MEASURE, measureOf, type Measure } from '@/features/exercises/catalog'
 import { ExerciseThumb } from '@/features/exercises/ExerciseImage'
@@ -12,7 +12,7 @@ import { NumberInput } from '@/ui/NumberInput'
 import { Select } from '@/ui/Select'
 import { Sheet } from '@/ui/Sheet'
 import { addSet, moveEntry, patchEntry, patchSet, removeEntry, removeSet, replaceEntry } from './edits'
-import type { WorkingSet, WorkoutExercise, WorkoutSet } from './model'
+import { workingSets, type WorkingSet, type WorkoutExercise, type WorkoutSet } from './model'
 import { PlatesRow } from './PlatesRow'
 import { formatReps } from '@/features/routines/model'
 import { proposedValues, suggestLight, suggestNext, type Suggestion } from './progression'
@@ -23,11 +23,11 @@ import { SetSummary } from './SetSummary'
 const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300]
 const RPE_OPTIONS = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10]
 const COLUMNS = {
-  simple: 'grid grid-cols-[2.25rem_1fr_1fr_3.25rem] items-center gap-2',
+  simple: 'grid grid-cols-[min(2.25rem,12vw)_minmax(0,1fr)_minmax(0,1fr)_min(3.25rem,17vw)] items-center gap-2',
   // El cardio no lleva peso.
-  simpleCardio: 'grid grid-cols-[2.25rem_1fr_3.25rem] items-center gap-2',
-  expertCardio: 'grid grid-cols-[2.25rem_1fr_3.5rem_3rem] items-center gap-1.5',
-  expert: 'grid grid-cols-[2.25rem_1fr_1fr_3.5rem_3rem] items-center gap-1.5',
+  simpleCardio: 'grid grid-cols-[min(2.25rem,12vw)_minmax(0,1fr)_min(3.25rem,17vw)] items-center gap-2',
+  expertCardio: 'grid grid-cols-[min(2.25rem,12vw)_minmax(0,1fr)_min(3.5rem,18vw)_min(3rem,15vw)] items-center gap-1.5',
+  expert: 'grid grid-cols-[min(2.25rem,12vw)_minmax(0,1fr)_minmax(0,1fr)_min(3.5rem,18vw)_min(3rem,15vw)] items-center gap-1.5',
 }
 
 export interface ExerciseCardProps {
@@ -60,6 +60,8 @@ export function ExerciseCard({ entry, superset, light, hasNext, canMoveUp, canMo
   const [noting, setNoting] = useState(false)
   const [replacing, setReplacing] = useState(false)
   const [setMenu, setSetMenu] = useState<string | null>(null)
+  /** Terminado, se pliega para dejar a la vista lo que falta; se abre al tocarlo. */
+  const [reopened, setReopened] = useState(false)
   const move = (step: -1 | 1) => {
     editWorkout((w) => moveEntry(w, entry.id, step))
     setMenuOpen(false)
@@ -69,6 +71,25 @@ export function ExerciseCard({ entry, superset, light, hasNext, canMoveUp, canMo
   const propose = (index: number) => proposedValues(entry.sets, index, suggestion, units, entry.repRange?.[0])
   const next = entry.sets.findIndex((s) => !s.done)
   const nextWeight = next < 0 ? null : (entry.sets[next]!.weight ?? propose(next).weight)
+
+  const done = workingSets(entry)
+  if (!reopened && done.length > 0 && next < 0)
+    return (
+      <section id={entry.id} aria-label={exercise.name} className="scroll-mt-20 rounded-2xl bg-surface">
+        <button type="button" aria-expanded={false} onClick={() => setReopened(true)} className="flex min-h-16 w-full items-center gap-3 p-3 text-left">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-on-accent">
+            <Check size={22} strokeWidth={3} aria-label="Terminado" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block leading-snug font-semibold">{exercise.name}</span>
+            <span className="block text-sm">
+              <SetSummary sets={done} units={units} id={exercise.id} />
+            </span>
+          </span>
+          <ChevronDown size={22} className="shrink-0 text-muted" aria-hidden />
+        </button>
+      </section>
+    )
 
   return (
     <section id={entry.id} aria-label={exercise.name} className="scroll-mt-20 rounded-2xl bg-surface p-3">
@@ -113,7 +134,7 @@ export function ExerciseCard({ entry, superset, light, hasNext, canMoveUp, canMo
         )}
       </div>
 
-      <div className={`${columns} mt-4 mb-1.5 text-center text-sm text-muted`} aria-hidden>
+      <div className={`${columns} mt-4 mb-1.5 text-center text-sm break-words hyphens-auto text-muted`} aria-hidden>
         <span />
         {!cardio && <span>{bodyweight ? `Extra (${units})` : `Peso (${units})`}</span>}
         <span className="first-letter:uppercase">{expert && measure === 'reps' ? 'Reps' : MEASURE[measure].word}</span>
@@ -134,7 +155,10 @@ export function ExerciseCard({ entry, superset, light, hasNext, canMoveUp, canMo
             units={units}
             expert={expert}
             onChange={(patch) => editWorkout((w) => patchSet(w, entry.id, set.id, patch))}
-            onToggle={(values) => onToggleSet(set.id, values)}
+            onToggle={(values) => {
+              if (values.done) setReopened(false)
+              onToggleSet(set.id, values)
+            }}
             onMenu={() => setSetMenu(set.id)}
           />
         ))}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronLeft, Plus } from 'lucide-react'
+import { ChevronLeft, Minus, Plus } from 'lucide-react'
 import { useAccount } from '@/app/account'
 import { formatNumber } from '@/lib/units'
 import { plain } from '@/lib/text'
@@ -43,6 +43,7 @@ function FromList({ onAdd }: Props) {
   const [query, setQuery] = useState('')
   const [food, setFood] = useState<FoodId | null>(null)
   const [grams, setGrams] = useState<number | null>(null)
+  const [byGrams, setByGrams] = useState(false)
 
   if (food) {
     const { name, unit } = getFood(food)!
@@ -61,7 +62,11 @@ function FromList({ onAdd }: Props) {
             </p>
           )}
         </div>
-        <Amount label="Gramos" value={grams} max={5000} onChange={setGrams} />
+        {unit && !byGrams ? (
+          <Units unit={unit} grams={grams ?? unit.grams} onChange={setGrams} onGrams={() => setByGrams(true)} />
+        ) : (
+          <Amount label="Gramos" value={grams} max={5000} onChange={setGrams} />
+        )}
         <p className="text-muted" aria-live="polite">
           {whole(macros.kcal)} calorías, {whole(macros.protein)} g de proteína
         </p>
@@ -113,6 +118,7 @@ function FromList({ onAdd }: Props) {
               type="button"
               onClick={() => {
                 setFood(id)
+                setByGrams(false)
                 setGrams(getFood(id)?.unit?.grams ?? 100)
               }}
               className="flex min-h-13 w-full items-center justify-between gap-3 py-2 text-left"
@@ -123,6 +129,30 @@ function FromList({ onAdd }: Props) {
           </li>
         ))}
       </ul>
+    </div>
+  )
+}
+
+/** Contar piezas, cucharadas o rebanadas: nadie pesa una manzana. */
+function Units({ unit, grams, onChange, onGrams }: { unit: { grams: number; one: string; many: string }; grams: number; onChange: (grams: number) => void; onGrams: () => void }) {
+  const count = grams / unit.grams
+  const button = 'grid size-14 shrink-0 place-items-center rounded-full bg-raised transition active:scale-95 disabled:opacity-40'
+  return (
+    <div>
+      <div className="flex items-center gap-3">
+        <button type="button" aria-label="Quitar uno" disabled={count <= 1} onClick={() => onChange(grams - unit.grams)} className={button}>
+          <Minus size={24} aria-hidden />
+        </button>
+        <p className="min-w-0 flex-1 text-center text-xl font-semibold break-words" role="status">
+          {count} {count === 1 ? unit.one : unit.many}
+        </p>
+        <button type="button" aria-label="Añadir uno" disabled={count >= 50} onClick={() => onChange(grams + unit.grams)} className={button}>
+          <Plus size={24} aria-hidden />
+        </button>
+      </div>
+      <button type="button" onClick={onGrams} className="mt-2 min-h-11 w-full font-medium text-muted">
+        Prefiero escribir los gramos
+      </button>
     </div>
   )
 }

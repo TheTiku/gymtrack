@@ -47,7 +47,8 @@ export function LiveWorkoutScreen() {
   if (!history) return null
   const { workout, rest } = draft
   const labels = supersetLabels(workout.exercises)
-  const allDone = workout.exercises.length > 0 && nextExercise(workout, 0) === null
+  const sets = workout.exercises.flatMap((e) => e.sets)
+  const allDone = workout.exercises.length > 0 && !nextEntry(workout, 0)
 
   function addExercises(ids: string[]) {
     const entries = ids.map((id) => {
@@ -79,12 +80,15 @@ export function LiveWorkoutScreen() {
     const index = updated.exercises.findIndex((e) => e.id === entryId)
     const entry = updated.exercises[index]!
     const following = updated.exercises[index + 1]
-    const next = nextExercise(updated, index)
+    const next = nextEntry(updated, index)
+    // Al completar un ejercicio su tarjeta se pliega: sin esto, la pantalla se quedaría más abajo de lo que toca.
+    if (entry.sets.every((s) => s.done))
+      requestAnimationFrame(() => document.getElementById((next ?? entry).id)?.scrollIntoView({ behavior: 'smooth' }))
     // Hecha la última serie ya no hay para qué descansar.
     if (!next) return setRest(null)
     // En una superserie se pasa al siguiente ejercicio y solo se descansa tras el último.
     if (entry.linkedToNext && following) document.getElementById(following.id)?.scrollIntoView({ behavior: 'smooth' })
-    else startRest(entry.restSeconds, next)
+    else startRest(entry.restSeconds, next.exerciseId)
   }
 
   return (
@@ -100,10 +104,12 @@ export function LiveWorkoutScreen() {
             <ChevronDown size={26} aria-hidden />
           </button>
           <h1 className="flex-1">
-            <span className="block text-sm text-muted">Entreno en curso</span>
+            <span className="block text-sm text-muted">
+              {sets.length ? `${sets.filter((s) => s.done).length} de ${sets.length} series` : 'Entreno en curso'}
+            </span>
             <Elapsed since={workout.startedAt} />
           </h1>
-          <Button onClick={() => setFinishing(true)} className="min-h-11! w-auto!">
+          <Button onClick={() => setFinishing(true)} className="min-h-11! w-auto! px-3!">
             Terminar
           </Button>
         </div>
@@ -151,7 +157,7 @@ export function LiveWorkoutScreen() {
 
       {rest && (
         <div className="fixed inset-x-0 bottom-0 z-10 bg-surface pb-[env(safe-area-inset-bottom)]">
-          <RestBar rest={rest} />
+          <RestBar rest={rest} next={rest.next && nextSetText(workout, rest.next)} />
         </div>
       )}
 
@@ -179,11 +185,20 @@ const Elapsed = ({ since }: { since: number }) => (
 const recordText = (record: PersonalRecord, units: 'kg' | 'lb') =>
   record.kind === '1rm' ? 'Tu mejor marca en este ejercicio' : `${recordLabel(record.kind, record.exerciseId)}: ${formatRecord(record, units, record.exerciseId)}`
 
+/** Por ejemplo, «serie 2 de Sentadilla con barra». */
+function nextSetText({ exercises }: Workout, exerciseId: string) {
+  const sets = exercises.find((e) => e.exerciseId === exerciseId && e.sets.some((s) => !s.done))?.sets
+  if (!sets) return null
+  const index = sets.findIndex((s) => !s.done)
+  const set = sets[index]!.warmup ? 'calentamiento' : `serie ${sets.slice(0, index + 1).filter((s) => !s.warmup).length}`
+  return `${set} de ${getExercise(exerciseId).name}`
+}
+
 /** Ejercicio que toca tras el descanso: el mismo (o su superserie) si le quedan series; si no, otro posterior. */
-function nextExercise(workout: Workout, index: number): string | null {
+function nextEntry(workout: Workout, index: number) {
   const { exercises } = workout
   let start = index
   while (exercises[start - 1]?.linkedToNext) start--
   const pending = (e: Workout['exercises'][number]) => e.sets.some((s) => !s.done)
-  return (exercises.slice(start).find(pending) ?? exercises.find(pending))?.exerciseId ?? null
+  return exercises.slice(start).find(pending) ?? exercises.find(pending)
 }

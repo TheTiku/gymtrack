@@ -24,7 +24,7 @@ export const TOPICS: Topic[] = [
       ['¿Cómo apunto una serie?', '1. Haz la serie.\n2. Escribe el peso y las repeticiones. Si coinciden con los números grises, no hace falta escribir nada.\n3. Toca el botón de «Hecha». El descanso empieza solo.'],
       ['¿Qué es el tiempo de abajo?', 'El descanso hasta la siguiente serie. Puedes alargarlo, acortarlo o saltártelo. Si sales de la app, sigue contando.'],
       ['La máquina está ocupada', 'Toca los tres puntos del ejercicio y después «Cambiar por otro ejercicio»: verás otros que trabajan lo mismo.\nTambién puedes hacer antes el siguiente y volver a este más tarde.'],
-      ['Me he equivocado al apuntar', 'Toca otra vez el botón de «Hecha» y corrige el número. Si ya has terminado, abre el entreno en Progreso y toca «Corregir».'],
+      ['Me he equivocado al apuntar', 'Si el ejercicio ya está plegado, tócalo para abrirlo. Toca otra vez el botón de «Hecha» y corrige el número. Si ya has terminado, abre el entreno en Progreso y toca «Corregir».'],
       ['¿Puedo cerrar la app a medias?', 'Sí. El entreno se guarda solo y al volver verás «Tienes un entreno a medias».'],
       ['¿Qué es «Extra» en los ejercicios sin peso?', 'El peso que añades, por ejemplo un disco o un chaleco. Si no llevas nada, déjalo vacío.'],
       ['¿Y en la plancha o el cardio?', 'Se cuentan por tiempo: apunta los segundos en la plancha y los minutos en la cinta, la bici o la comba.'],
