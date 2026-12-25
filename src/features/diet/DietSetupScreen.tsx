@@ -19,8 +19,6 @@ export function DietSetupScreen() {
   const { targets, preferences } = diet
   const followed = currentPlan(plans, profile)
   if (!targets) return <Navigate to="/dietas" replace />
-  // Al volver desde un plan se regresa aquí, no a la pantalla de hoy.
-  const state = { from: '/dietas/planes' }
 
   return (
     <main className="enter mx-auto w-full max-w-lg px-5 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-12">
@@ -44,7 +42,7 @@ export function DietSetupScreen() {
       <h2 className="mt-8 mb-3 text-lg font-semibold">Mis planes</h2>
       <div className="space-y-3">
         {plans.map((p) => (
-          <Link key={p.id} to={`/dietas/plan/${p.id}`} state={state} className="flex min-h-16 items-center gap-3 rounded-2xl bg-surface px-5 py-3">
+          <Link key={p.id} to={`/dietas/plan/${p.id}`} className="flex min-h-16 items-center gap-3 rounded-2xl bg-surface px-5 py-3">
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold">{p.name}</span>
               <span className="block text-sm text-muted">{whole(p.target.kcal)} calorías al día</span>
@@ -58,7 +56,7 @@ export function DietSetupScreen() {
             <ChevronRight size={20} className="text-muted" aria-hidden />
           </Link>
         ))}
-        <Button variant="secondary" onClick={() => navigate('/dietas/generar', { state })}>
+        <Button variant="secondary" onClick={() => navigate('/dietas/generar')}>
           <Sparkles size={20} aria-hidden />
           Crear un plan nuevo
         </Button>
@@ -68,7 +66,7 @@ export function DietSetupScreen() {
       <ul className="divide-y divide-line">
         {DIET_TEMPLATES.map((t) => (
           <li key={t.id}>
-            <Link to={`/dietas/plantilla/${t.id}`} state={state} className="flex items-center gap-3 py-3.5">
+            <Link to={`/dietas/plantilla/${t.id}`} className="flex items-center gap-3 py-3.5">
               <span className="flex-1">
                 <span className="block font-medium">{t.name}</span>
                 <span className="block text-sm text-pretty text-muted">{t.summary}</span>

@@ -22,6 +22,7 @@ import { DEFAULT_REST, defaultRange, defaultSets } from '@/features/workout/prog
 import { clock } from '@/lib/time'
 import { Button } from '@/ui/Button'
 import { Field } from '@/ui/Field'
+import { useGoBack } from '@/ui/navigation'
 import { Select } from '@/ui/Select'
 import { Sheet } from '@/ui/Sheet'
 import { formatReps, moveExercise, newDay, newRoutineExercise, saveRoutine, useRoutines, type RoutineDay, type RoutineExercise, type SavedRoutine } from './model'
@@ -35,15 +36,18 @@ export default function RoutineEditor() {
   // Hecha desde cero, no se guarda hasta el primer cambio: quien se arrepiente no deja una rutina vacía.
   const [blank] = useState((): SavedRoutine => ({ id, name: 'Mi rutina', createdAt: Date.now(), days: [newDay('Día 1')] }))
   const routines = useRoutines(owner)
+  const navigate = useNavigate()
+  const goBack = useGoBack(`/rutina/${id}`)
   if (!routines) return null
   const routine = routines.find((r) => r.id === id) ?? (state?.blank && blank)
-  return routine ? <Editor key={id} initial={routine} /> : <Navigate to="/entrenar" replace />
+  // Recién creada todavía no se ha visto su pantalla: se abre en lugar de volver a la lista.
+  const onDone = () => (state?.blank ? navigate(`/rutina/${id}`, { replace: true }) : goBack())
+  return routine ? <Editor key={id} initial={routine} onDone={onDone} /> : <Navigate to="/entrenar" replace />
 }
 
 /** Edita una copia en memoria y la guarda en cada cambio: no hay botón de guardar que olvidar. */
-function Editor({ initial }: { initial: SavedRoutine }) {
+function Editor({ initial, onDone }: { initial: SavedRoutine; onDone: () => void }) {
   const { owner, profile } = useAccount()
-  const navigate = useNavigate()
   const [routine, setRoutine] = useState(initial)
   const [dayId, setDayId] = useState(initial.days[0]?.id)
   const [picking, setPicking] = useState(false)
@@ -76,7 +80,7 @@ function Editor({ initial }: { initial: SavedRoutine }) {
     <main className="enter mx-auto w-full max-w-lg px-5 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-12">
       <div className="mb-5 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-bold tracking-tight">Editar rutina</h1>
-        <Button className="min-h-11! w-auto!" onClick={() => navigate(`/rutina/${routine.id}`, { replace: true })}>
+        <Button className="min-h-11! w-auto!" onClick={onDone}>
           Listo
         </Button>
       </div>

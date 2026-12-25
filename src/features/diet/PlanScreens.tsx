@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Check, ChevronRight, RefreshCw, ShoppingCart, SquarePen, Trash2 } from 'lucide-react'
-import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAccount } from '@/app/account'
 import { saveProfile } from '@/features/profile/profile'
 import { GOAL_LABEL } from '@/features/routines/generator'
@@ -22,9 +22,6 @@ import { WeekView } from './WeekView'
 const page = 'enter mx-auto w-full max-w-lg px-5 pt-[calc(0.75rem+env(safe-area-inset-top))]'
 
 const macrosOnly = ({ kcal, protein, carbs, fat }: Macros): Macros => ({ kcal, protein, carbs, fat })
-
-/** Se vuelve a la pantalla desde la que se entró. */
-const useBack = () => (useLocation().state as { from?: string } | null)?.from ?? '/dietas'
 
 function useSavePlan() {
   const { owner } = useAccount()
@@ -54,7 +51,6 @@ export function GeneratePlanScreen() {
 
 function Proposal({ target, preferences }: { target: Macros; preferences: DietPreferences }) {
   const { goal } = useAccount().profile
-  const back = useBack()
   const { save, busy } = useSavePlan()
   const [seed, setSeed] = useState(() => Date.now())
   const plan = useMemo<MealPlan>(
@@ -63,7 +59,7 @@ function Proposal({ target, preferences }: { target: Macros; preferences: DietPr
   )
   return (
     <main className={`${page} pb-32`}>
-      <BackButton to={back} />
+      <BackButton to="/dietas" />
       <h1 className="mt-1 text-2xl font-bold tracking-tight">Tu plan semanal</h1>
       <p className="mt-1 mb-4 text-pretty text-muted">
         Varios días repiten menú: cocinas una vez y la compra es más corta. Cuando lo guardes podrás cambiar los platos.
@@ -80,7 +76,6 @@ function Proposal({ target, preferences }: { target: Macros; preferences: DietPr
 }
 
 export function DietTemplateScreen() {
-  const back = useBack()
   const diet = useDiet()
   const { id } = useParams()
   const { save, busy } = useSavePlan()
@@ -97,7 +92,7 @@ export function DietTemplateScreen() {
 
   return (
     <main className={`${page} pb-32`}>
-      <BackButton to={back} />
+      <BackButton to="/dietas" />
       <h1 className="mt-1 text-2xl font-bold tracking-tight">{template.name}</h1>
       <p className="mt-1 mb-5 text-pretty text-muted">
         {template.summary} Las cantidades están ajustadas a ti
@@ -110,7 +105,6 @@ export function DietTemplateScreen() {
 }
 
 export function PlanScreen() {
-  const back = useBack()
   const { owner, profile } = useAccount()
   const { id } = useParams()
   const diet = useDiet()
@@ -139,7 +133,7 @@ export function PlanScreen() {
   return (
     <main className={`${page} pb-12`}>
       <div className="flex items-center justify-between">
-        <BackButton to={back} />
+        <BackButton to="/dietas" />
         <button
           type="button"
           onClick={() => {

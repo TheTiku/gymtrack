@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { isCloudConfigured } from '@/lib/supabase'
 import { Button } from '@/ui/Button'
 import { Field } from '@/ui/Field'
@@ -17,6 +17,7 @@ const COPY: Record<Mode, { title: string; submit: string }> = {
 }
 
 export function AuthScreen() {
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const requested = params.get('modo')
   const mode: Mode = requested === 'crear' ? 'crear' : 'entrar'
@@ -56,6 +57,8 @@ export function AuthScreen() {
     })
   }
 
+  // Sin pasar otra vez por las preguntas de la entrada.
+  const home = account && !isGuest(account) ? '/perfil' : '/'
   const answers = readAnswers()
   const hasRoutine = mode === 'crear' && answers !== null && !('skipped' in answers)
 
@@ -63,7 +66,7 @@ export function AuthScreen() {
 
   return (
     <main className="enter mx-auto min-h-dvh max-w-lg px-6 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-10">
-      <BackButton to={account && !isGuest(account) ? '/perfil' : '/'} />
+      <BackButton to={home} onClick={() => navigate(home, { replace: true })} />
       <h1 className="mt-4 text-3xl font-bold tracking-tight text-balance">{COPY[mode].title}</h1>
       {account && isGuest(account) && (
         <p className="mt-2 text-pretty text-muted">Lo que ya has guardado en este dispositivo se añadirá a tu cuenta.</p>

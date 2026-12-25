@@ -6,6 +6,7 @@ import { Player } from '@/features/circuits/Player'
 import { ExerciseThumb } from '@/features/exercises/ExerciseImage'
 import { unlockSound } from '@/lib/sound'
 import { Button } from '@/ui/Button'
+import { useGoBack } from '@/ui/navigation'
 import { BackButton } from '@/ui/Page'
 import { STRETCH_ROUTINES, STRETCHES, stretchSteps, type StretchRoutine } from './stretches'
 
@@ -14,6 +15,7 @@ export default function StretchScreen() {
   const routine = STRETCH_ROUTINES.find((r) => r.id === id)
   const [stage, setStage] = useState<'inicio' | 'marcha' | 'fin'>('inicio')
   const navigate = useNavigate()
+  const goBack = useGoBack('/entrenar?ver=circuitos')
   const steps = useMemo(() => (routine ? stretchSteps(routine) : []), [routine])
   if (!routine) return <Navigate to="/entrenar?ver=circuitos" replace />
   if (stage === 'marcha')
@@ -28,7 +30,7 @@ export default function StretchScreen() {
         noteOf={(step) => STRETCHES[step.exerciseId]!.how}
         sayOf={(step) => (step.side === 2 ? undefined : STRETCHES[step.exerciseId]!.how)}
         onDone={() => setStage('fin')}
-        onLeave={() => navigate('/entrenar?ver=circuitos', { replace: true })}
+        onLeave={goBack}
       />
     )
   if (stage === 'fin')

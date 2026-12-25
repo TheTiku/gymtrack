@@ -9,6 +9,7 @@ import { ExerciseSheet } from '@/features/exercises/ExerciseSheet'
 import type { Workout } from '@/features/workout/model'
 import { unlockSound } from '@/lib/sound'
 import { Button } from '@/ui/Button'
+import { useGoBack } from '@/ui/navigation'
 import { BackButton } from '@/ui/Page'
 import { CIRCUITS, minutesOf, SIDES, stepsOf, type Circuit } from './circuits'
 import { Player } from './Player'
@@ -64,6 +65,7 @@ function Intro({ circuit, onStart }: { circuit: Circuit; onStart: () => void }) 
 function CircuitPlayer({ circuit }: { circuit: Circuit }) {
   const { owner } = useAccount()
   const navigate = useNavigate()
+  const goBack = useGoBack('/entrenar?ver=circuitos')
   const steps = useMemo(() => stepsOf(circuit), [circuit])
   const save = async (startedAt: number) => {
     const id = crypto.randomUUID()
@@ -87,7 +89,7 @@ function CircuitPlayer({ circuit }: { circuit: Circuit }) {
       noteOf={(step) => (SIDES.has(step.exerciseId) ? 'Cambia de lado a la mitad' : undefined)}
       onDone={(startedAt) => void save(startedAt)}
       canSave
-      onLeave={() => navigate('/entrenar?ver=circuitos', { replace: true })}
+      onLeave={goBack}
     />
   )
 }

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { AuthScreen } from '@/features/auth/AuthScreen'
 import { isGuest, sessionStore } from '@/features/auth/session'
 import { WelcomeScreen } from '@/features/auth/WelcomeScreen'
@@ -18,6 +18,7 @@ import { saveImagesForOffline } from '@/lib/pwa'
 import { isCloudConfigured } from '@/lib/supabase'
 import { applyTheme, onSystemThemeChange } from '@/lib/theme'
 import { BannerHost } from '@/ui/Banner'
+import { ScrollPosition, useGoBack } from '@/ui/navigation'
 import { RoutineScreen, TemplateScreen } from '@/features/routines/RoutineScreen'
 import { AccountContext } from './account'
 import { TabLayout } from './BottomNav'
@@ -50,20 +51,11 @@ export function App() {
   return (
     <ErrorScreen>
       <HashRouter>
-        <ScrollToTop />
+        <ScrollPosition />
         {account && !needsAccount ? <SignedInApp owner={account.owner} /> : <SignedOutApp hasData={needsAccount} />}
       </HashRouter>
     </ErrorScreen>
   )
-}
-
-function ScrollToTop() {
-  const { pathname } = useLocation()
-  // Con llaves: scrollTo devuelve una promesa en navegadores recientes.
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [pathname])
-  return null
 }
 
 const SignedOutApp = ({ hasData }: { hasData: boolean }) => (
@@ -82,12 +74,13 @@ const SignedOutApp = ({ hasData }: { hasData: boolean }) => (
 /** Las preguntas, antes de crear la cuenta: la rutina se guarda al entrar en ella. */
 function GuidedStart() {
   const navigate = useNavigate()
+  const goBack = useGoBack('/')
   const next = '/acceso?modo=crear'
   return (
     <Onboarding
       finishLabel="Crear mi cuenta"
       finishText="Último paso: así tu rutina queda guardada y la tendrás en cualquier móvil."
-      onBack={() => navigate('/')}
+      onBack={goBack}
       onFinish={(answers) => {
         saveAnswers(answers)
         navigate(next)

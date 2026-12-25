@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useAccount } from '@/app/account'
 import { saveBodyEntry, useBodyEntries, type BodyEntry } from '@/features/body/model'
 import { saveProfile, type Goal } from '@/features/profile/profile'
@@ -7,6 +6,7 @@ import { dayKey } from '@/lib/time'
 import { fromKg, toKg } from '@/lib/units'
 import { Button } from '@/ui/Button'
 import { NumberInput } from '@/ui/NumberInput'
+import { useGoBack } from '@/ui/navigation'
 import { BackButton } from '@/ui/Page'
 import { Segmented } from '@/ui/Segmented'
 import { ACTIVITY, ageOf, calculateTargets, LIMITS, within, type Activity, type DietBody, type Sex } from './calculator'
@@ -20,7 +20,7 @@ export function CalculatorScreen() {
 function Calculator({ entries }: { entries: BodyEntry[] }) {
   const { owner, profile } = useAccount()
   const { units, dietBody: saved } = profile
-  const navigate = useNavigate()
+  const goBack = useGoBack('/dietas')
   const lastWeight = entries.find((e) => e.values.peso)?.values.peso ?? null
 
   const [sex, setSex] = useState<Sex | null>(saved?.sex ?? null)
@@ -47,7 +47,7 @@ function Calculator({ entries }: { entries: BodyEntry[] }) {
       await saveBodyEntry(owner, { date, values: { ...today?.values, peso: weight } })
     }
     await saveProfile(owner, { dietBody: body, goal })
-    navigate('/dietas', { replace: true })
+    goBack()
   }
 
   return (

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { ChevronLeft, CircleQuestionMark, type LucideIcon } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
+import { useGoBack } from './navigation'
 
 export function Page({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
@@ -22,12 +23,13 @@ export const HelpLink = ({ from }: { from: string }) => (
   </Link>
 )
 
-export function BackButton({ to }: { to: string }) {
-  const navigate = useNavigate()
+/** `to` es la pantalla a la que se va si no hay otra anterior. */
+export function BackButton({ to, onClick }: { to: string; onClick?: () => void }) {
+  const goBack = useGoBack(to)
   return (
     <button
       type="button"
-      onClick={() => navigate(to)}
+      onClick={onClick ?? goBack}
       aria-label="Volver"
       className="-ml-3 grid size-11 place-items-center rounded-full"
     >
