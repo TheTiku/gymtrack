@@ -5,7 +5,7 @@ import { getExercise, isUnloaded } from '@/features/exercises/catalog'
 import { ExerciseThumb } from '@/features/exercises/ExerciseImage'
 import { ExerciseList } from '@/features/exercises/ExerciseList'
 import type { Units } from '@/features/profile/profile'
-import { clock } from '@/lib/time'
+import { clock, shortDate } from '@/lib/time'
 import { formatWeight, fromKg, toKg } from '@/lib/units'
 import { Button } from '@/ui/Button'
 import { NumberInput } from '@/ui/NumberInput'
@@ -31,11 +31,13 @@ interface Props {
   canMoveDown: boolean
   /** Series de la última sesión con este ejercicio. */
   last: WorkingSet[] | undefined
+  /** Lo último que se apuntó en sus notas otro día. */
+  note: { text: string; at: number } | null
   onShowExercise: () => void
   onToggleSet: (setId: string, values: Partial<WorkoutSet>) => void
 }
 
-export function ExerciseCard({ entry, superset, hasNext, canMoveUp, canMoveDown, last, onShowExercise, onToggleSet }: Props) {
+export function ExerciseCard({ entry, superset, hasNext, canMoveUp, canMoveDown, last, note, onShowExercise, onToggleSet }: Props) {
   const { profile } = useAccount()
   const { units } = profile
   const exercise = getExercise(entry.exerciseId)
@@ -85,6 +87,11 @@ export function ExerciseCard({ entry, superset, hasNext, canMoveUp, canMoveDown,
             'es la primera'
           )}
         </p>
+        {note && (
+          <p className="break-words whitespace-pre-wrap text-muted">
+            Tu nota del {shortDate(note.at)}: <span className="text-ink">{note.text}</span>
+          </p>
+        )}
         {suggestion && (
           <p className="flex items-start gap-1.5 font-medium text-accent-ink">
             <TrendingUp size={18} className="mt-px shrink-0" aria-hidden />

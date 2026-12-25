@@ -1,8 +1,12 @@
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Search } from 'lucide-react'
+import { useAccount } from '@/app/account'
+import { mostUsed, useWorkouts } from '@/features/workout/model'
 import { Select } from '@/ui/Select'
 import { EQUIPMENT, filterExercises, MUSCLES, type Equipment, type Exercise, type Muscle } from './catalog'
 import { ExerciseThumb } from './ExerciseImage'
+
+const FAVORITES = 5
 
 interface Props {
   onPick: (exercise: Exercise) => void
@@ -15,10 +19,35 @@ interface Props {
 
 /** Biblioteca con búsqueda y filtros; se usa para consultar y para elegir. */
 export function ExerciseList({ onPick, isSelected, trailing, initialMuscle }: Props) {
+  const workouts = useWorkouts(useAccount().owner)
   const [query, setQuery] = useState('')
   const [muscle, setMuscle] = useState<Muscle | ''>(initialMuscle ?? '')
   const [equipment, setEquipment] = useState<Equipment | ''>('')
   const found = filterExercises({ query, muscle, equipment })
+
+  // Al buscar por nombre sobran: ya sale lo que se busca.
+  const used = useMemo(() => mostUsed(workouts ?? []), [workouts])
+  const favorites = query.trim() ? [] : used.flatMap((id) => found.find((e) => e.id === id) ?? []).slice(0, FAVORITES)
+
+  const row = (exercise: Exercise) => (
+    <li key={exercise.id}>
+      <button
+        type="button"
+        aria-pressed={isSelected?.(exercise.id)}
+        onClick={() => onPick(exercise)}
+        className="flex min-h-18 w-full items-center gap-3.5 py-2 text-left"
+      >
+        <ExerciseThumb id={exercise.id} />
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium">{exercise.name}</span>
+          <span className="block text-sm text-muted">
+            {MUSCLES[exercise.primary]}, {EQUIPMENT[exercise.equipment].toLowerCase()}
+          </span>
+        </span>
+        {trailing(exercise)}
+      </button>
+    </li>
+  )
 
   return (
     <div>
@@ -61,27 +90,14 @@ export function ExerciseList({ onPick, isSelected, trailing, initialMuscle }: Pr
           ? 'Ningún ejercicio coincide. Prueba con otra palabra o quita algún filtro.'
           : `${found.length} ${found.length === 1 ? 'ejercicio' : 'ejercicios'}`}
       </p>
-      <ul className="divide-y divide-line">
-        {found.map((exercise) => (
-          <li key={exercise.id}>
-            <button
-              type="button"
-              aria-pressed={isSelected?.(exercise.id)}
-              onClick={() => onPick(exercise)}
-              className="flex min-h-18 w-full items-center gap-3.5 py-2 text-left"
-            >
-              <ExerciseThumb id={exercise.id} />
-              <span className="min-w-0 flex-1">
-                <span className="block font-medium">{exercise.name}</span>
-                <span className="block text-sm text-muted">
-                  {MUSCLES[exercise.primary]}, {EQUIPMENT[exercise.equipment].toLowerCase()}
-                </span>
-              </span>
-              {trailing(exercise)}
-            </button>
-          </li>
-        ))}
-      </ul>
+      {favorites.length > 0 && (
+        <>
+          <h3 className="mt-3 text-sm font-semibold">Los que más haces</h3>
+          <ul className="divide-y divide-line">{favorites.map(row)}</ul>
+          <h3 className="mt-5 text-sm font-semibold">Todos</h3>
+        </>
+      )}
+      <ul className="divide-y divide-line">{found.map(row)}</ul>
     </div>
   )
 }

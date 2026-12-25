@@ -116,7 +116,7 @@ export function WorkoutDetailScreen() {
                   </li>
                 ))}
               </ol>
-              {entry.notes && <p className="mt-2 rounded-xl bg-surface px-4 py-3 text-sm whitespace-pre-wrap">{entry.notes}</p>}
+              {entry.notes && <p className="mt-2 rounded-xl bg-surface px-4 py-3 text-sm break-words whitespace-pre-wrap">{entry.notes}</p>}
             </section>
           )
         })}

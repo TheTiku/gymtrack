@@ -61,6 +61,22 @@ export const sessionsOf = (exerciseId: string, workouts: Workout[]): WorkingSet[
     .map((w) => w.exercises.filter((e) => e.exerciseId === exerciseId).flatMap(workingSets))
     .filter((sets) => sets.length > 0)
 
+/** Veces que se ha hecho cada ejercicio, del más repetido al menos. */
+export function mostUsed(workouts: Workout[]): string[] {
+  const times = new Map<string, number>()
+  for (const id of workouts.flatMap((w) => [...new Set(w.exercises.map((e) => e.exerciseId))])) times.set(id, (times.get(id) ?? 0) + 1)
+  return [...times].sort((a, b) => b[1] - a[1]).map(([id]) => id)
+}
+
+/** Última nota escrita en un ejercicio (altura del asiento, agarre...). Los entrenos van del más reciente al más antiguo. */
+export function lastNote(exerciseId: string, workouts: Workout[]): { text: string; at: number } | null {
+  for (const { exercises, startedAt } of workouts) {
+    const text = exercises.find((e) => e.exerciseId === exerciseId && e.notes.trim())?.notes.trim()
+    if (text) return { text, at: startedAt }
+  }
+  return null
+}
+
 /** Entrenos terminados, del más reciente al más antiguo; undefined mientras se leen. */
 export function useWorkouts(owner: string): SavedWorkout[] | undefined {
   return useLiveQuery(async () => {

@@ -1,12 +1,15 @@
 import { useState } from 'react'
-import { Pencil, Repeat2, Trash2, X } from 'lucide-react'
+import { ListPlus, Pencil, Repeat2, Trash2, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAccount } from '@/app/account'
 import { deleteRecord, updateRecord } from '@/db/local'
 import { getExercise } from '@/features/exercises/catalog'
 import { addSet, cleaned, patchEntry, patchSet, removeSet, repeatWorkout } from '@/features/workout/edits'
+import { REP_RANGE } from '@/features/workout/progression'
+import { createRoutine, routineFromWorkout } from '@/features/routines/model'
 import type { SavedWorkout, Workout } from '@/features/workout/model'
 import { startWorkout, useDraft } from '@/features/workout/session'
+import { dayKey } from '@/lib/time'
 import { fromKg, toKg } from '@/lib/units'
 import { Button } from '@/ui/Button'
 import { Field } from '@/ui/Field'
@@ -15,7 +18,7 @@ import { Sheet } from '@/ui/Sheet'
 
 /** Repetir, corregir o borrar un entreno guardado. */
 export function WorkoutActions({ workout }: { workout: SavedWorkout }) {
-  const { owner } = useAccount()
+  const { owner, profile } = useAccount()
   const navigate = useNavigate()
   const training = useDraft() !== null
   const [open, setOpen] = useState<'editar' | 'borrar' | null>(null)
@@ -32,6 +35,17 @@ export function WorkoutActions({ workout }: { workout: SavedWorkout }) {
         >
           <Repeat2 size={20} aria-hidden />
           Repetir este entreno
+        </Button>
+      )}
+      {!workout.routineId && (
+        <Button
+          variant="secondary"
+          onClick={() =>
+            void createRoutine(owner, routineFromWorkout(workout, REP_RANGE[profile.goal])).then((id) => navigate(`/rutina/${id}`))
+          }
+        >
+          <ListPlus size={20} aria-hidden />
+          Guardar como rutina
         </Button>
       )}
       <Button variant="secondary" onClick={() => setOpen('editar')}>
@@ -81,10 +95,50 @@ function WorkoutForm({ workout, onSave }: { workout: SavedWorkout; onSave: (work
     return data
   })
   const result = cleaned(draft)
+  const initial = {
+    date: dayKey(workout.startedAt),
+    time: new Date(workout.startedAt).toTimeString().slice(0, 5),
+    minutes: Math.max(1, Math.round(((workout.endedAt ?? workout.startedAt) - workout.startedAt) / 60_000)),
+  }
+  const [when, setWhen] = useState<{ date: string; time: string; minutes: number | null }>(initial)
+  // Sin tocar la fecha ni la duración se conservan exactas, con sus segundos.
+  const moved = when.date !== initial.date || when.time !== initial.time
+  const startedAt = moved ? new Date(`${when.date}T${when.time}`).getTime() : workout.startedAt
+  const ms = when.minutes === initial.minutes ? (workout.endedAt ?? workout.startedAt) - workout.startedAt : (when.minutes ?? 0) * 60_000
+  const problem = !when.minutes
+    ? 'Escribe cuántos minutos duró.'
+    : !(startedAt <= Date.now())
+      ? 'Elige un día y una hora que ya hayan pasado.'
+      : result.exercises.length === 0
+        ? 'Deja al menos una serie con repeticiones.'
+        : null
 
   return (
     <div className="space-y-6">
       <Field label="Nombre" maxLength={60} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+      <div className="grid grid-cols-[3fr_2fr] gap-3">
+        <Field
+          label="Día"
+          type="date"
+          max={dayKey(Date.now())}
+          value={when.date}
+          onChange={(e) => setWhen({ ...when, date: e.target.value })}
+        />
+        <Field label="Hora de inicio" type="time" value={when.time} onChange={(e) => setWhen({ ...when, time: e.target.value })} />
+        <div className="col-span-2">
+          <p className="mb-1.5 text-sm font-medium" aria-hidden>
+            Duración en minutos
+          </p>
+          <NumberInput
+            label="Duración en minutos"
+            integer
+            max={1440}
+            placeholder={null}
+            value={when.minutes}
+            onChange={(minutes) => setWhen((w) => ({ ...w, minutes }))}
+          />
+        </div>
+      </div>
       {draft.exercises.map((entry) => {
         const { name } = getExercise(entry.exerciseId)
         let number = 0
@@ -147,10 +201,10 @@ function WorkoutForm({ workout, onSave }: { workout: SavedWorkout; onSave: (work
         )
       })}
       <div className="sticky bottom-0 -mx-5 bg-surface px-5 pt-3 pb-1">
-        {result.exercises.length === 0 && <p className="mb-3 text-sm text-muted">Deja al menos una serie con repeticiones.</p>}
+        {problem && <p className="mb-3 text-sm text-muted">{problem}</p>}
         <Button
-          disabled={result.exercises.length === 0}
-          onClick={() => onSave({ ...result, name: result.name.trim() || workout.name })}
+          disabled={problem !== null}
+          onClick={() => onSave({ ...result, name: result.name.trim() || workout.name, startedAt, endedAt: startedAt + ms })}
         >
           Guardar cambios
         </Button>

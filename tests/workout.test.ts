@@ -1,3 +1,5 @@
+import { lastNote, mostUsed } from '@/features/workout/model'
+import { routineFromWorkout } from '@/features/routines/model'
 import { cleaned, moveEntry, repeatWorkout, replaceEntry } from '@/features/workout/edits'
 import { platesFor } from '@/features/workout/plates'
 import { existsSync } from 'node:fs'
@@ -233,5 +235,40 @@ describe('cambios de ejercicios', () => {
   it('al corregir quita series y ejercicios vacíos', () => {
     const empty = { ...ex('a'), sets: ex('a').sets.map((s) => ({ ...s, reps: null })) }
     expect(ids(cleaned({ ...w, exercises: [empty, ex('d')] }))).toBe('d')
+  })
+})
+
+it('el calentamiento sube de peso y baja de repeticiones', () => {
+  const s = (warmup: boolean, weight: number | null = null) => ({ id: 'x', warmup, weight, reps: null, rpe: null, done: false })
+  const sets = [s(true), s(true), s(true), s(true), s(false, 100)]
+  expect([0, 1, 2, 3].map((i) => proposedValues(sets, i, null, 'kg'))).toEqual([
+    { weight: 50, reps: 10 },
+    { weight: 70, reps: 5 },
+    { weight: 85, reps: 3 },
+    { weight: 85, reps: 3 },
+  ])
+  expect(proposedValues([s(true), s(false)], 0, null, 'kg')).toEqual({ weight: null, reps: null })
+})
+
+describe('lo aprendido de otros días', () => {
+  const ex = (exerciseId: string, notes = '', linkedToNext = false) => ({
+    id: exerciseId, exerciseId, notes, restSeconds: 60, linkedToNext,
+    sets: [true, false, false].map((warmup, i) => ({ id: String(i), warmup, weight: 10, reps: 5, rpe: null, done: true })),
+  })
+  const day = (startedAt: number, ...exercises: ReturnType<typeof ex>[]) => ({ name: 'Día', startedAt, endedAt: startedAt + 1, exercises })
+
+  it('recuerda la última nota y los ejercicios más hechos', () => {
+    const history = [day(3, ex('b')), day(2, ex('a', ' asiento 4 '), ex('b')), day(1, ex('a', 'asiento 3'), ex('b'))]
+    expect(lastNote('a', history)).toEqual({ text: 'asiento 4', at: 2 })
+    expect(lastNote('b', history)).toBeNull()
+    expect(mostUsed(history)).toEqual(['b', 'a'])
+  })
+  it('convierte un entreno en rutina', () => {
+    const { days, name } = routineFromWorkout(day(1, ex('a', '', true), ex('b', '', true)), [8, 12])
+    expect(name).toBe('Día')
+    expect(days[0]!.exercises.map((e) => [e.exerciseId, e.sets, e.repRange, e.linkedToNext])).toEqual([
+      ['a', 2, [8, 12], true],
+      ['b', 2, [8, 12], false],
+    ])
   })
 })

@@ -15,7 +15,7 @@ import { moveEntry, newEntry, patchSet, supersetLabels } from './edits'
 import { ExerciseCard } from './ExerciseCard'
 import { ExercisePicker } from './ExercisePicker'
 import { FinishSheet } from './FinishSheet'
-import { sessionsOf, useWorkouts, type Workout, type WorkoutSet } from './model'
+import { lastNote, sessionsOf, useWorkouts, type Workout, type WorkoutSet } from './model'
 import { DEFAULT_REST } from './progression'
 import { findRecords, RECORD_LABEL, type PersonalRecord } from './records'
 import { RestBar } from './RestBar'
@@ -107,6 +107,7 @@ export function LiveWorkoutScreen() {
             canMoveUp={moveEntry(workout, entry.id, -1) !== workout}
             canMoveDown={moveEntry(workout, entry.id, 1) !== workout}
             last={sessionsOf(entry.exerciseId, history)[0]}
+            note={lastNote(entry.exerciseId, history)}
             onShowExercise={() => setShown(getExercise(entry.exerciseId))}
             onToggleSet={(setId, values) => toggleSet(entry.id, setId, values)}
           />

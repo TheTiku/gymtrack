@@ -68,6 +68,21 @@ export const copyRoutine = (routine: Routine, name = routine.name): Routine => (
   days: routine.days.map((day) => newDay(day.name, day.exercises.map((e) => ({ ...e, id: crypto.randomUUID() })))),
 })
 
+/** Rutina de un día con los ejercicios de un entreno ya hecho. */
+export const routineFromWorkout = (workout: Workout, repRange: [number, number]): Routine => ({
+  name: workout.name,
+  createdAt: Date.now(),
+  days: [
+    newDay(
+      workout.name,
+      workout.exercises.map((e, i) => ({
+        ...newRoutineExercise(e.exerciseId, Math.min(10, e.sets.filter((s) => !s.warmup).length || 1), e.repRange ?? repRange, e.restSeconds),
+        linkedToNext: e.linkedToNext && i < workout.exercises.length - 1,
+      })),
+    ),
+  ],
+})
+
 /** Rutinas del usuario, de la más nueva a la más antigua; undefined mientras se leen. */
 export function useRoutines(owner: string): SavedRoutine[] | undefined {
   return useLiveQuery(async () => {

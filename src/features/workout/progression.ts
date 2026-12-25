@@ -12,7 +12,7 @@ export function estimate1RM(weight: number, reps: number): number | null {
   return reps === 1 ? weight : weight * (1 + reps / 30)
 }
 
-const REP_RANGE: Record<Goal, [low: number, high: number]> = {
+export const REP_RANGE: Record<Goal, [low: number, high: number]> = {
   fuerza: [3, 6],
   hipertrofia: [8, 12],
   perdida_grasa: [10, 15],
@@ -66,6 +66,13 @@ export function suggestNext(
   return maxedOut ? { weight, reps: worst, action: 'repetir' } : { weight, reps: worst + 1, action: 'mas_reps' }
 }
 
+/** Calentamientos: cada uno más pesado y con menos repeticiones que el anterior. */
+const WARMUP: [share: number, reps: number][] = [
+  [0.5, 10],
+  [0.7, 5],
+  [0.85, 3],
+]
+
 /** Valores que se proponen en una serie vacía; se aceptan al marcarla como hecha. */
 export function proposedValues(
   sets: WorkoutSet[],
@@ -76,10 +83,11 @@ export function proposedValues(
   fallbackReps: number | null = null,
 ): { weight: number | null; reps: number | null } {
   if (sets[index]?.warmup) {
-    if (!suggestion?.weight) return { weight: null, reps: null }
+    const goal = sets.find((s) => !s.warmup)?.weight ?? suggestion?.weight
+    if (!goal) return { weight: null, reps: null }
+    const [share, reps] = WARMUP[Math.min(sets.slice(0, index).filter((s) => s.warmup).length, WARMUP.length - 1)]!
     const step = units === 'kg' ? 2.5 : 5
-    const half = Math.round(fromKg(suggestion.weight, units) / 2 / step) * step
-    return { weight: toKg(half, units), reps: 10 }
+    return { weight: toKg(Math.round((fromKg(goal, units) * share) / step) * step, units), reps }
   }
   // Lo que ya se ha hecho hoy pesa más que la sugerencia.
   const previous = sets.slice(0, index).findLast((s) => !s.warmup && s.reps !== null)
