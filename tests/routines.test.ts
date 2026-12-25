@@ -34,23 +34,26 @@ describe('generador', () => {
   const subsets = Array.from({ length: 2 ** extras.length }, (_, bits) => extras.filter((_, i) => bits & (1 << i)))
 
   it('cualquier combinación da días válidos con el material y el nivel pedidos', () => {
+    const wrong: string[] = []
     for (const equipment of subsets)
       for (const goal of ['fuerza', 'hipertrofia', 'perdida_grasa'] as const)
         for (const level of ['principiante', 'intermedio', 'avanzado'] as Level[])
           for (const days of [2, 3, 4, 5, 6]) {
             const result = generateRoutine({ goal, level, equipment, days })
+            // Son miles de rutinas: se juntan los fallos y se comprueba una vez, que es mucho más rápido.
             const label = `${goal} ${level} ${days} [${equipment}]`
-            expect(result.days.length, label).toBe(days)
+            if (result.days.length !== days) wrong.push(`${label}: ${result.days.length} días`)
             for (const d of result.days) {
               const ids = d.exercises.map((e) => e.exerciseId)
-              expect(ids.length, `${label} ${d.name}`).toBeGreaterThanOrEqual(4)
-              expect(new Set(ids).size, label).toBe(ids.length)
+              if (ids.length < 4) wrong.push(`${label} ${d.name}: ${ids.length} ejercicios`)
+              if (new Set(ids).size !== ids.length) wrong.push(`${label} ${d.name}: repetidos`)
               for (const id of ids) {
-                expect(known.has(id), id).toBe(true)
-                expect(['corporal', ...equipment], label).toContain(getExercise(id).equipment)
+                const { equipment: needed } = known.has(id) ? getExercise(id) : { equipment: null }
+                if (needed !== 'corporal' && !(needed && equipment.includes(needed))) wrong.push(`${label} ${d.name}: ${id}`)
               }
             }
           }
+    expect(wrong).toEqual([])
   })
   it('no propone peso muerto ni dominadas a principiantes', () => {
     const ids = generateRoutine({ goal: 'fuerza', level: 'principiante', equipment: extras, days: 4 }).days.flatMap((d) =>

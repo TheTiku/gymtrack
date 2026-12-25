@@ -49,7 +49,7 @@ export function NextWorkout({ quiet }: { quiet?: boolean }) {
   return (
     <section className={card}>
       <p className="text-muted">{trainedToday ? 'Próximo entreno' : 'Hoy toca'}</p>
-      <h2 className="text-3xl font-bold tracking-tight text-balance break-words">{day.name}</h2>
+      <h2 className="text-3xl font-bold tracking-tight text-balance break-words hyphens-auto">{day.name}</h2>
       <Button className="mt-4 min-h-16! text-xl" onClick={() => startDay(routine.id, day)}>
         <Play size={22} fill="currentColor" aria-hidden />
         Empezar

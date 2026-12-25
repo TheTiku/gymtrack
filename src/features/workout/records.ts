@@ -1,16 +1,20 @@
 import type { Units } from '@/features/profile/profile'
+import { MEASURE, measureOf } from '@/features/exercises/catalog'
 import { formatVolume, formatWeight } from '@/lib/units'
 import { workingSets, type Workout, type WorkingSet } from './model'
 import { estimate1RM } from './progression'
 
 export type RecordKind = 'peso' | 'reps' | 'volumen' | '1rm'
 
-export const RECORD_LABEL: Record<RecordKind, string> = {
+const RECORD_LABEL: Record<RecordKind, string> = {
   peso: 'Peso máximo',
   '1rm': 'Máximo estimado',
   reps: 'Más repeticiones',
   volumen: 'Peso total',
 }
+/** En los que se cuentan por tiempo, "Más tiempo" en vez de "Más repeticiones". */
+export const recordLabel = (kind: RecordKind, exerciseId: string) =>
+  kind === 'reps' ? MEASURE[measureOf(exerciseId)].record : RECORD_LABEL[kind]
 
 export interface PersonalRecord {
   exerciseId: string
@@ -22,8 +26,12 @@ export interface PersonalRecord {
 }
 
 /** "12 con 60 kg", "102,5 kg"… */
-export function formatRecord({ kind, value, set }: Pick<PersonalRecord, 'kind' | 'value' | 'set'>, units: Units) {
-  if (kind === 'reps') return set.weight > 0 ? `${value} con ${formatWeight(set.weight, units)}` : `${value} reps`
+export function formatRecord({ kind, value, set }: Pick<PersonalRecord, 'kind' | 'value' | 'set'>, units: Units, exerciseId: string) {
+  if (kind === 'reps') {
+    const measure = measureOf(exerciseId)
+    const count = measure === 'reps' && set.weight > 0 ? value : `${value} ${MEASURE[measure].short}`
+    return set.weight > 0 ? `${count} con ${formatWeight(set.weight, units)}` : count
+  }
   return kind === 'volumen' ? formatVolume(value, units) : formatWeight(Math.round(value * 10) / 10, units)
 }
 

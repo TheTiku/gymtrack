@@ -33,8 +33,7 @@ export function InstallRow() {
           </li>
         </ol>
         <p className="mt-5 text-sm text-pretty text-muted">
-          La app instalada guarda sus datos aparte de Safari. Si ya has apuntado algo sin cuenta, guarda antes una copia en
-          «Tus datos» y restáurala después en la app.
+          La primera vez que abras la app instalada, entra con tu correo y tu contraseña: tus datos aparecerán solos.
         </p>
       </Sheet>
     </>

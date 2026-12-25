@@ -3,7 +3,7 @@ import { ListPlus, Pencil, Repeat2, Trash2, X } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAccount } from '@/app/account'
 import { deleteRecord, updateRecord } from '@/db/local'
-import { getExercise } from '@/features/exercises/catalog'
+import { getExercise, MEASURE, measureOf } from '@/features/exercises/catalog'
 import { addSet, cleaned, patchEntry, patchSet, removeSet, repeatWorkout } from '@/features/workout/edits'
 import { REP_RANGE } from '@/features/workout/progression'
 import { createRoutine, routineFromWorkout } from '@/features/routines/model'
@@ -163,7 +163,7 @@ function WorkoutForm({ workout, onSave }: { workout: SavedWorkout; onSave: (work
                     />
                     <span className="text-sm text-muted">{units} ×</span>
                     <NumberInput
-                      label={`${name}, ${label}: repeticiones`}
+                      label={`${name}, ${label}: ${MEASURE[measureOf(entry.exerciseId)].word}`}
                       value={set.reps}
                       placeholder={null}
                       integer

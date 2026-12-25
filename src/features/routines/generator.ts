@@ -1,4 +1,4 @@
-import { getExercise, type Equipment } from '@/features/exercises/catalog'
+import { getExercise, HARD, measureOf, type Equipment } from '@/features/exercises/catalog'
 import type { Goal } from '@/features/profile/profile'
 import { newDay, newRoutineExercise, type Routine, type RoutineExercise } from './model'
 
@@ -17,33 +17,30 @@ export interface GeneratorOptions {
  * Se elige el primero que permitan el material y el nivel y que no se repita.
  */
 const CANDIDATES = {
-  press: '0042 0055 0066 0078 0077 0076 0050',
+  press: '0042 0055 0066 0078 0077 0076 g53 g24 0050',
   pressInclinado: '0043 0080 0081 0059 0075 0085 0054',
   apertura: '0048 0056 0060 0062 0050',
-  pressVertical: '0004 0031 0038',
+  pressVertical: '0004 g18 g19 0031 0038 g47 g55',
   lateral: '0018 0015 0016 0094',
-  posterior: '0035 0032 0017 0023 0020 0028',
-  tironVertical: '0087 0098 0096 0095 0090',
-  remo: '0026 0025 0024 0029 0086 0092',
-  rodilla: '0122 0127 0123 0130 0124 0155 0158',
-  rodillaFrontal: '0138 0123 0127 0152 0161 0158',
-  zancada: '0115 0114 0137 0129 0128 0121 0158',
-  cadera: '0118 0099 0107 0100 0103 0109 0105',
+  posterior: 'g16 0035 0032 0017 0023 g49 0020 0028',
+  tironVertical: '0087 0098 0096 0095 0090 g21',
+  remo: '0026 0025 0024 0029 g48 g50 0086 0092',
+  rodilla: '0122 0127 0123 0130 0124 g12 g13 0155 0158',
+  rodillaFrontal: '0138 0123 g09 0127 g12 0152 0161 g13 0158',
+  zancada: '0115 0114 0137 0129 0128 0121 g08 g14 g33 0158',
+  cadera: '0118 0099 0107 0100 g11 0103 0109 0105',
   cuadriceps: '0142 0143 0136 0155',
   isquios: '0117 0119 0120 0111',
-  gluteo: '0112 0109 0156 0111',
-  gemelo: '0282 0279 0273 0281 0276 0274 0275',
+  gluteo: 'g06 0112 0109 0156 g07 0111',
+  gemelo: '0282 0279 0273 0281 0276 g34 0274 0275',
   biceps: '0211 0224 0212 0226 0253 0214 0261',
   bicepsAlterno: '0227 0216 0239 0236 0243 0220',
   triceps: '0205 0206 0181 0210 0193 0162 0188',
   tricepsAlterno: '0193 0207 0173 0166 0172 0204 0171',
   abdomen: '0288 0287 0291 0284 0295 0296',
-  abdomenAlterno: '0021 0289 0292 0294 0291',
+  abdomenAlterno: 'g01 0021 0289 0292 0294 0291',
 } as const
 type Slot = keyof typeof CANDIDATES
-
-/** Exigen técnica o fuerza previas: no se proponen a principiantes. */
-const NOT_FOR_BEGINNERS = new Set(['0099', '0087', '0090', '0138', '0161', '0128', '0114', '0054', '0172', '0193', '0028', '0296'])
 
 const HEAVY: Slot[] = ['press', 'pressInclinado', 'pressVertical', 'tironVertical', 'remo', 'rodilla', 'rodillaFrontal', 'cadera']
 
@@ -104,7 +101,7 @@ export function generateRoutine(options: GeneratorOptions): Routine {
         const needs = getExercise(id).equipment
         return (
           (needs === 'corporal' || equipment.includes(needs)) &&
-          !(level === 'principiante' && NOT_FOR_BEGINNERS.has(id)) &&
+          !(level === 'principiante' && HARD.has(id)) &&
           !today.some((e) => e.exerciseId === id)
         )
       })
@@ -117,7 +114,9 @@ export function generateRoutine(options: GeneratorOptions): Routine {
       const [sets, low, high, rest] = heavy ? SCHEMES[goal].heavy : SCHEMES[goal].light
       // Sin peso, trabajar a 3-6 repeticiones no tiene sentido: se usa el rango ligero.
       const range: [number, number] =
-        getExercise(id).equipment === 'corporal' ? [Math.max(low, 8), Math.max(high, 15)] : [low, high]
+        measureOf(id) === 'segundos'
+          ? [20, 40]
+          : getExercise(id).equipment === 'corporal' ? [Math.max(low, 8), Math.max(high, 15)] : [low, high]
       today.push(newRoutineExercise(id, level === 'principiante' && heavy ? sets - 1 : sets, range, rest))
     }
     return newDay(name, today)

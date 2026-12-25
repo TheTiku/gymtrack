@@ -1,53 +1,61 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { BicepsFlexed, ChevronLeft, ChevronRight, Dumbbell, Flame, type LucideIcon } from 'lucide-react'
-import { useAccount } from '@/app/account'
-import { saveProfile, type Goal } from '@/features/profile/profile'
+import { BicepsFlexed, ChevronLeft, ChevronRight, Dumbbell, Flame, House, PersonStanding, Sprout, TrendingUp, Trophy, Warehouse, type LucideIcon } from 'lucide-react'
+import type { Goal } from '@/features/profile/profile'
+import type { Level } from '@/features/routines/generator'
 import type { Routine } from '@/features/routines/model'
 import { Button } from '@/ui/Button'
 import { Field } from '@/ui/Field'
-import { finishOnboarding } from './newUser'
+import type { Answers, Place } from './answers'
+import { routineFor } from './newUser'
 
-const GOALS: { value: Goal; label: string; icon: LucideIcon }[] = [
+type Choice<T> = { value: T; label: string; text?: string; icon?: LucideIcon }
+
+const GOALS: Choice<Goal>[] = [
   { value: 'hipertrofia', label: 'Ganar músculo', icon: BicepsFlexed },
   { value: 'perdida_grasa', label: 'Perder grasa', icon: Flame },
   { value: 'fuerza', label: 'Ganar fuerza', icon: Dumbbell },
 ]
-const DAYS = [2, 3, 4, 5]
-const STEPS = 3
+const LEVELS: Choice<Level>[] = [
+  { value: 'principiante', label: 'Estoy empezando', text: 'Ejercicios fáciles de aprender', icon: Sprout },
+  { value: 'intermedio', label: 'Ya entreno', text: 'Conozco los ejercicios básicos', icon: TrendingUp },
+  { value: 'avanzado', label: 'Tengo mucha experiencia', text: 'Más ejercicios y todos los detalles', icon: Trophy },
+]
+const PLACES: Choice<Place>[] = [
+  { value: 'gimnasio', label: 'En un gimnasio', text: 'Máquinas, barras y mancuernas', icon: Warehouse },
+  { value: 'casa', label: 'En casa con mancuernas', icon: House },
+  { value: 'nada', label: 'Sin material', text: 'Solo con mi cuerpo y algún apoyo', icon: PersonStanding },
+]
+const DAYS: Choice<number>[] = [2, 3, 4, 5].map((days) => ({ value: days, label: `${days} días`, text: days === 3 ? 'Lo mejor para empezar' : undefined }))
+const STEPS = 5
 
-/** Primera vez en la app: tres preguntas, una por pantalla, y sale con su rutina hecha. */
-export default function Onboarding({ onDone }: { onDone: () => void }) {
-  const { owner } = useAccount()
+interface Props {
+  /** Texto del botón final: antes de tener cuenta, crearla; con ella, entrar. */
+  finishLabel: string
+  finishText: string
+  onFinish: (answers: Answers) => void
+  onSkip: () => void
+  /** Volver desde la primera pregunta. */
+  onBack?: () => void
+}
+
+/** Entrada guiada: cinco preguntas, una por pantalla, y sale con su rutina hecha. */
+export default function Onboarding({ finishLabel, finishText, onFinish, onSkip, onBack }: Props) {
   const [step, setStep] = useState(1)
-  const [name, setName] = useState('')
-  const [goal, setGoal] = useState<Goal>('hipertrofia')
+  const [answers, setAnswers] = useState<Answers>({ name: '', goal: 'hipertrofia', level: 'principiante', place: 'gimnasio', days: 3 })
   const [routine, setRoutine] = useState<Routine | null>(null)
-  const busy = useRef(false)
+  const name = answers.name.trim()
 
-  async function finish(days: number) {
-    if (busy.current) return
-    busy.current = true
-    try {
-      setRoutine(await finishOnboarding(owner, { name: name.trim(), goal, days }))
-    } finally {
-      busy.current = false
-    }
-  }
-
-  async function skip() {
-    if (busy.current) return
-    busy.current = true
-    // Guardar el perfil, aunque sea vacío, hace que no se vuelva a preguntar.
-    await saveProfile(owner, { name: name.trim() })
-    onDone()
+  const answer = (patch: Partial<Answers>) => {
+    const next = { ...answers, ...patch }
+    setAnswers(next)
+    if (step === STEPS) setRoutine(routineFor(next))
+    else setStep(step + 1)
   }
 
   if (routine)
     return (
-      <Screen key="listo" title={name.trim() ? `Todo listo, ${name.trim()}` : 'Todo listo'}>
-        <p className="text-lg text-pretty text-muted">
-          Ya tienes tu rutina. Haz un entreno cada día que vayas al gimnasio; la app te dirá cuál toca.
-        </p>
+      <Screen key="listo" header={<BackRow onBack={() => setRoutine(null)} />} title={name ? `${name}, esta es tu rutina` : 'Esta es tu rutina'}>
+        <p className="text-lg text-pretty text-muted">Haz un entreno cada día que vayas a entrenar. La app te dirá cuál toca y cómo se hace cada ejercicio.</p>
         <ol className="mt-6 space-y-3">
           {routine.days.map((day, i) => (
             <li key={day.id} className="flex min-h-16 items-center gap-4 rounded-2xl bg-surface px-5 py-3">
@@ -61,35 +69,30 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
             </li>
           ))}
         </ol>
-        <Button className="mt-6 min-h-16! text-xl" onClick={onDone}>
-          Ir a Inicio
+        <Button className="mt-6 min-h-16! text-xl" onClick={() => onFinish({ ...answers, name })}>
+          {finishLabel}
         </Button>
-        <p className="mt-4 text-center text-pretty text-muted">Puedes cambiarla cuando quieras en Entrenar.</p>
+        <p className="mt-4 text-center text-pretty text-muted">{finishText}</p>
       </Screen>
     )
 
   const header = (
-    <div className="mb-6 flex min-h-12 items-center justify-between">
-      {step > 1 ? (
-        <button
-          type="button"
-          aria-label="Volver"
-          onClick={() => setStep(step - 1)}
-          className="-ml-3 grid size-12 place-items-center rounded-full"
-        >
-          <ChevronLeft size={26} aria-hidden />
-        </button>
-      ) : (
-        <span />
-      )}
-      <p className="text-muted">
-        Pregunta {step} de {STEPS}
-      </p>
-    </div>
+    <>
+      <BackRow onBack={step > 1 ? () => setStep(step - 1) : onBack}>
+        <p className="text-muted">
+          Pregunta {step} de {STEPS}
+        </p>
+      </BackRow>
+      <div className="mb-7 flex gap-1.5" aria-hidden>
+        {Array.from({ length: STEPS }, (_, i) => (
+          <span key={i} className={`h-1.5 flex-1 rounded-full ${i < step ? 'bg-accent' : 'bg-raised'}`} />
+        ))}
+      </div>
+    </>
   )
-  const skipButton = (
-    <Button variant="ghost" className="mt-4 text-muted!" onClick={() => void skip()}>
-      Ahora no
+  const skip = (
+    <Button variant="ghost" className="mt-4 text-muted!" onClick={onSkip}>
+      Saltar las preguntas
     </Button>
   )
 
@@ -102,50 +105,61 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
             setStep(2)
           }}
         >
-          <Field label="Tu nombre" autoComplete="given-name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
+          <Field
+            label="Tu nombre"
+            autoComplete="given-name"
+            maxLength={40}
+            value={answers.name}
+            onChange={(e) => setAnswers({ ...answers, name: e.target.value })}
+          />
           <Button type="submit" className="mt-6 min-h-16! text-xl">
             Seguir
           </Button>
         </form>
-        {skipButton}
+        {skip}
       </Screen>
     )
   if (step === 2)
     return (
       <Screen key="objetivo" header={header} title="¿Qué quieres conseguir?">
-        <div className="space-y-3">
-          {GOALS.map(({ value, label, icon: Icon }) => (
-            <Option
-              key={value}
-              onClick={() => {
-                setGoal(value)
-                setStep(3)
-              }}
-            >
-              <Icon size={28} className="shrink-0 text-accent-ink" aria-hidden />
-              <span className="flex-1 text-lg font-semibold">{label}</span>
-            </Option>
-          ))}
-        </div>
-        {skipButton}
+        <Options choices={GOALS} onChoose={(goal) => answer({ goal })} />
+        {skip}
+      </Screen>
+    )
+  if (step === 3)
+    return (
+      <Screen key="nivel" header={header} title="¿Cuánta experiencia tienes?">
+        <Options choices={LEVELS} onChoose={(level) => answer({ level })} />
+        {skip}
+      </Screen>
+    )
+  if (step === 4)
+    return (
+      <Screen key="lugar" header={header} title="¿Dónde vas a entrenar?">
+        <Options choices={PLACES} onChoose={(place) => answer({ place })} />
+        {skip}
       </Screen>
     )
   return (
     <Screen key="dias" header={header} title="¿Cuántos días a la semana puedes entrenar?">
-      <div className="space-y-3">
-        {DAYS.map((days) => (
-          <Option key={days} onClick={() => void finish(days)}>
-            <span className="flex-1">
-              <span className="block text-lg font-semibold">{days} días</span>
-              {days === 3 && <span className="block text-muted">Lo mejor para empezar</span>}
-            </span>
-          </Option>
-        ))}
-      </div>
-      {skipButton}
+      <Options choices={DAYS} onChoose={(days) => answer({ days })} />
+      {skip}
     </Screen>
   )
 }
+
+const BackRow = ({ onBack, children }: { onBack?: () => void; children?: ReactNode }) => (
+  <div className="mb-3 flex min-h-12 items-center justify-between">
+    {onBack ? (
+      <button type="button" aria-label="Volver" onClick={onBack} className="-ml-3 grid size-12 place-items-center rounded-full">
+        <ChevronLeft size={26} aria-hidden />
+      </button>
+    ) : (
+      <span />
+    )}
+    {children}
+  </div>
+)
 
 function Screen({ header, title, children }: { header?: ReactNode; title: string; children: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null)
@@ -165,13 +179,24 @@ function Screen({ header, title, children }: { header?: ReactNode; title: string
   )
 }
 
-const Option = ({ onClick, children }: { onClick: () => void; children: ReactNode }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className="flex min-h-20 w-full items-center gap-4 rounded-2xl bg-surface px-5 py-3 text-left transition active:scale-[0.98]"
-  >
-    {children}
-    <ChevronRight size={22} className="shrink-0 text-muted" aria-hidden />
-  </button>
-)
+function Options<T extends string | number>({ choices, onChoose }: { choices: Choice<T>[]; onChoose: (value: T) => void }) {
+  return (
+    <div className="space-y-3">
+      {choices.map(({ value, label, text, icon: Icon }) => (
+        <button
+          key={value}
+          type="button"
+          onClick={() => onChoose(value)}
+          className="flex min-h-20 w-full items-center gap-4 rounded-2xl bg-surface px-5 py-3 text-left transition active:scale-[0.98]"
+        >
+          {Icon && <Icon size={28} className="shrink-0 text-accent-ink" aria-hidden />}
+          <span className="flex-1">
+            <span className="block text-lg font-semibold">{label}</span>
+            {text && <span className="block text-pretty text-muted">{text}</span>}
+          </span>
+          <ChevronRight size={22} className="shrink-0 text-muted" aria-hidden />
+        </button>
+      ))}
+    </div>
+  )
+}

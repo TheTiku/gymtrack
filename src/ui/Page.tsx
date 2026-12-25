@@ -1,18 +1,26 @@
 import type { ReactNode } from 'react'
-import { ChevronLeft, type LucideIcon } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { ChevronLeft, CircleQuestionMark, type LucideIcon } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 
 export function Page({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <main className="enter mx-auto w-full max-w-lg px-5 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-40">
-      <header className="mb-6 flex min-h-11 items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+      {/* Con la letra muy grande, los botones bajan de línea en vez de salirse. */}
+      <header className="mb-6 flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h1 className="min-w-[7ch] flex-1 text-2xl font-bold tracking-tight">{title}</h1>
         {action}
       </header>
       {children}
     </main>
   )
 }
+
+/** Abre la ayuda por la parte que trata de esta pantalla. */
+export const HelpLink = ({ from }: { from: string }) => (
+  <Link to={`/ayuda?de=${from}`} aria-label="Ayuda" className="-mr-2 grid size-12 shrink-0 place-items-center rounded-full text-muted">
+    <CircleQuestionMark size={26} aria-hidden />
+  </Link>
+)
 
 export function BackButton({ to }: { to: string }) {
   const navigate = useNavigate()

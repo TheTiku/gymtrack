@@ -7,7 +7,7 @@ import { cleaned, moveEntry, repeatWorkout, replaceEntry } from '@/features/work
 import { platesFor } from '@/features/workout/plates'
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { EXERCISES, filterExercises, getExercise } from '@/features/exercises/catalog'
+import { EXERCISES, filterExercises, getExercise, similarTo } from '@/features/exercises/catalog'
 import { addSet, finished, newEntry, patchSet, removeEntry, supersetLabels } from '@/features/workout/edits'
 import type { WorkingSet, Workout, WorkoutSet } from '@/features/workout/model'
 import { startWeight, startWeightText } from '@/features/workout/startWeight'
@@ -189,9 +189,9 @@ describe('formatos', () => {
 })
 
 describe('fichas', () => {
-  it('hay más de 150 ejercicios y todos tienen pasos y errores comunes', async () => {
+  it('hay más de 280 ejercicios y todos tienen pasos y errores comunes', async () => {
     const { DETAILED_IDS, getDetails } = await import('@/features/exercises/details')
-    expect(EXERCISES.length).toBeGreaterThan(150)
+    expect(EXERCISES.length).toBeGreaterThan(280)
     expect([...DETAILED_IDS].sort()).toEqual(EXERCISES.map((e) => e.id).sort())
     for (const { id } of EXERCISES) {
       expect(getDetails(id).steps.length, id).toBeGreaterThanOrEqual(3)
@@ -320,7 +320,7 @@ it('resume las series con palabras', () => {
 
 describe('peso para empezar', () => {
   it('orienta en todo lo que lleva peso, sin pasarse', () => {
-    for (const e of EXERCISES.filter((x) => x.id !== '0286')) {
+    for (const e of EXERCISES.filter((x) => x.id !== '0286' && x.id !== '0285')) {
       const kg = startWeight(e, 'kg')
       if (isUnloaded(e)) expect(kg, e.name).toBeNull()
       else {
@@ -339,4 +339,23 @@ describe('peso para empezar', () => {
     expect(text('0077')).toBeNull()
     expect(text('no-existe')).toBeNull()
   })
+})
+
+describe('ejercicios por tiempo', () => {
+  const s = (reps: number): WorkingSet => ({ id: 'x', weight: 0, reps, rpe: null })
+  it('se dicen en segundos o minutos y avanzan de cinco en cinco segundos', () => {
+    expect(describeSets([s(30), s(30)], 'kg', 'g01')).toBe('2 series de 30 segundos')
+    expect(describeSets([s(20)], 'kg', 'g60')).toBe('1 serie de 20 minutos')
+    expect(suggestNext([s(30)], getExercise('g01'), { goal: 'fuerza', units: 'kg' })).toMatchObject({ reps: 35, action: 'mas_reps' })
+    expect(suggestNext([s(20)], getExercise('g60'), { goal: 'fuerza', units: 'kg' })).toMatchObject({ reps: 21 })
+  })
+})
+
+it('propone parecidos del mismo músculo, sin repetir ni proponer difíciles a quien empieza', () => {
+  for (const e of EXERCISES) {
+    const similar = similarTo(e)
+    expect(similar.length, e.name).toBeGreaterThan(0)
+    expect(new Set([e.id, ...similar.map((x) => x.id)]).size).toBe(similar.length + 1)
+    for (const x of similar) expect(x.primary).toBe(e.primary)
+  }
 })

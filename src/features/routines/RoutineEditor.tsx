@@ -14,11 +14,11 @@ import { CSS } from '@dnd-kit/utilities'
 import { GripVertical, Link2, Link2Off, Minus, Plus, Trash2 } from 'lucide-react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAccount } from '@/app/account'
-import { getExercise } from '@/features/exercises/catalog'
+import { getExercise, MEASURE, measureOf } from '@/features/exercises/catalog'
 import { ExerciseThumb } from '@/features/exercises/ExerciseImage'
 import { supersetLabels } from '@/features/workout/edits'
 import { ExercisePicker } from '@/features/workout/ExercisePicker'
-import { DEFAULT_REST } from '@/features/workout/progression'
+import { DEFAULT_REST, defaultRange, defaultSets } from '@/features/workout/progression'
 import { clock } from '@/lib/time'
 import { Button } from '@/ui/Button'
 import { Field } from '@/ui/Field'
@@ -26,7 +26,6 @@ import { Select } from '@/ui/Select'
 import { Sheet } from '@/ui/Sheet'
 import { formatReps, moveExercise, newDay, newRoutineExercise, saveRoutine, useRoutines, type RoutineDay, type RoutineExercise, type SavedRoutine } from './model'
 
-const DEFAULT_REPS = { fuerza: [3, 6], hipertrofia: [8, 12], perdida_grasa: [10, 15] } as const
 const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300]
 
 export default function RoutineEditor() {
@@ -137,7 +136,7 @@ function Editor({ initial }: { initial: SavedRoutine }) {
         onAdd={(ids) =>
           editExercises((list) => [
             ...list,
-            ...ids.map((id) => newRoutineExercise(id, 3, [...DEFAULT_REPS[profile.goal]], DEFAULT_REST[profile.goal])),
+            ...ids.map((id) => newRoutineExercise(id, defaultSets(id), defaultRange(id, profile.goal), DEFAULT_REST[profile.goal])),
           ])
         }
       />
@@ -262,6 +261,7 @@ function SortableExercise({ exercise, superset, onEdit }: { exercise: RoutineExe
           <span className="block leading-snug font-medium">{name}</span>
           <span className="block font-mono text-sm text-muted">
             {exercise.sets} × {formatReps(exercise.repRange)}
+            {measureOf(exercise.exerciseId) !== 'reps' && ` ${MEASURE[measureOf(exercise.exerciseId)].short}`}
             {exercise.restSeconds > 0 && `, ${clock(exercise.restSeconds)} min`}
           </span>
         </span>
@@ -279,11 +279,17 @@ interface SettingsProps {
 
 function ExerciseSettings({ exercise, hasNext, onChange, onRemove }: SettingsProps) {
   const [low, high] = exercise.repRange
+  const measure = measureOf(exercise.exerciseId)
+  // De segundo en segundo no se acabaría nunca.
+  const step = measure === 'segundos' ? 5 : 1
+  const [min, max] = [step, measure === 'segundos' ? 300 : measure === 'minutos' ? 120 : 50]
+  const word = MEASURE[measure].word[0]!.toUpperCase() + MEASURE[measure].word.slice(1)
+  const gender = measure === 'reps' ? 'a' : 'o'
   return (
     <div className="space-y-3">
       <Stepper label="Series" value={exercise.sets} min={1} max={10} onChange={(sets) => onChange({ sets })} />
-      <Stepper label="Repeticiones mínimas" value={low} min={1} max={50} onChange={(v) => onChange({ repRange: [v, Math.max(v, high)] })} />
-      <Stepper label="Repeticiones máximas" value={high} min={1} max={50} onChange={(v) => onChange({ repRange: [Math.min(low, v), v] })} />
+      <Stepper label={`${word} mínim${gender}s`} value={low} min={min} max={max} step={step} onChange={(v) => onChange({ repRange: [v, Math.max(v, high)] })} />
+      <Stepper label={`${word} máxim${gender}s`} value={high} min={min} max={max} step={step} onChange={(v) => onChange({ repRange: [Math.min(low, v), v] })} />
       <div className="flex items-center justify-between gap-4">
         <span className="font-medium">Descanso</span>
         <Select
@@ -318,22 +324,23 @@ interface StepperProps {
   value: number
   min: number
   max: number
+  step?: number
   onChange: (value: number) => void
 }
 
-function Stepper({ label, value, min, max, onChange }: StepperProps) {
+function Stepper({ label, value, min, max, step = 1, onChange }: StepperProps) {
   const button = 'grid size-11 place-items-center rounded-xl bg-raised transition active:scale-95 disabled:opacity-40'
   return (
     <div role="group" aria-label={label} className="flex items-center justify-between gap-4">
       <span className="font-medium">{label}</span>
       <span className="flex items-center gap-1">
-        <button type="button" aria-label="Menos" disabled={value <= min} onClick={() => onChange(value - 1)} className={button}>
+        <button type="button" aria-label="Menos" disabled={value <= min} onClick={() => onChange(Math.max(min, value - step))} className={button}>
           <Minus size={20} aria-hidden />
         </button>
         <span className="w-12 text-center font-mono text-lg font-bold" aria-live="polite">
           {value}
         </span>
-        <button type="button" aria-label="Más" disabled={value >= max} onClick={() => onChange(value + 1)} className={button}>
+        <button type="button" aria-label="Más" disabled={value >= max} onClick={() => onChange(Math.min(max, value + step))} className={button}>
           <Plus size={20} aria-hidden />
         </button>
       </span>

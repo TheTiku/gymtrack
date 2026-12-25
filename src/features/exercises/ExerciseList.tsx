@@ -30,7 +30,7 @@ export function ExerciseList({ onPick, isSelected, trailing, initialMuscle }: Pr
   const favorites = query.trim() ? [] : used.flatMap((id) => found.find((e) => e.id === id) ?? []).slice(0, FAVORITES)
 
   const row = (exercise: Exercise) => (
-    <li key={exercise.id}>
+    <li key={exercise.id} className="[contain-intrinsic-size:auto_4.5rem] [content-visibility:auto]">
       <button
         type="button"
         aria-pressed={isSelected?.(exercise.id)}

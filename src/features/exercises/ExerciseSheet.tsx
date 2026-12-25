@@ -1,32 +1,43 @@
-import { useEffect, useState } from 'react'
-import { ChartLine, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ChartLine, ChevronRight, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAccount } from '@/app/account'
 import { sessionsOf, useWorkouts } from '@/features/workout/model'
 import { SetSummary } from '@/features/workout/SetSummary'
 import { Sheet } from '@/ui/Sheet'
 import type { ExerciseDetails } from './details'
-import { EQUIPMENT, MUSCLES, type Exercise } from './catalog'
-import { ExerciseFigures } from './ExerciseImage'
+import { difficultyOf, similarTo, EQUIPMENT, MUSCLES, type Exercise } from './catalog'
+import { ExerciseFigures, ExerciseThumb } from './ExerciseImage'
 
 export function ExerciseSheet({ exercise, onClose }: { exercise: Exercise | null; onClose: () => void }) {
+  // Al tocar uno parecido se ve en la misma hoja.
+  const [other, setOther] = useState<Exercise | null>(null)
+  useEffect(() => setOther(null), [exercise])
+  const shown = exercise && (other ?? exercise)
   return (
-    <Sheet open={exercise !== null} title={exercise?.name ?? ''} onClose={onClose}>
-      {exercise && <Details exercise={exercise} />}
+    <Sheet open={exercise !== null} title={shown?.name ?? ''} onClose={onClose}>
+      {shown && <Details key={shown.id} exercise={shown} onShow={setOther} />}
     </Sheet>
   )
 }
 
-function Details({ exercise }: { exercise: Exercise }) {
+function Details({ exercise, onShow }: { exercise: Exercise; onShow: (exercise: Exercise) => void }) {
+  const top = useRef<HTMLDivElement>(null)
+  // Con llaves: scrollTo devuelve una promesa en navegadores recientes.
+  useEffect(() => {
+    top.current?.closest('dialog')?.scrollTo(0, 0)
+  }, [])
   const { owner, profile } = useAccount()
   const last = sessionsOf(exercise.id, useWorkouts(owner) ?? [])[0]
   const rows = [
     ['Trabaja sobre todo', MUSCLES[exercise.primary]],
     ['También trabaja', exercise.secondary.map((m) => MUSCLES[m]).join(', ') || 'Nada más'],
     ['Material', EQUIPMENT[exercise.equipment]],
+    ['Dificultad', difficultyOf(exercise)],
   ]
   return (
     <>
+      <div ref={top} />
       <ExerciseFigures id={exercise.id} name={exercise.name} />
       <HowTo id={exercise.id} />
       <dl className="mt-6 divide-y divide-line">
@@ -38,7 +49,7 @@ function Details({ exercise }: { exercise: Exercise }) {
         ))}
         <div className="flex justify-between gap-6 py-3">
           <dt className="shrink-0 text-muted">La última vez</dt>
-          <dd className="text-right">{last ? <SetSummary sets={last} units={profile.units} /> : 'Aún no lo has hecho'}</dd>
+          <dd className="text-right">{last ? <SetSummary sets={last} units={profile.units} id={exercise.id} /> : 'Aún no lo has hecho'}</dd>
         </div>
       </dl>
       {last && (
@@ -47,6 +58,21 @@ function Details({ exercise }: { exercise: Exercise }) {
           Ver progreso
         </Link>
       )}
+      <h3 className="mt-6 font-semibold">Ejercicios parecidos</h3>
+      <ul className="divide-y divide-line">
+        {similarTo(exercise).map((e) => (
+          <li key={e.id}>
+            <button type="button" onClick={() => onShow(e)} className="flex min-h-16 w-full items-center gap-3 py-2 text-left">
+              <ExerciseThumb id={e.id} className="size-12" />
+              <span className="min-w-0 flex-1">
+                <span className="block leading-snug font-medium">{e.name}</span>
+                <span className="block text-sm text-muted">{EQUIPMENT[e.equipment]}</span>
+              </span>
+              <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden />
+            </button>
+          </li>
+        ))}
+      </ul>
     </>
   )
 }

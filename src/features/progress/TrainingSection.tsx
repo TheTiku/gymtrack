@@ -5,7 +5,7 @@ import { useAccount } from '@/app/account'
 import { getExercise } from '@/features/exercises/catalog'
 import { ExerciseThumb } from '@/features/exercises/ExerciseImage'
 import { useWorkouts } from '@/features/workout/model'
-import { formatRecord, RECORD_LABEL } from '@/features/workout/records'
+import { formatRecord, recordLabel } from '@/features/workout/records'
 import { shortDate } from '@/lib/time'
 import { Button } from '@/ui/Button'
 import { EmptyState } from '@/ui/Page'
@@ -43,10 +43,10 @@ export function TrainingSection() {
                   <span className="min-w-0 flex-1">
                     <span className="block leading-snug font-medium">{getExercise(r.exerciseId).name}</span>
                     <span className="block text-sm text-muted">
-                      {RECORD_LABEL[r.kind]}, {shortDate(r.at)}
+                      {recordLabel(r.kind, r.exerciseId)}, {shortDate(r.at)}
                     </span>
                   </span>
-                  <span className="shrink-0 font-mono text-sm font-bold">{formatRecord(r, profile.units)}</span>
+                  <span className="shrink-0 font-mono text-sm font-bold">{formatRecord(r, profile.units, r.exerciseId)}</span>
                 </Link>
               </li>
             ))}

@@ -1,13 +1,14 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { AuthScreen } from '@/features/auth/AuthScreen'
 import { NewPasswordScreen } from '@/features/auth/NewPasswordScreen'
 import { isGuest, sessionStore } from '@/features/auth/session'
 import { WelcomeScreen } from '@/features/auth/WelcomeScreen'
 import { WorkoutDetailScreen } from '@/features/history/WorkoutDetailScreen'
 import { HomeScreen } from '@/features/home/HomeScreen'
-import { isNewUser } from '@/features/onboarding/newUser'
-import { useProfile } from '@/features/profile/profile'
+import { saveAnswers } from '@/features/onboarding/answers'
+import { finishOnboarding, prepareUser } from '@/features/onboarding/newUser'
+import { saveProfile, useProfile } from '@/features/profile/profile'
 import { ProfileScreen } from '@/features/profile/ProfileScreen'
 import { ExerciseProgressScreen } from '@/features/progress/ExerciseProgressScreen'
 import { ProgressScreen } from '@/features/progress/ProgressScreen'
@@ -15,6 +16,7 @@ import { TrainScreen } from '@/features/train/TrainScreen'
 import { LiveWorkoutScreen } from '@/features/workout/LiveWorkoutScreen'
 import { loadDraft, unloadDraft } from '@/features/workout/session'
 import { saveImagesForOffline } from '@/lib/pwa'
+import { isCloudConfigured } from '@/lib/supabase'
 import { applyTheme, onSystemThemeChange } from '@/lib/theme'
 import { BannerHost } from '@/ui/Banner'
 import { RoutineScreen, TemplateScreen } from '@/features/routines/RoutineScreen'
@@ -33,16 +35,19 @@ const GeneratorScreen = lazy(() => import('@/features/routines/GeneratorScreen')
 // Alimentos, platos y planes solo hacen falta al entrar en Dietas.
 const DietScreen = lazy(() => import('@/features/diet/DietScreen'))
 const DietRoutes = lazy(() => import('@/features/diet/DietRoutes'))
+const HelpScreen = lazy(() => import('@/features/help/HelpScreen'))
 const DataScreen = lazy(() => import('@/features/backup/DataScreen'))
 
 // HashRouter: GitHub Pages no redirige rutas desconocidas a index.html.
 export function App() {
   const { account, recovering } = sessionStore.use()
+  // La cuenta es obligatoria. Quien ya usaba la app sin ella conserva sus datos, que pasan a la cuenta al crearla.
+  const needsAccount = isCloudConfigured && account !== null && isGuest(account)
   return (
     <ErrorScreen>
       <HashRouter>
         <ScrollToTop />
-        {recovering ? <NewPasswordScreen /> : account ? <SignedInApp owner={account.owner} /> : <SignedOutApp />}
+        {recovering ? <NewPasswordScreen /> : account && !needsAccount ? <SignedInApp owner={account.owner} /> : <SignedOutApp hasData={needsAccount} />}
       </HashRouter>
     </ErrorScreen>
   )
@@ -57,15 +62,39 @@ function ScrollToTop() {
   return null
 }
 
-const SignedOutApp = () => (
+const SignedOutApp = ({ hasData }: { hasData: boolean }) => (
   <UpdateGate>
-    <Routes>
-      <Route path="/" element={<WelcomeScreen />} />
-      <Route path="/acceso" element={<AuthScreen />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <Suspense fallback={null}>
+      <Routes>
+        <Route path="/" element={<WelcomeScreen hasData={hasData} />} />
+        <Route path="/empezar" element={<GuidedStart />} />
+        <Route path="/acceso" element={<AuthScreen />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   </UpdateGate>
 )
+
+/** Las preguntas, antes de crear la cuenta: la rutina se guarda al entrar en ella. */
+function GuidedStart() {
+  const navigate = useNavigate()
+  const next = '/acceso?modo=crear'
+  return (
+    <Onboarding
+      finishLabel="Crear mi cuenta"
+      finishText="Último paso: así tu rutina queda guardada y la tendrás en cualquier móvil."
+      onBack={() => navigate('/')}
+      onFinish={(answers) => {
+        saveAnswers(answers)
+        navigate(next)
+      }}
+      onSkip={() => {
+        saveAnswers({ skipped: true })
+        navigate(next)
+      }}
+    />
+  )
+}
 
 function SignedInApp({ owner }: { owner: string }) {
   const profile = useProfile(owner)
@@ -75,7 +104,7 @@ function SignedInApp({ owner }: { owner: string }) {
   useEffect(() => {
     let current = true
     setStage('loading')
-    void Promise.all([loadDraft(owner), isNewUser(owner)]).then(([, isNew]) => current && setStage(isNew ? 'new' : 'ready'))
+    void Promise.all([loadDraft(owner), prepareUser(owner)]).then(([, isNew]) => current && setStage(isNew ? 'new' : 'ready'))
     return () => {
       current = false
       unloadDraft()
@@ -98,7 +127,12 @@ function SignedInApp({ owner }: { owner: string }) {
       <UpdateGate>
         <BannerHost />
         <Suspense fallback={null}>
-          {stage === 'new' ? <Onboarding onDone={() => setStage('ready')} /> : <Routes>
+          {stage === 'new' ? <Onboarding
+            finishLabel="Ir a Inicio"
+            finishText="Puedes cambiarla cuando quieras en Entrenar."
+            onFinish={(answers) => void finishOnboarding(owner, answers).then(() => setStage('ready'))}
+            onSkip={() => void saveProfile(owner, {}).then(() => setStage('ready'))}
+          /> : <Routes>
             <Route element={<TabLayout />}>
               <Route index element={<HomeScreen />} />
               <Route path="/entrenar" element={<TrainScreen />} />
@@ -114,6 +148,7 @@ function SignedInApp({ owner }: { owner: string }) {
             <Route path="/plantilla/:id" element={<TemplateScreen />} />
             <Route path="/generar" element={<GeneratorScreen />} />
             <Route path="/dietas/*" element={<DietRoutes />} />
+            <Route path="/ayuda" element={<HelpScreen />} />
             <Route path="/perfil" element={<ProfileScreen />} />
             <Route path="/perfil/datos" element={<DataScreen />} />
             {(isGuest(account) || expired) && <Route path="/acceso" element={<AuthScreen />} />}

@@ -1,12 +1,12 @@
 import { Award, Trophy } from 'lucide-react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAccount } from '@/app/account'
-import { getExercise } from '@/features/exercises/catalog'
+import { getExercise, MEASURE, measureOf } from '@/features/exercises/catalog'
 import { ExerciseThumb } from '@/features/exercises/ExerciseImage'
 import { supersetLabels } from '@/features/workout/edits'
 import { previousLike, useWorkouts, workingSets, workoutTotals } from '@/features/workout/model'
 import { SetSummary } from '@/features/workout/SetSummary'
-import { mainRecords, findRecords, formatRecord, RECORD_LABEL } from '@/features/workout/records'
+import { mainRecords, findRecords, formatRecord, recordLabel } from '@/features/workout/records'
 import { reachedWith } from '@/features/progress/achievements'
 import { useGoals } from '@/features/progress/goals'
 import type { Units } from '@/features/profile/profile'
@@ -54,7 +54,8 @@ export function WorkoutDetailScreen() {
         {[
           ['Duración', duration(totals.ms)],
           ['Series', String(totals.sets)],
-          ['Peso total', formatVolume(totals.volume, units)],
+          // Con solo cardio o ejercicios sin peso no hay nada que sumar.
+          ...(totals.volume > 0 ? [['Peso total', formatVolume(totals.volume, units)]] : []),
         ].map(([label, value]) => (
           <div key={label} className="flex flex-col-reverse px-1">
             <dt className="text-sm text-muted">{label}</dt>
@@ -92,10 +93,10 @@ export function WorkoutDetailScreen() {
             {records.map((r) => (
               <li key={`${r.exerciseId}-${r.kind}`} className="flex justify-between gap-4">
                 <span>
-                  {getExercise(r.exerciseId).name}: {RECORD_LABEL[r.kind].toLowerCase()}
+                  {getExercise(r.exerciseId).name}: {recordLabel(r.kind, r.exerciseId).toLowerCase()}
                 </span>
                 <span className="shrink-0 font-mono font-bold">
-                  {formatRecord(r, units)}
+                  {formatRecord(r, units, r.exerciseId)}
                 </span>
               </li>
             ))}
@@ -124,7 +125,7 @@ export function WorkoutDetailScreen() {
                   <h2 className="font-semibold">{exercise.name}</h2>
                   {!expert && (
                     <p className="text-muted">
-                      <SetSummary sets={working} units={units} />
+                      <SetSummary sets={working} units={units} id={entry.exerciseId} />
                       {warmups > 0 && `${working.length ? ' y ' : ''}${warmups} de calentamiento`}
                     </p>
                   )}
@@ -135,7 +136,7 @@ export function WorkoutDetailScreen() {
                   <li key={set.id} className="flex min-h-10 items-center gap-4">
                     <span className="w-28 text-sm text-muted">{set.warmup ? 'Calentamiento' : `Serie ${++number}`}</span>
                     <span className="flex-1 font-mono font-semibold">
-                      {set.weight ? `${formatWeight(set.weight, units)} × ${set.reps}` : `${set.reps} reps`}
+                      {set.weight ? `${formatWeight(set.weight, units)} × ${set.reps}` : `${set.reps} ${MEASURE[measureOf(entry.exerciseId)].short}`}
                     </span>
                     {set.rpe !== null && (
                       <span className="font-mono text-sm text-muted">RPE {String(set.rpe).replace('.', ',')}</span>

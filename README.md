@@ -14,7 +14,7 @@ npm test
 npm run build    # comprueba tipos y genera dist/
 ```
 
-Sin configurar nada, la app funciona en modo «sin cuenta». Para activar las cuentas, copia
+La app pide crear una cuenta. Sin configurar Supabase se puede usar solo en el dispositivo; para activar las cuentas, copia
 `.env.example` como `.env.local` y sigue [docs/supabase.md](docs/supabase.md).
 
 Guías: [publicar en GitHub Pages](docs/publicar.md) y [recordatorios de entreno](docs/recordatorios.md).
@@ -45,4 +45,5 @@ edición más reciente. Al cerrar sesión se borran del dispositivo los datos de
 ## Licencias
 
 Ilustraciones de ejercicios (`public/exercises`): [Everkinetic](https://github.com/everkinetic/data), de Greg Priday,
-con licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es).
+con licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es), optimizadas con SVGO.
+Las que empiezan por `g` son propias y se generan con `node scripts/figuras.mjs`.

@@ -27,6 +27,8 @@ export interface Profile {
   bars?: Record<string, number>
   /** Enseña al entrenar el esfuerzo (RPE) y los discos, y más medidas en las gráficas. Sin él, lo básico. */
   expert?: boolean
+  /** Ya no quiere ver la tarjeta de primeros pasos de Inicio. */
+  firstStepsHidden?: boolean
   /** Lo lee también supabase/reminders.sql: no cambies su forma sin cambiarlo allí. */
   reminder?: Reminder
 }

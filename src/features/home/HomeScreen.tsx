@@ -4,7 +4,8 @@ import { useAccount } from '@/app/account'
 import { Avatar } from '@/features/profile/Avatar'
 import { NextWorkout } from '@/features/routines/NextWorkout'
 import { useWorkouts } from '@/features/workout/model'
-import { Page } from '@/ui/Page'
+import { HelpLink, Page } from '@/ui/Page'
+import { FirstSteps } from './FirstSteps'
 import { greeting } from './greeting'
 import { WeekSummary } from './WeekSummary'
 
@@ -19,13 +20,17 @@ export function HomeScreen() {
     <Page
       title={greeting(profile.name)}
       action={
-        <Link to="/perfil" aria-label="Perfil" className="shrink-0 rounded-full">
-          <Avatar profile={profile} className="size-12" />
-        </Link>
+        <div className="flex shrink-0 items-center gap-3">
+          <HelpLink from="empezar" />
+          <Link to="/perfil" aria-label="Perfil" className="rounded-full">
+            <Avatar profile={profile} className="size-12" />
+          </Link>
+        </div>
       }
     >
       <div className="space-y-4">
         <NextWorkout />
+        <FirstSteps workouts={workouts} />
         <WeekSummary workouts={workouts} />
         {/* Aparte: los platos y alimentos no hacen falta para abrir la app. */}
         <Suspense fallback={null}>

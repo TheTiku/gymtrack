@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { ArrowDown, ArrowLeftRight, ArrowUp, Check, ChevronRight, EllipsisVertical, Flame, Link2, Link2Off, NotebookPen, Plus, Trash2, TrendingUp } from 'lucide-react'
 import { useAccount } from '@/app/account'
-import { getExercise, isUnloaded } from '@/features/exercises/catalog'
+import { getExercise, isUnloaded, MEASURE, measureOf, type Measure } from '@/features/exercises/catalog'
 import { ExerciseThumb } from '@/features/exercises/ExerciseImage'
 import { ExerciseList } from '@/features/exercises/ExerciseList'
 import type { Units } from '@/features/profile/profile'
@@ -24,6 +24,9 @@ const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300]
 const RPE_OPTIONS = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10]
 const COLUMNS = {
   simple: 'grid grid-cols-[2.25rem_1fr_1fr_3.25rem] items-center gap-2',
+  // El cardio no lleva peso.
+  simpleCardio: 'grid grid-cols-[2.25rem_1fr_3.25rem] items-center gap-2',
+  expertCardio: 'grid grid-cols-[2.25rem_1fr_3.5rem_3rem] items-center gap-1.5',
   expert: 'grid grid-cols-[2.25rem_1fr_1fr_3.5rem_3rem] items-center gap-1.5',
 }
 
@@ -44,8 +47,10 @@ export interface ExerciseCardProps {
 export function ExerciseCard({ entry, superset, hasNext, canMoveUp, canMoveDown, last, note, onShowExercise, onToggleSet }: ExerciseCardProps) {
   const { profile } = useAccount()
   const { units, expert = false } = profile
-  const columns = COLUMNS[expert ? 'expert' : 'simple']
   const exercise = getExercise(entry.exerciseId)
+  const measure = measureOf(exercise.id)
+  const cardio = exercise.primary === 'cardio'
+  const columns = COLUMNS[`${expert ? 'expert' : 'simple'}${cardio ? 'Cardio' : ''}`]
   const suggestion = suggestNext(last ?? [], exercise, profile, entry.repRange)
   // Solo la primera vez, y no a quien ya pide todo el detalle.
   const startHint = last || expert ? null : startWeightText(exercise, units)
@@ -87,10 +92,10 @@ export function ExerciseCard({ entry, superset, hasNext, canMoveUp, canMoveDown,
       <div className="mt-3 space-y-1.5 px-1 text-pretty">
         {last ? (
           <p className="text-muted">
-            La última vez: <SetSummary sets={last} units={units} />
+            La última vez: <SetSummary sets={last} units={units} id={exercise.id} />
           </p>
         ) : (
-          entry.repRange && <p className="text-muted">Haz {formatReps(entry.repRange).replace('-', ' a ')} repeticiones en cada serie</p>
+          entry.repRange && <p className="text-muted">Haz {formatReps(entry.repRange).replace('-', ' a ')} {MEASURE[measure].word} en cada serie</p>
         )}
         {startHint && <p>{startHint}</p>}
         {note && (
@@ -101,15 +106,15 @@ export function ExerciseCard({ entry, superset, hasNext, canMoveUp, canMoveDown,
         {suggestion && (
           <p className="flex items-start gap-2 font-semibold text-accent-ink">
             <TrendingUp size={20} className="mt-0.5 shrink-0" aria-hidden />
-            {suggestionText(suggestion, units)}
+            {suggestionText(suggestion, units, measure)}
           </p>
         )}
       </div>
 
       <div className={`${columns} mt-4 mb-1.5 text-center text-sm text-muted`} aria-hidden>
         <span />
-        <span>{bodyweight ? `Extra (${units})` : `Peso (${units})`}</span>
-        <span>{expert ? 'Reps' : 'Repeticiones'}</span>
+        {!cardio && <span>{bodyweight ? `Extra (${units})` : `Peso (${units})`}</span>}
+        <span className="first-letter:uppercase">{expert && measure === 'reps' ? 'Reps' : MEASURE[measure].word}</span>
         {expert && <span>RPE</span>}
         <span>Hecha</span>
       </div>
@@ -121,6 +126,9 @@ export function ExerciseCard({ entry, superset, hasNext, canMoveUp, canMoveDown,
             number={entry.sets.slice(0, index + 1).filter((s) => !s.warmup).length}
             proposed={propose(index)}
             weightOptional={bodyweight}
+            measure={measure}
+            cardio={cardio}
+            columns={columns}
             units={units}
             expert={expert}
             onChange={(patch) => editWorkout((w) => patchSet(w, entry.id, set.id, patch))}
@@ -256,8 +264,8 @@ export function ExerciseCard({ entry, superset, hasNext, canMoveUp, canMoveDown,
   )
 }
 
-function suggestionText({ weight, reps, action }: Suggestion, units: Units) {
-  const target = weight > 0 ? `${formatWeight(weight, units)} × ${reps}` : `${reps} repeticiones`
+function suggestionText({ weight, reps, action }: Suggestion, units: Units, measure: Measure) {
+  const target = weight > 0 ? `${formatWeight(weight, units)} × ${reps}` : `${reps} ${MEASURE[measure].word}`
   if (action === 'mas_peso') return `Hoy sube el peso: ${target}`
   if (action === 'mas_reps') return `Hoy intenta ${target}`
   return `Hoy repite ${target}`
@@ -312,6 +320,9 @@ interface SetRowProps {
   number: number
   proposed: { weight: number | null; reps: number | null }
   weightOptional: boolean
+  measure: Measure
+  cardio: boolean
+  columns: string
   units: Units
   expert: boolean
   onChange: (patch: Partial<WorkoutSet>) => void
@@ -319,7 +330,7 @@ interface SetRowProps {
   onMenu: () => void
 }
 
-function SetRow({ set, number, proposed, weightOptional, units, expert, onChange, onToggle, onMenu }: SetRowProps) {
+function SetRow({ set, number, proposed, weightOptional, measure, cardio, columns, units, expert, onChange, onToggle, onMenu }: SetRowProps) {
   const weightRef = useRef<HTMLInputElement>(null)
   const repsRef = useRef<HTMLInputElement>(null)
   const name = set.warmup ? 'Calentamiento' : `Serie ${number}`
@@ -338,7 +349,7 @@ function SetRow({ set, number, proposed, weightOptional, units, expert, onChange
   }
 
   return (
-    <li className={`${COLUMNS[expert ? 'expert' : 'simple']} rounded-xl transition-colors ${set.done ? 'bg-accent/15' : ''}`}>
+    <li className={`${columns} rounded-xl transition-colors ${set.done ? 'bg-accent/15' : ''}`}>
       <button
         type="button"
         onClick={onMenu}
@@ -347,7 +358,7 @@ function SetRow({ set, number, proposed, weightOptional, units, expert, onChange
       >
         {set.warmup ? 'C' : number}
       </button>
-      <NumberInput
+      {!cardio && <NumberInput
         ref={weightRef}
         label={`${name}: peso en ${units}`}
         value={set.weight === null ? null : fromKg(set.weight, units)}
@@ -357,10 +368,10 @@ function SetRow({ set, number, proposed, weightOptional, units, expert, onChange
           setMissing(null)
           onChange(value === null ? { weight: null, done: set.done && weightOptional } : { weight: toKg(value, units) })
         }}
-      />
+      />}
       <NumberInput
         ref={repsRef}
-        label={`${name}: repeticiones`}
+        label={`${name}: ${MEASURE[measure].word}`}
         value={set.reps}
         placeholder={proposed.reps}
         integer
@@ -394,7 +405,7 @@ function SetRow({ set, number, proposed, weightOptional, units, expert, onChange
       </button>
       {missing && (
         <p className="col-span-full px-1 pb-1.5 font-medium text-accent-ink" role="alert">
-          {missing === 'weight' ? 'Escribe antes el peso que has levantado.' : 'Escribe antes cuántas repeticiones has hecho.'}
+          {missing === 'weight' ? 'Escribe antes el peso que has levantado.' : `Escribe antes ${measure === 'reps' ? 'cuántas' : 'cuántos'} ${MEASURE[measure].word} has hecho.`}
         </p>
       )}
     </li>

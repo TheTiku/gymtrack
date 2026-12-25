@@ -2,7 +2,7 @@ import { CalendarDays, ChevronRight, SlidersHorizontal, Sparkles, Utensils, type
 import { Link, useNavigate } from 'react-router-dom'
 import { useAccount } from '@/app/account'
 import { Button } from '@/ui/Button'
-import { Page } from '@/ui/Page'
+import { HelpLink, Page } from '@/ui/Page'
 import { DaySection } from './DaySection'
 import { currentPlan, useDiet, useMealPlans } from './store'
 
@@ -16,7 +16,7 @@ export default function DietScreen() {
 
   if (!diet.targets)
     return (
-      <Page title="Dietas">
+      <Page title="Dietas" action={<HelpLink from="comida" />}>
         <section className="rounded-3xl bg-surface p-5">
           <Utensils size={28} className="mb-3 text-accent-ink" aria-hidden />
           <h2 className="text-2xl font-bold">¿Cuánto deberías comer?</h2>
@@ -33,7 +33,7 @@ export default function DietScreen() {
 
   const plan = currentPlan(plans, profile)
   return (
-    <Page title="Dietas">
+    <Page title="Dietas" action={<HelpLink from="comida" />}>
       {!plan && (
         <section className="mb-3 rounded-2xl bg-surface p-5">
           <h2 className="text-lg font-semibold">¿No sabes qué comer?</h2>

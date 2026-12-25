@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { ChevronDown, Dumbbell, Plus } from 'lucide-react'
+import { lazy, Suspense, useMemo, useState } from 'react'
+import { ChevronDown, CircleQuestionMark, Dumbbell, Plus } from 'lucide-react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useAccount } from '@/app/account'
 import { getExercise, type Exercise } from '@/features/exercises/catalog'
@@ -7,6 +7,7 @@ import { ExerciseSheet } from '@/features/exercises/ExerciseSheet'
 import { vibrate } from '@/lib/notify'
 import { clock, useNow } from '@/lib/time'
 import { useWakeLock } from '@/lib/wakeLock'
+import { Sheet } from '@/ui/Sheet'
 import { showBanner } from '@/ui/Banner'
 import { Button } from '@/ui/Button'
 import { EmptyState } from '@/ui/Page'
@@ -15,10 +16,12 @@ import { ExerciseCard, type ExerciseCardProps } from './ExerciseCard'
 import { ExercisePicker } from './ExercisePicker'
 import { FinishSheet } from './FinishSheet'
 import { lastNote, sessionsOf, useWorkouts, type Workout, type WorkoutSet } from './model'
-import { DEFAULT_REST } from './progression'
-import { findRecords, formatRecord, mainRecords, RECORD_LABEL, type PersonalRecord } from './records'
+import { DEFAULT_REST, defaultSets } from './progression'
+import { findRecords, formatRecord, mainRecords, recordLabel, type PersonalRecord } from './records'
 import { RestBar } from './RestBar'
 import { editWorkout, setRest, startRest, useDraft } from './session'
+
+const HelpTopic = lazy(() => import('@/features/help/HelpTopic'))
 
 export function LiveWorkoutScreen() {
   const { owner, profile } = useAccount()
@@ -26,6 +29,7 @@ export function LiveWorkoutScreen() {
   const history = useWorkouts(owner)
   const navigate = useNavigate()
   const [picking, setPicking] = useState(false)
+  const [helping, setHelping] = useState(false)
   const [finishing, setFinishing] = useState(false)
   const [shown, setShown] = useState<Exercise | null>(null)
   // Repasar todo el historial en cada tecla se nota en móviles lentos: una vez por ejercicio basta.
@@ -49,7 +53,7 @@ export function LiveWorkoutScreen() {
     const entries = ids.map((id) => {
       // Se repite lo de la última vez: mismo descanso y número de series.
       const last = history?.flatMap((w) => w.exercises).find((e) => e.exerciseId === id)
-      const setCount = last?.sets.filter((s) => !s.warmup).length || 3
+      const setCount = last?.sets.filter((s) => !s.warmup).length || defaultSets(id)
       return newEntry(id, last?.restSeconds ?? DEFAULT_REST[profile.goal], setCount)
     })
     editWorkout((w) => ({ ...w, exercises: [...w.exercises, ...entries] }))
@@ -138,6 +142,10 @@ export function LiveWorkoutScreen() {
           <Plus size={20} aria-hidden />
           Añadir ejercicios
         </Button>
+        <Button variant="ghost" className="text-muted!" onClick={() => setHelping(true)}>
+          <CircleQuestionMark size={20} aria-hidden />
+          Cómo funciona
+        </Button>
       </main>
 
       {rest && (
@@ -148,6 +156,13 @@ export function LiveWorkoutScreen() {
 
       <ExercisePicker open={picking} onClose={() => setPicking(false)} onAdd={addExercises} />
       <ExerciseSheet exercise={shown} onClose={() => setShown(null)} />
+      <Sheet open={helping} title="Durante el entreno" onClose={() => setHelping(false)}>
+        {helping && (
+          <Suspense fallback={null}>
+            <HelpTopic id="entreno" />
+          </Suspense>
+        )}
+      </Sheet>
       <FinishSheet open={finishing} workout={workout} onClose={() => setFinishing(false)} />
     </>
   )
@@ -161,7 +176,7 @@ const Elapsed = ({ since }: { since: number }) => (
 
 /** El máximo estimado es un cálculo, no algo que se haya levantado: como aviso, basta con decir que es la mejor marca. */
 const recordText = (record: PersonalRecord, units: 'kg' | 'lb') =>
-  record.kind === '1rm' ? 'Tu mejor marca en este ejercicio' : `${RECORD_LABEL[record.kind]}: ${formatRecord(record, units)}`
+  record.kind === '1rm' ? 'Tu mejor marca en este ejercicio' : `${recordLabel(record.kind, record.exerciseId)}: ${formatRecord(record, units, record.exerciseId)}`
 
 /** Ejercicio que toca tras el descanso: el mismo (o su superserie) si le quedan series; si no, otro posterior. */
 function nextExercise(workout: Workout, index: number): string | null {

@@ -6,7 +6,8 @@ import { Field } from '@/ui/Field'
 import { Notice } from '@/ui/Notice'
 import { BackButton } from '@/ui/Page'
 import { authErrorMessage } from './authErrors'
-import { isGuest, requestPasswordReset, sessionStore, signIn, signUp } from './session'
+import { readAnswers } from '@/features/onboarding/answers'
+import { continueAsGuest, isGuest, requestPasswordReset, sessionStore, signIn, signUp } from './session'
 
 type Mode = 'entrar' | 'crear' | 'recuperar'
 
@@ -23,6 +24,7 @@ export function AuthScreen() {
   const { account } = sessionStore.use()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [visible, setVisible] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState<string | null>(null)
@@ -59,19 +61,31 @@ export function AuthScreen() {
     })
   }
 
+  const answers = readAnswers()
+  const hasRoutine = mode === 'crear' && answers !== null && !('skipped' in answers)
+
   const disabled = !isCloudConfigured || busy
 
   return (
     <main className="enter mx-auto min-h-dvh max-w-lg px-6 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-10">
-      <BackButton to={mode === 'recuperar' ? '/acceso' : account ? '/perfil' : '/'} />
+      <BackButton to={mode === 'recuperar' ? '/acceso' : account && !isGuest(account) ? '/perfil' : '/'} />
       <h1 className="mt-4 text-3xl font-bold tracking-tight text-balance">{COPY[mode].title}</h1>
       {account && isGuest(account) && mode !== 'recuperar' && (
         <p className="mt-2 text-pretty text-muted">Lo que ya has guardado en este dispositivo se añadirá a tu cuenta.</p>
       )}
 
+      {hasRoutine && (
+        <p className="mt-2 text-pretty text-muted">Es el último paso. Con ella, tu rutina y tus entrenos quedan guardados.</p>
+      )}
+
       <div className="mt-6 space-y-4">
         {!isCloudConfigured && (
-          <Notice>El acceso con cuenta aún no está configurado. Mientras tanto, puedes usar la app sin cuenta.</Notice>
+          <>
+            <Notice>Esta copia de la app no tiene configuradas las cuentas.</Notice>
+            <Button variant="secondary" onClick={continueAsGuest}>
+              Usarla solo en este dispositivo
+            </Button>
+          </>
         )}
 
         <form onSubmit={submit} className="space-y-4">
@@ -88,7 +102,7 @@ export function AuthScreen() {
           {mode !== 'recuperar' && (
             <Field
               label="Contraseña"
-              type="password"
+              type={visible ? 'text' : 'password'}
               name="password"
               autoComplete={mode === 'crear' ? 'new-password' : 'current-password'}
               minLength={mode === 'crear' ? 8 : undefined}
@@ -97,6 +111,12 @@ export function AuthScreen() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
+          )}
+          {mode !== 'recuperar' && (
+            <label className="flex min-h-11 cursor-pointer items-center gap-2.5">
+              <input type="checkbox" className="size-5 accent-(--accent)" checked={visible} onChange={(e) => setVisible(e.target.checked)} />
+              Ver la contraseña
+            </label>
           )}
           {error && <Notice tone="error">{error}</Notice>}
           {sent && <Notice>{sent}</Notice>}

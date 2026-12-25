@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
-import { getExercise, type Exercise } from '@/features/exercises/catalog'
+import { getExercise, MEASURE, measureOf, type Exercise } from '@/features/exercises/catalog'
 import { ExerciseThumb } from '@/features/exercises/ExerciseImage'
 import { ExerciseSheet } from '@/features/exercises/ExerciseSheet'
 import { supersetLabels } from '@/features/workout/edits'
@@ -27,7 +27,7 @@ export function DayPreview({ day, action }: { day: RoutineDay; action?: ReactNod
                 {labels[i] && <span className="block text-sm font-semibold text-accent-ink">Superserie {labels[i]}</span>}
                 <span className="block leading-snug font-medium">{getExercise(e.exerciseId).name}</span>
                 <span className="block text-sm text-muted">
-                  {e.sets} {e.sets === 1 ? 'serie' : 'series'} de {formatReps(e.repRange)} repeticiones
+                  {e.sets} {e.sets === 1 ? 'serie' : 'series'} de {formatReps(e.repRange)} {MEASURE[measureOf(e.exerciseId)].word}
                 </span>
               </span>
               <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden />

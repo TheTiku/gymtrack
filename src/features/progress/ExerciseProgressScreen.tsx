@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { ChartLine, ChevronRight } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { useAccount } from '@/app/account'
-import { getExercise } from '@/features/exercises/catalog'
+import { getExercise, MEASURE, measureOf } from '@/features/exercises/catalog'
 import { useWorkouts } from '@/features/workout/model'
-import { formatRecord, RECORD_LABEL, type RecordKind } from '@/features/workout/records'
+import { formatRecord, recordLabel, type RecordKind } from '@/features/workout/records'
 import { SetSummary } from '@/features/workout/SetSummary'
 import { shortDate } from '@/lib/time'
 import { formatNumber, fromKg } from '@/lib/units'
@@ -41,9 +41,10 @@ export function ExerciseProgressScreen() {
     const value = s.best[kind]?.value
     return value ? [{ at: s.at, value: kind === 'reps' ? value : fromKg(value, units) }] : []
   })
+  const { word, short } = MEASURE[measureOf(id)]
   const digits = kind === 'volumen' ? 0 : 1
   const format = (value: number) =>
-    `${formatNumber(Number(value.toFixed(digits)))} ${kind === 'reps' ? 'reps' : units}`
+    `${formatNumber(Number(value.toFixed(digits)))} ${kind === 'reps' ? short : units}`
   const newestFirst = sessions.toReversed()
 
   return (
@@ -58,11 +59,11 @@ export function ExerciseProgressScreen() {
         <div className="space-y-7">
           <section className="space-y-3">
             {control}
-            {kinds.length > 1 && <Segmented label="Medida" hideLabel value={kind} onChange={setChosen} options={kinds} />}
+            {kinds.length > 1 && <Segmented label="Medida" hideLabel value={kind} onChange={setChosen} options={kinds.map((k) => (k.value === 'reps' ? { ...k, label: word[0]!.toUpperCase() + word.slice(1) } : k))} />}
             <div className="rounded-2xl bg-surface p-4">
-              <h2 className="mb-3 font-semibold">{kind === 'volumen' ? 'Peso total de cada día' : RECORD_LABEL[kind]}</h2>
+              <h2 className="mb-3 font-semibold">{kind === 'volumen' ? 'Peso total de cada día' : recordLabel(kind, id)}</h2>
               {points.length > 0 ? (
-                <LineChart label={RECORD_LABEL[kind]} points={points} format={format} />
+                <LineChart label={recordLabel(kind, id)} points={points} format={format} />
               ) : (
                 <p className="py-6 text-pretty text-muted">No hay datos en este periodo. Prueba con uno más largo.</p>
               )}
@@ -83,10 +84,10 @@ export function ExerciseProgressScreen() {
                 return (
                   <div key={value} className="flex min-h-14 items-center justify-between gap-4 py-2">
                     <dt>
-                      <span className="block font-medium">{RECORD_LABEL[value]}</span>
+                      <span className="block font-medium">{recordLabel(value, id)}</span>
                       <span className="block text-sm text-muted">{shortDate(best.at)}</span>
                     </dt>
-                    <dd className="text-right font-mono font-bold">{formatRecord({ kind: value, ...best }, units)}</dd>
+                    <dd className="text-right font-mono font-bold">{formatRecord({ kind: value, ...best }, units, id)}</dd>
                   </div>
                 )
               })}
@@ -101,7 +102,7 @@ export function ExerciseProgressScreen() {
                   <Link to={`/historial/${s.workoutId}`} className="flex min-h-14 items-center gap-3 py-2">
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm text-muted">{shortDate(s.at)}</span>
-                      <SetSummary sets={s.sets} units={units} />
+                      <SetSummary sets={s.sets} units={units} id={id} />
                     </span>
                     <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden />
                   </Link>

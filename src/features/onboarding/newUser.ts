@@ -1,9 +1,10 @@
 import { COLLECTIONS, db, GUEST, readDraft } from '@/db/local'
 import { syncNow, syncStore } from '@/db/sync'
-import { saveProfile, type Goal } from '@/features/profile/profile'
+import { saveProfile } from '@/features/profile/profile'
 import { saveGoal } from '@/features/progress/goals'
 import { generateRoutine } from '@/features/routines/generator'
 import { createRoutine, type Routine } from '@/features/routines/model'
+import { clearAnswers, PLACE_EQUIPMENT, readAnswers, type Answers } from './answers'
 
 const PATIENCE_MS = 8000
 
@@ -25,12 +26,45 @@ export async function isNewUser(owner: string): Promise<boolean> {
   return syncStore.get().status === 'idle' && !(await hasData(owner))
 }
 
-/** Guarda las respuestas y deja una rutina de principiante para gimnasio, con su meta semanal. */
-export async function finishOnboarding(owner: string, answers: { name: string; goal: Goal; days: number }): Promise<Routine> {
-  const { name, goal, days } = answers
-  const routine = generateRoutine({ goal, days, level: 'principiante', equipment: ['barra', 'mancuernas', 'polea', 'maquina'] })
+export const routineFor = ({ goal, days, level, place }: Omit<Answers, 'name'>): Routine =>
+  generateRoutine({ goal, days, level, equipment: PLACE_EQUIPMENT[place] })
+
+/** Guarda las respuestas y deja la rutina hecha, con su meta semanal. */
+export async function finishOnboarding(owner: string, answers: Answers): Promise<Routine> {
+  const { name, goal, days, level } = answers
+  const routine = routineFor(answers)
   await createRoutine(owner, routine)
   await saveGoal(owner, { period: 'semana', metric: 'entrenos', target: days })
-  await saveProfile(owner, { name, goal })
+  // Quien ya tiene experiencia echa en falta el RPE y los discos; a los demás les estorban.
+  await saveProfile(owner, { name, goal, ...(level === 'avanzado' && { expert: true }) })
   return routine
+}
+
+let preparing: { owner: string; work: Promise<boolean> } | null = null
+
+/**
+ * Deja lista la app al entrar: si es una cuenta nueva y ya se contestaron las preguntas, crea la
+ * rutina. Devuelve true si aún hay que hacerlas. A una cuenta con datos no se le añade nada.
+ */
+export function prepareUser(owner: string): Promise<boolean> {
+  // Dos llamadas a la vez crearían dos rutinas.
+  if (preparing?.owner !== owner) {
+    const work = prepare(owner).finally(() => (preparing = null))
+    preparing = { owner, work }
+  }
+  return preparing!.work
+}
+
+async function prepare(owner: string) {
+  if (!(await isNewUser(owner))) {
+    if (await hasData(owner)) clearAnswers()
+    return false
+  }
+  const answers = readAnswers()
+  if (!answers) return true
+  // Guardar el perfil, aunque sea vacío, hace que no se vuelva a preguntar.
+  if ('skipped' in answers) await saveProfile(owner, {})
+  else await finishOnboarding(owner, answers)
+  clearAnswers()
+  return false
 }

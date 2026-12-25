@@ -1,4 +1,4 @@
-import type { Exercise, Muscle } from '@/features/exercises/catalog'
+import { measureOf, type Exercise, type Muscle } from '@/features/exercises/catalog'
 import type { Goal, Units } from '@/features/profile/profile'
 import { fromKg, toKg } from '@/lib/units'
 import type { WorkingSet, WorkoutSet } from './model'
@@ -18,12 +18,21 @@ export const REP_RANGE: Record<Goal, [low: number, high: number]> = {
   perdida_grasa: [10, 15],
 }
 
+/** En los que se cuentan por tiempo, segundos o minutos. */
+export function defaultRange(exerciseId: string, goal: Goal): [low: number, high: number] {
+  const measure = measureOf(exerciseId)
+  return measure === 'segundos' ? [20, 40] : measure === 'minutos' ? [10, 20] : [...REP_RANGE[goal]]
+}
+/** Del cardio se hace una sola tanda. */
+export const defaultSets = (exerciseId: string) => (measureOf(exerciseId) === 'minutos' ? 1 : 3)
+
 export const DEFAULT_REST: Record<Goal, number> = { fuerza: 180, hipertrofia: 90, perdida_grasa: 60 }
 
 const LOWER_BODY: Muscle[] = ['cuadriceps', 'isquios', 'gluteos', 'gemelos', 'aductores', 'lumbar']
 
 /** Salto de peso habitual del material, en las unidades del usuario. */
 function increment({ equipment, primary }: Exercise, units: Units) {
+  if (equipment === 'kettlebell') return units === 'kg' ? 4 : 10
   if (equipment === 'mancuernas') return units === 'kg' ? 2 : 5
   if (LOWER_BODY.includes(primary)) return units === 'kg' ? 5 : 10
   return units === 'kg' ? 2.5 : 5
@@ -44,7 +53,7 @@ export function suggestNext(
   last: WorkingSet[],
   exercise: Exercise,
   { goal, units }: { goal: Goal; units: Units },
-  repRange: [low: number, high: number] = REP_RANGE[goal],
+  repRange: [low: number, high: number] = defaultRange(exercise.id, goal),
 ): Suggestion | null {
   if (last.length === 0) return null
   const weight = Math.max(...last.map((s) => s.weight))
@@ -63,7 +72,7 @@ export function suggestNext(
   // Si la última vez fue al límite, toca consolidar antes de exigir más.
   const rpes = top.flatMap((s) => (s.rpe === null ? [] : [s.rpe]))
   const maxedOut = rpes.length > 0 && rpes.reduce((a, b) => a + b, 0) / rpes.length >= 9.5
-  return maxedOut ? { weight, reps: worst, action: 'repetir' } : { weight, reps: worst + 1, action: 'mas_reps' }
+  return maxedOut ? { weight, reps: worst, action: 'repetir' } : { weight, reps: worst + (measureOf(exercise.id) === 'segundos' ? 5 : 1), action: 'mas_reps' }
 }
 
 /** Calentamientos: cada uno más pesado y con menos repeticiones que el anterior. */

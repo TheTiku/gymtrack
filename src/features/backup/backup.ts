@@ -59,6 +59,7 @@ const CHECKS: Record<Collection, Check> = {
       shape({ eating: oneOf('todo', 'vegetariano', 'vegano'), without: list(oneOf(...Object.keys(EXCLUSIONS))), mealsPerDay: oneOf(3, 4, 5) }),
     ),
     expert: optional(flag),
+    firstStepsHidden: optional(flag),
     dietPlan: optional(text),
     bars: optional((v) => isObject(v) && Object.values(v).every(positive)),
     reminder: optional(shape({ days: list(oneOf(1, 2, 3, 4, 5, 6, 7), 7), time: (v) => typeof v === 'string' && /^\d\d:\d\d$/.test(v) })),

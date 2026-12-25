@@ -5,7 +5,7 @@ import type { Exercise } from '@/features/exercises/catalog'
 import { ExerciseList } from '@/features/exercises/ExerciseList'
 import { ExerciseSheet } from '@/features/exercises/ExerciseSheet'
 import { RoutineList } from '@/features/routines/RoutineList'
-import { Page } from '@/ui/Page'
+import { HelpLink, Page } from '@/ui/Page'
 import { Segmented } from '@/ui/Segmented'
 
 export function TrainScreen() {
@@ -13,7 +13,7 @@ export function TrainScreen() {
   const section = params.get('ver') === 'ejercicios' ? 'ejercicios' : 'rutinas'
   const [shown, setShown] = useState<Exercise | null>(null)
   return (
-    <Page title="Entrenar">
+    <Page title="Entrenar" action={<HelpLink from="entrenar" />}>
       <div className="mb-5">
         <Segmented
           label="Sección"

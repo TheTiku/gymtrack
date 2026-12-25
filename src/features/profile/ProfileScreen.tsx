@@ -106,6 +106,13 @@ export function ProfileScreen() {
         </div>
 
         <div className="space-y-3">
+          <Link to="/ayuda" className="flex min-h-14 items-center gap-3 rounded-xl bg-surface px-4 py-2.5">
+            <span className="flex-1">
+              <span className="block font-medium">Ayuda</span>
+              <span className="block text-sm text-muted">Cómo usar la app y dudas de entrenamiento</span>
+            </span>
+            <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden />
+          </Link>
           <RemindersSection />
           <Link to="/perfil/datos" className="flex min-h-14 items-center gap-3 rounded-xl bg-surface px-4 py-2.5">
             <span className="flex-1">
@@ -127,7 +134,7 @@ export function ProfileScreen() {
           <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noreferrer">
             CC BY-SA 4.0
           </a>
-          .
+          . Las demás son propias.
         </p>
       </div>
 
@@ -222,21 +229,8 @@ function AccountSection() {
   const [busy, setBusy] = useState(false)
   if (!account) return null
 
-  if (isGuest(account))
-    return (
-      <section className="rounded-2xl border border-line p-5">
-        <h2 className="font-semibold">Usas la app sin cuenta</h2>
-        <p className="mt-1 mb-4 text-pretty text-muted">
-          Tus datos están solo en este dispositivo. Con una cuenta tendrás una copia en la nube y podrás usarlos en otros.
-        </p>
-        <Link
-          to="/acceso?modo=crear"
-          className="flex min-h-12 items-center justify-center rounded-xl bg-accent px-5 font-semibold text-on-accent"
-        >
-          Crear cuenta
-        </Link>
-      </section>
-    )
+  // Solo pasa en una copia de la app sin cuentas configuradas.
+  if (isGuest(account)) return null
 
   async function openSignOut() {
     setOpen(true)
