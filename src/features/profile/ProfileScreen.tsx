@@ -50,17 +50,17 @@ export function ProfileScreen() {
         <PhotoSection profile={profile} onChange={(photo) => save({ photo })} />
         <NameField name={profile.name} onSave={(name) => save({ name })} />
         <Segmented
-          label="Objetivo"
+          label="¿Qué quieres conseguir?"
           value={profile.goal}
           onChange={(goal) => save({ goal })}
           options={[
-            { value: 'fuerza', label: 'Fuerza' },
-            { value: 'hipertrofia', label: 'Hipertrofia' },
+            { value: 'fuerza', label: 'Más fuerza' },
+            { value: 'hipertrofia', label: 'Más músculo' },
             { value: 'perdida_grasa', label: 'Perder grasa' },
           ]}
         />
         <Segmented
-          label="Unidades"
+          label="Peso en"
           value={profile.units}
           onChange={(units) => save({ units })}
           options={[
@@ -69,13 +69,13 @@ export function ProfileScreen() {
           ]}
         />
         <Segmented
-          label="Tema"
+          label="Colores de la pantalla"
           value={profile.theme}
           onChange={(theme) => save({ theme })}
           options={[
             { value: 'dark', label: 'Oscuro' },
             { value: 'light', label: 'Claro' },
-            { value: 'system', label: 'Sistema' },
+            { value: 'system', label: 'Automático' },
           ]}
         />
 
@@ -84,17 +84,33 @@ export function ProfileScreen() {
           onClick={() => setAccentOpen(true)}
           className="flex min-h-14 w-full items-center gap-3 rounded-xl bg-surface px-4 text-left"
         >
-          <span className="flex-1 font-medium">Color de acento</span>
+          <span className="flex-1 font-medium">Color de los botones</span>
           <span className="size-6 rounded-full bg-accent" />
           <ChevronRight size={20} className="text-muted" aria-hidden />
         </button>
+
+        <div>
+          <Segmented
+            label="Cuánto detalle quieres ver"
+            value={profile.expert ? 'completa' : 'sencilla'}
+            onChange={(v) => save({ expert: v === 'completa' })}
+            options={[
+              { value: 'sencilla', label: 'Lo justo' },
+              { value: 'completa', label: 'Todo' },
+            ]}
+          />
+          <p className="mt-2 text-sm text-pretty text-muted">
+            Con «Todo» verás también el esfuerzo de cada serie (RPE), los discos de la barra, las superseries, las proteínas,
+            hidratos y grasas de la dieta, y más gráficas.
+          </p>
+        </div>
 
         <div className="space-y-3">
           <RemindersSection />
           <Link to="/perfil/datos" className="flex min-h-14 items-center gap-3 rounded-xl bg-surface px-4 py-2.5">
             <span className="flex-1">
               <span className="block font-medium">Tus datos</span>
-              <span className="block text-sm text-muted">Copia de seguridad, exportar e importar</span>
+              <span className="block text-sm text-muted">Guardar una copia o recuperarla</span>
             </span>
             <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden />
           </Link>
@@ -115,7 +131,7 @@ export function ProfileScreen() {
         </p>
       </div>
 
-      <Sheet open={accentOpen} title="Color de acento" onClose={() => setAccentOpen(false)}>
+      <Sheet open={accentOpen} title="Color de los botones" onClose={() => setAccentOpen(false)}>
         <AccentPicker value={profile.accent} onChange={(accent) => save({ accent })} />
       </Sheet>
     </main>

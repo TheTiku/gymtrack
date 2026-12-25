@@ -49,7 +49,7 @@ export function GoalsSection() {
       <section>
         <h2 className="mb-2 text-lg font-semibold">Metas</h2>
         {goals.length === 0 && (
-          <p className="mb-4 text-pretty text-muted">Ponte una meta semanal o mensual de entrenos, tiempo o volumen.</p>
+          <p className="mb-4 text-pretty text-muted">Ponte una meta semanal o mensual de días de entreno, tiempo o peso total.</p>
         )}
         <ul className="mb-3 space-y-2">
           {goals.map((goal) => (
@@ -161,7 +161,7 @@ function GoalForm({ goals, initial, onDone }: { goals: TrainingGoal[]; initial: 
             options={[
               { value: 'entrenos', label: 'Entrenos' },
               { value: 'tiempo', label: 'Tiempo' },
-              { value: 'volumen', label: 'Volumen' },
+              { value: 'volumen', label: 'Peso total' },
             ]}
           />
         </>

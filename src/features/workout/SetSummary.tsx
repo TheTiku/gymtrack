@@ -1,14 +1,28 @@
 import type { Units } from '@/features/profile/profile'
-import { formatNumber, fromKg } from '@/lib/units'
+import { formatWeight } from '@/lib/units'
 import type { WorkingSet } from './model'
 
-/** "60 × 10, 60 × 8 kg"; sin peso, "12, 10 reps". */
-export function SetSummary({ sets, units }: { sets: WorkingSet[]; units: Units }) {
-  const weighted = sets.some((s) => s.weight > 0)
-  return (
-    <span className="font-mono text-sm font-medium">
-      {sets.map((s) => (weighted ? `${formatNumber(fromKg(s.weight, units))} × ${s.reps}` : s.reps)).join(', ')}{' '}
-      {weighted ? units : 'reps'}
-    </span>
-  )
+/** "4 series de 9 con 57 kg"; si cambian, "57 kg × 9, 8 y 60 kg × 6". */
+export function describeSets(sets: WorkingSet[], units: Units): string {
+  const first = sets[0]
+  if (!first) return ''
+  const equal = sets.every((s) => s.weight === first.weight && s.reps === first.reps)
+  if (equal) {
+    const series = `${sets.length} ${sets.length === 1 ? 'serie' : 'series'} de ${first.reps}`
+    return first.weight > 0 ? `${series} con ${formatWeight(first.weight, units)}` : series
+  }
+  // Series seguidas con el mismo peso se juntan: el peso se dice una vez.
+  const groups: { weight: number; reps: number[] }[] = []
+  for (const { weight, reps } of sets) {
+    const last = groups.at(-1)
+    if (last?.weight === weight) last.reps.push(reps)
+    else groups.push({ weight, reps: [reps] })
+  }
+  return groups
+    .map(({ weight, reps }) => (weight > 0 ? `${formatWeight(weight, units)} × ${reps.join(', ')}` : `${reps.join(', ')} repeticiones`))
+    .join(' y ')
 }
+
+export const SetSummary = ({ sets, units }: { sets: WorkingSet[]; units: Units }) => (
+  <span className="font-medium">{describeSets(sets, units)}</span>
+)

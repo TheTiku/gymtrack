@@ -5,7 +5,6 @@ import type { Exercise } from '@/features/exercises/catalog'
 import { ExerciseList } from '@/features/exercises/ExerciseList'
 import { ExerciseSheet } from '@/features/exercises/ExerciseSheet'
 import { RoutineList } from '@/features/routines/RoutineList'
-import { StartButton } from '@/features/workout/StartButton'
 import { Page } from '@/ui/Page'
 import { Segmented } from '@/ui/Segmented'
 
@@ -15,8 +14,7 @@ export function TrainScreen() {
   const [shown, setShown] = useState<Exercise | null>(null)
   return (
     <Page title="Entrenar">
-      <StartButton secondary />
-      <div className="mt-5 mb-5">
+      <div className="mb-5">
         <Segmented
           label="Sección"
           hideLabel

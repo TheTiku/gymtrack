@@ -89,7 +89,7 @@ const SCHEMES: Record<Goal, { heavy: Scheme; light: Scheme }> = {
 }
 const EXERCISES_PER_DAY: Record<Level, number> = { principiante: 5, intermedio: 6, avanzado: 7 }
 
-export const GOAL_LABEL: Record<Goal, string> = { fuerza: 'Fuerza', hipertrofia: 'Hipertrofia', perdida_grasa: 'Pérdida de grasa' }
+export const GOAL_LABEL: Record<Goal, string> = { fuerza: 'Ganar fuerza', hipertrofia: 'Ganar músculo', perdida_grasa: 'Perder grasa' }
 
 export function generateRoutine(options: GeneratorOptions): Routine {
   const { goal, level, equipment } = options

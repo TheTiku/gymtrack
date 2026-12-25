@@ -6,7 +6,6 @@ import { getExercise, type Exercise } from '@/features/exercises/catalog'
 import { ExerciseSheet } from '@/features/exercises/ExerciseSheet'
 import { vibrate } from '@/lib/notify'
 import { clock, useNow } from '@/lib/time'
-import { formatVolume, formatWeight } from '@/lib/units'
 import { useWakeLock } from '@/lib/wakeLock'
 import { showBanner } from '@/ui/Banner'
 import { Button } from '@/ui/Button'
@@ -17,7 +16,7 @@ import { ExercisePicker } from './ExercisePicker'
 import { FinishSheet } from './FinishSheet'
 import { lastNote, sessionsOf, useWorkouts, type Workout, type WorkoutSet } from './model'
 import { DEFAULT_REST } from './progression'
-import { findRecords, RECORD_LABEL, type PersonalRecord } from './records'
+import { findRecords, formatRecord, mainRecords, RECORD_LABEL, type PersonalRecord } from './records'
 import { RestBar } from './RestBar'
 import { editWorkout, startRest, useDraft } from './session'
 
@@ -67,8 +66,8 @@ export function LiveWorkoutScreen() {
       vibrate([80, 60, 80, 60, 200])
       showBanner({
         icon: 'record',
-        title: records.length === 1 ? 'Nuevo récord' : `${records.length} récords de una vez`,
-        text: records.map((r) => recordText(r, profile.units)).join(' · '),
+        title: 'Nuevo récord',
+        text: mainRecords(records).map((r) => recordText(r, profile.units)).join(''),
       })
     }
 
@@ -105,8 +104,13 @@ export function LiveWorkoutScreen() {
       <main className="enter mx-auto w-full max-w-lg space-y-3 px-3 pt-4 pb-48">
         {workout.exercises.length === 0 && (
           <EmptyState icon={Dumbbell} title="Elige tu primer ejercicio">
-            El tiempo ya corre. Verás lo que hiciste la última vez y qué intentar hoy.
+            La próxima vez, la app te recordará lo que hiciste hoy.
           </EmptyState>
+        )}
+        {workout.exercises.length > 0 && history.length === 0 && (
+          <p className="rounded-2xl bg-surface p-4 text-pretty">
+            Al acabar cada serie, escribe el peso y las repeticiones y toca el botón de «Hecha».
+          </p>
         )}
         {workout.exercises.map((entry, i) => (
           <ExerciseCard
@@ -146,10 +150,9 @@ const Elapsed = ({ since }: { since: number }) => (
   </span>
 )
 
-function recordText({ kind, value }: PersonalRecord, units: 'kg' | 'lb') {
-  const amount = kind === 'reps' ? `${value}` : kind === 'volumen' ? formatVolume(value, units) : formatWeight(Math.round(value * 10) / 10, units)
-  return `${RECORD_LABEL[kind]}: ${amount}`
-}
+/** El máximo estimado es un cálculo, no algo que se haya levantado: como aviso, basta con decir que es la mejor marca. */
+const recordText = (record: PersonalRecord, units: 'kg' | 'lb') =>
+  record.kind === '1rm' ? 'Tu mejor marca en este ejercicio' : `${RECORD_LABEL[record.kind]}: ${formatRecord(record, units)}`
 
 /** Ejercicio que toca tras el descanso: el mismo (o su superserie) si le quedan series; si no, otro posterior. */
 function nextExercise(workout: Workout, index: number): string | null {

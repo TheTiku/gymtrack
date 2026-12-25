@@ -1,78 +1,50 @@
-import { Check, ChevronRight, Flame } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Check } from 'lucide-react'
 import { useAccount } from '@/app/account'
-import { GoalMeter } from '@/features/progress/GoalMeter'
 import { useGoals } from '@/features/progress/goals'
-import type { Streak } from '@/features/progress/stats'
-import { workoutTotals, type Workout } from '@/features/workout/model'
-import { dayKey, duration, weekDays } from '@/lib/time'
-import { formatVolume } from '@/lib/units'
+import { streakOf } from '@/features/progress/stats'
+import type { Workout } from '@/features/workout/model'
+import { dayKey, weekDays } from '@/lib/time'
 
-export function WeekSummary({ workouts, streak }: { workouts: Workout[]; streak: Streak }) {
-  const { owner, profile } = useAccount()
-  const goals = useGoals(owner)?.filter((g) => g.period === 'semana') ?? []
-
+/** Los días entrenados de la semana y una frase que lo resume. El detalle está en Progreso. */
+export function WeekSummary({ workouts }: { workouts: Workout[] }) {
+  const goal = useGoals(useAccount().owner)?.find((g) => g.period === 'semana' && g.metric === 'entrenos')?.target
   const days = weekDays(new Date())
   const keys = days.map(dayKey)
   const week = workouts.filter((w) => keys.includes(dayKey(w.startedAt)))
   const trained = new Set(week.map((w) => dayKey(w.startedAt)))
-  const totals = week.map(workoutTotals)
-  const sum = (key: 'sets' | 'volume' | 'ms') => totals.reduce((acc, t) => acc + t[key], 0)
 
   return (
-    <section className="rounded-2xl bg-surface p-5">
-      <h2 className="font-semibold">Esta semana</h2>
-      <ul className="mt-4 grid grid-cols-7">
+    <section className="rounded-3xl bg-surface p-5">
+      <h2 className="text-lg font-semibold">Esta semana</h2>
+      <p className="mt-0.5 text-pretty text-muted">{summary(week.length, goal, streakOf(workouts).current)}</p>
+      <ul className="mt-4 grid grid-cols-7 gap-1">
         {days.map((date, i) => {
           const done = trained.has(keys[i]!)
           const today = keys[i] === dayKey(Date.now())
           return (
-            <li key={keys[i]} className="flex flex-col items-center gap-1.5">
-              <span className={`text-xs ${today ? 'font-bold text-accent-ink' : 'text-muted'}`} aria-hidden>
-                {'LMXJVSD'[i]}
-              </span>
+            <li key={keys[i]}>
               <span
-                className={`grid size-9 place-items-center rounded-full font-mono text-sm ${done ? 'bg-accent text-on-accent' : today ? 'border border-accent-ink' : 'bg-raised text-muted'}`}
+                className={`mx-auto grid aspect-square w-full max-w-9 place-items-center rounded-full font-semibold ${done ? 'bg-accent text-on-accent' : today ? 'border-2 border-accent-ink' : 'bg-raised text-muted'}`}
+                aria-hidden
               >
-                {done ? <Check size={18} strokeWidth={3} aria-hidden /> : date.getDate()}
-                <span className="sr-only">{done ? `${date.getDate()}, entrenado` : ''}</span>
+                {done ? <Check size={20} strokeWidth={3} /> : 'LMXJVSD'[i]}
+              </span>
+              <span className="sr-only">
+                {date.toLocaleDateString('es-ES', { weekday: 'long' })}
+                {today && ', hoy'}
+                {done && ', entrenado'}
               </span>
             </li>
           )
         })}
       </ul>
-      {week.length === 0 ? (
-        <p className="mt-4 text-muted">Aún no has entrenado esta semana.</p>
-      ) : (
-        <dl className="mt-5 grid grid-cols-3 gap-2">
-          {[
-            [week.length === 1 ? 'Entreno' : 'Entrenos', String(week.length)],
-            ['Tiempo', duration(sum('ms'))],
-            ['Volumen', formatVolume(sum('volume'), profile.units)],
-          ].map(([label, value]) => (
-            <div key={label} className="flex flex-col-reverse">
-              <dt className="text-sm text-muted">{label}</dt>
-              <dd className="font-mono font-bold">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      <Link to="/progreso?ver=metas" className="mt-4 -mb-2 block border-t border-line pt-1">
-        <span className="flex min-h-12 items-center gap-2.5 font-medium">
-          <Flame size={20} className={streak.current ? 'text-accent-ink' : 'text-muted'} aria-hidden />
-          <span className="flex-1">
-            {streak.current === 0 ? 'Rachas, metas y logros' : `Racha: ${streak.current} ${streak.current === 1 ? 'semana' : 'semanas'}`}
-          </span>
-          <ChevronRight size={20} className="text-muted" aria-hidden />
-        </span>
-        {goals.length > 0 && (
-          <span className="mt-1 mb-3 block space-y-4">
-            {goals.map((goal) => (
-              <GoalMeter key={goal.metric} goal={goal} workouts={workouts} />
-            ))}
-          </span>
-        )}
-      </Link>
     </section>
   )
+}
+
+function summary(done: number, goal: number | undefined, streak: number) {
+  if (done === 0) return 'Aún no has entrenado.'
+  const count = goal && done < goal ? `Llevas ${done} de ${goal} entrenos.` : `Llevas ${done} ${done === 1 ? 'entreno' : 'entrenos'}.`
+  if (goal && done >= goal) return `${count} Meta cumplida.`
+  return streak > 1 ? `${count} Ya son ${streak} semanas seguidas.` : count
 }

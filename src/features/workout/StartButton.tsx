@@ -9,14 +9,14 @@ export function StartButton({ secondary }: { secondary?: boolean }) {
   return (
     <Button
       variant={secondary && !draft ? 'secondary' : 'primary'}
-      className="min-h-14! text-lg"
+      className="min-h-14!"
       onClick={() => {
         startWorkout()
         navigate('/entreno')
       }}
     >
       <Play size={20} fill="currentColor" aria-hidden />
-      {draft ? 'Continuar entreno' : secondary ? 'Entreno libre' : 'Empezar entreno'}
+      {draft ? 'Continuar entreno' : secondary ? 'Entrenar sin rutina' : 'Empezar entreno'}
     </Button>
   )
 }

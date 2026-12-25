@@ -1,7 +1,7 @@
 import { getExercise, type Muscle } from '@/features/exercises/catalog'
 import { volumeOf, workingSets, type SavedWorkout, type Workout, type WorkingSet } from '@/features/workout/model'
 import { estimate1RM } from '@/features/workout/progression'
-import { bestRecords, recordsOfEach, type PersonalRecord, type RecordKind } from '@/features/workout/records'
+import { mainRecords, recordsOfEach, type PersonalRecord, type RecordKind } from '@/features/workout/records'
 import { addWeeks, weekKey } from '@/lib/time'
 
 // En todo el archivo, los entrenos llegan del más reciente al más antiguo.
@@ -69,11 +69,7 @@ export function latestRecords(workouts: SavedWorkout[], limit: number) {
   const found: (PersonalRecord & { workoutId: string; at: number })[] = []
   for (const { workout, records } of recordsOfEach(workouts.toReversed()).reverse()) {
     if (found.length >= limit) break
-    const best = bestRecords(records)
-    const byExercise = new Map<string, PersonalRecord>()
-    for (const kind of ['peso', '1rm', 'reps', 'volumen'])
-      for (const r of best) if (r.kind === kind && !byExercise.has(r.exerciseId)) byExercise.set(r.exerciseId, r)
-    for (const r of byExercise.values()) found.push({ ...r, workoutId: workout.id, at: workout.startedAt })
+    for (const r of mainRecords(records)) found.push({ ...r, workoutId: workout.id, at: workout.startedAt })
   }
   return found.slice(0, limit)
 }

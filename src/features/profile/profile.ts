@@ -25,6 +25,8 @@ export interface Profile {
   dietPlan?: string
   /** Peso en kg de la barra, por ejercicio, si no es la habitual. */
   bars?: Record<string, number>
+  /** Enseña al entrenar el esfuerzo (RPE) y los discos, y más medidas en las gráficas. Sin él, lo básico. */
+  expert?: boolean
   /** Lo lee también supabase/reminders.sql: no cambies su forma sin cambiarlo allí. */
   reminder?: Reminder
 }

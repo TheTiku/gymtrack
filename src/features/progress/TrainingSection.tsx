@@ -23,15 +23,13 @@ export function TrainingSection() {
   if (workouts.length === 0)
     return (
       <EmptyState icon={ChartLine} title="Sin entrenos todavía">
-        Cuando guardes el primero verás aquí tus récords, tus gráficas y el volumen de cada músculo.
+        Cuando guardes el primero verás aquí tus récords y cuánto vas mejorando.
       </EmptyState>
     )
 
   const exercises = trainedExercises(workouts)
   return (
     <div className="space-y-7">
-      <MuscleVolume workouts={workouts} />
-
       <section>
         <h2 className="mb-2 text-lg font-semibold">Últimos récords</h2>
         {records.length === 0 ? (
@@ -57,7 +55,7 @@ export function TrainingSection() {
       </section>
 
       <section>
-        <h2 className="mb-2 text-lg font-semibold">Por ejercicio</h2>
+        <h2 className="mb-2 text-lg font-semibold">Tus ejercicios</h2>
         <ul className="divide-y divide-line">
           {(showAll ? exercises : exercises.slice(0, FIRST_EXERCISES)).map(({ exerciseId, at }) => (
             <li key={exerciseId}>
@@ -78,6 +76,8 @@ export function TrainingSection() {
           </Button>
         )}
       </section>
+
+      <MuscleVolume workouts={workouts} />
     </div>
   )
 }

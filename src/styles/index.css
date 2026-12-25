@@ -47,6 +47,7 @@
 
 @layer base {
   html {
+    font-size: 106.25%; /* todo un poco más grande, respetando el tamaño que elija cada uno en su móvil */
     background: var(--bg);
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;

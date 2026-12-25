@@ -2,10 +2,8 @@ import { useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAccount } from '@/app/account'
-import { getExercise } from '@/features/exercises/catalog'
 import { useWorkouts, workoutTotals, type SavedWorkout } from '@/features/workout/model'
 import { dayKey, duration, monthGrid } from '@/lib/time'
-import { formatVolume } from '@/lib/units'
 import { Button } from '@/ui/Button'
 import { EmptyState, Page } from '@/ui/Page'
 
@@ -112,22 +110,16 @@ export function HistoryScreen() {
 }
 
 function WorkoutRow({ workout }: { workout: SavedWorkout }) {
-  const { units } = useAccount().profile
-  const { sets, volume, ms } = workoutTotals(workout)
+  const count = workout.exercises.length
   return (
     <Link to={`/historial/${workout.id}`} className="flex items-center gap-3 rounded-2xl bg-surface p-4">
       <span className="min-w-0 flex-1">
         <span className="block text-sm text-muted">
           {capitalize(new Date(workout.startedAt).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' }))}
         </span>
-        <span className="block truncate font-semibold">{workout.name}</span>
-        <span className="mt-0.5 block truncate text-sm text-muted">
-          {workout.exercises.map((e) => getExercise(e.exerciseId).name).join(', ')}
-        </span>
-        <span className="mt-2 flex flex-wrap gap-x-4 font-mono text-sm">
-          <span>{duration(ms)}</span>
-          <span>{sets === 1 ? '1 serie' : `${sets} series`}</span>
-          {volume > 0 && <span>{formatVolume(volume, units)}</span>}
+        <span className="block truncate text-lg font-semibold">{workout.name}</span>
+        <span className="block text-muted">
+          {count} {count === 1 ? 'ejercicio' : 'ejercicios'}, {duration(workoutTotals(workout).ms)}
         </span>
       </span>
       <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden />

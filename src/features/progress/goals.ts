@@ -52,4 +52,4 @@ export function formatGoal(metric: GoalMetric, value: number, units: Units) {
 }
 
 export const goalTitle = ({ period, metric }: Pick<TrainingGoal, 'period' | 'metric'>) =>
-  `${{ entrenos: 'Entrenos', tiempo: 'Tiempo', volumen: 'Volumen' }[metric]} ${period === 'semana' ? 'esta semana' : 'este mes'}`
+  `${{ entrenos: 'Entrenos', tiempo: 'Tiempo', volumen: 'Peso total' }[metric]} ${period === 'semana' ? 'esta semana' : 'este mes'}`

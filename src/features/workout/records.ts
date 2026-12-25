@@ -7,9 +7,9 @@ export type RecordKind = 'peso' | 'reps' | 'volumen' | '1rm'
 
 export const RECORD_LABEL: Record<RecordKind, string> = {
   peso: 'Peso máximo',
-  '1rm': '1RM estimado',
+  '1rm': 'Máximo estimado',
   reps: 'Más repeticiones',
-  volumen: 'Volumen',
+  volumen: 'Peso total',
 }
 
 export interface PersonalRecord {
@@ -95,6 +95,15 @@ export function findRecords(workout: Workout, earlier: Workout[], only?: string)
 export function recordsOfEach<T extends Workout>(oldestFirst: T[]): { workout: T; records: PersonalRecord[] }[] {
   const book: MarkBook = new Map()
   return oldestFirst.map((workout) => ({ workout, records: recordsAgainst(book, workout) }))
+}
+
+/** El más importante de cada ejercicio: varios a la vez del mismo solo confunden. */
+export function mainRecords(records: PersonalRecord[]): PersonalRecord[] {
+  const best = bestRecords(records)
+  const byExercise = new Map<string, PersonalRecord>()
+  for (const kind of ['peso', '1rm', 'reps', 'volumen'])
+    for (const r of best) if (r.kind === kind && !byExercise.has(r.exerciseId)) byExercise.set(r.exerciseId, r)
+  return [...byExercise.values()]
 }
 
 /** Un solo récord por ejercicio y tipo, el mejor, para los resúmenes. */

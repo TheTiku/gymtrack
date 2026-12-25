@@ -1,43 +1,62 @@
 import { Play } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAccount } from '@/app/account'
-import { getExercise } from '@/features/exercises/catalog'
 import { useWorkouts } from '@/features/workout/model'
 import { useDraft } from '@/features/workout/session'
 import { StartButton } from '@/features/workout/StartButton'
+import { dayKey } from '@/lib/time'
 import { Button } from '@/ui/Button'
 import { nextRoutineDay, useRoutines } from './model'
 import { useStartDay } from './useStartDay'
 
-/** Entreno sugerido en Inicio; sin rutinas, o con uno en curso, el botón general. */
+const card = 'rounded-3xl bg-surface p-5'
+
+/** Lo primero que se ve en Inicio: qué toca hoy y un solo botón grande para empezar. */
 export function NextWorkout() {
   const { owner } = useAccount()
   const routines = useRoutines(owner)
   const workouts = useWorkouts(owner)
   const draft = useDraft()
   const startDay = useStartDay()
+  const navigate = useNavigate()
   if (!routines || !workouts) return null
 
   const next = nextRoutineDay(routines, workouts)
-  if (draft || !next) return <StartButton />
-  const { routine, day } = next
-  return (
-    <>
-      <section className="rounded-2xl bg-surface p-5">
-        <p className="text-sm text-muted">Tu próximo entreno</p>
-        <h2 className="mt-0.5 text-xl font-bold">{day.name}</h2>
-        <p className="mt-1 text-sm text-pretty text-muted">
-          {day.exercises.map((e) => getExercise(e.exerciseId).name).join(', ')}
-        </p>
-        <Button className="mt-4 min-h-14! text-lg" onClick={() => startDay(routine.id, day)}>
-          <Play size={20} fill="currentColor" aria-hidden />
-          Empezar entreno
-        </Button>
-        <Link to={`/rutina/${routine.id}`} className="-mb-2 mt-1 flex min-h-11 items-center justify-center text-sm font-semibold">
-          Ver rutina: {routine.name}
-        </Link>
+  if (draft)
+    return (
+      <section className={card}>
+        <h2 className="mb-4 text-2xl font-bold">Tienes un entreno a medias</h2>
+        <StartButton />
       </section>
-      <StartButton secondary />
-    </>
+    )
+  if (!next)
+    return (
+      <section className={card}>
+        <h2 className="text-2xl font-bold">¿Empezamos?</h2>
+        <p className="mt-1 mb-4 text-pretty text-muted">Elige una rutina y la app te dirá qué hacer cada día.</p>
+        <Button className="min-h-16! text-xl" onClick={() => navigate('/entrenar')}>
+          Elegir rutina
+        </Button>
+        <div className="mt-3">
+          <StartButton secondary />
+        </div>
+      </section>
+    )
+
+  const { routine, day } = next
+  const count = day.exercises.length
+  const trainedToday = workouts.some((w) => dayKey(w.startedAt) === dayKey(Date.now()))
+  return (
+    <section className={card}>
+      <p className="text-muted">{trainedToday ? 'Próximo entreno' : 'Hoy toca'}</p>
+      <h2 className="text-3xl font-bold tracking-tight text-balance break-words">{day.name}</h2>
+      <Button className="mt-4 min-h-16! text-xl" onClick={() => startDay(routine.id, day)}>
+        <Play size={22} fill="currentColor" aria-hidden />
+        Empezar
+      </Button>
+      <Link to={`/rutina/${routine.id}`} className="-mb-2 mt-1 flex min-h-12 items-center justify-center font-medium">
+        {count === 1 ? 'Ver el ejercicio' : `Ver los ${count} ejercicios`}
+      </Link>
+    </section>
   )
 }

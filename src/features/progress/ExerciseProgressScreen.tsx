@@ -16,10 +16,10 @@ import { useRange } from './range'
 import { bestEver, exerciseSessions } from './stats'
 
 const KINDS: { value: RecordKind; label: string }[] = [
-  { value: '1rm', label: '1RM' },
   { value: 'peso', label: 'Peso' },
-  { value: 'volumen', label: 'Volumen' },
-  { value: 'reps', label: 'Reps' },
+  { value: 'reps', label: 'Repeticiones' },
+  { value: '1rm', label: 'Máximo' },
+  { value: 'volumen', label: 'Total' },
 ]
 const FIRST_SESSIONS = 10
 
@@ -35,7 +35,7 @@ export function ExerciseProgressScreen() {
 
   const sessions = exerciseSessions(id, workouts)
   // Sin peso no hay 1RM ni volumen: solo se ofrecen las medidas con datos.
-  const kinds = KINDS.filter(({ value }) => sessions.some((s) => s.best[value]))
+  const kinds = KINDS.filter(({ value }) => (profile.expert || value === 'peso' || value === 'reps') && sessions.some((s) => s.best[value]))
   const kind = kinds.find((k) => k.value === chosen)?.value ?? kinds[0]?.value ?? 'reps'
   const points = sessions.filter(inRange).flatMap((s) => {
     const value = s.best[kind]?.value
@@ -60,7 +60,7 @@ export function ExerciseProgressScreen() {
             {control}
             {kinds.length > 1 && <Segmented label="Medida" hideLabel value={kind} onChange={setChosen} options={kinds} />}
             <div className="rounded-2xl bg-surface p-4">
-              <h2 className="mb-3 font-semibold">{kind === 'volumen' ? 'Volumen por sesión' : RECORD_LABEL[kind]}</h2>
+              <h2 className="mb-3 font-semibold">{kind === 'volumen' ? 'Peso total de cada día' : RECORD_LABEL[kind]}</h2>
               {points.length > 0 ? (
                 <LineChart label={RECORD_LABEL[kind]} points={points} format={format} />
               ) : (

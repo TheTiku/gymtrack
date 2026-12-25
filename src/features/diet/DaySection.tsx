@@ -146,6 +146,6 @@ export function DaySection({ target, plans }: { target: Macros; plans: SavedPlan
 function remaining(total: Macros, target: Macros) {
   const kcal = Math.round(target.kcal - total.kcal)
   const protein = Math.round(target.protein - total.protein)
-  if (kcal < 0) return `Has pasado tu objetivo en ${whole(-kcal)} kcal.`
-  return protein > 0 ? `Te quedan ${whole(kcal)} kcal y ${whole(protein)} g de proteína.` : `Te quedan ${whole(kcal)} kcal. Proteína cumplida.`
+  if (kcal < 0) return `Has pasado tu objetivo en ${whole(-kcal)} calorías.`
+  return protein > 0 ? `Te quedan ${whole(kcal)} calorías y ${whole(protein)} g de proteína.` : `Te quedan ${whole(kcal)} calorías. Proteína cumplida.`
 }

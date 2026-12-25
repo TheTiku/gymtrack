@@ -1,51 +1,34 @@
 import { lazy, Suspense } from 'react'
-import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAccount } from '@/app/account'
 import { Avatar } from '@/features/profile/Avatar'
-import { streakOf } from '@/features/progress/stats'
+import { NextWorkout } from '@/features/routines/NextWorkout'
 import { useWorkouts } from '@/features/workout/model'
 import { Page } from '@/ui/Page'
 import { greeting } from './greeting'
-import { NextWorkout } from '@/features/routines/NextWorkout'
 import { WeekSummary } from './WeekSummary'
 
 const DietCard = lazy(() => import('./DietCard'))
 
+/** Tres cosas y nada más: qué toca hoy, cómo va la semana y la comida. */
 export function HomeScreen() {
   const { owner, profile } = useAccount()
   const workouts = useWorkouts(owner)
   if (!workouts) return null
-  const streak = streakOf(workouts)
-  const { title, phrase } = greeting(profile.name, streak)
   return (
     <Page
-      title={title}
+      title={greeting(profile.name)}
       action={
-        <Link
-          to="/perfil"
-          aria-label="Perfil"
-          className="shrink-0 rounded-full"
-        >
-          <Avatar profile={profile} className="size-11" />
+        <Link to="/perfil" aria-label="Perfil" className="shrink-0 rounded-full">
+          <Avatar profile={profile} className="size-12" />
         </Link>
       }
     >
-      <p className="-mt-4 mb-6 text-muted">{phrase}</p>
       <div className="space-y-4">
         <NextWorkout />
-        {!profile.name && (
-          <Link to="/perfil" className="flex min-h-16 items-center gap-3 rounded-2xl bg-surface px-5 py-3">
-            <span className="flex-1">
-              <span className="block font-semibold">Completa tu perfil</span>
-              <span className="block text-sm text-muted">Tu nombre, objetivo y unidades</span>
-            </span>
-            <ChevronRight size={22} aria-hidden />
-          </Link>
-        )}
-        <WeekSummary workouts={workouts} streak={streak} />
+        <WeekSummary workouts={workouts} />
         {/* Aparte: los platos y alimentos no hacen falta para abrir la app. */}
-        <Suspense fallback={<div className="h-24 rounded-2xl bg-surface" />}>
+        <Suspense fallback={<div className="h-24 rounded-3xl bg-surface" />}>
           <DietCard />
         </Suspense>
       </div>

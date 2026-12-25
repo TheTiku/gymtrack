@@ -1,3 +1,4 @@
+import { describeSets } from '@/features/workout/SetSummary'
 import { previousLike } from '@/features/workout/model'
 import { weightTrend } from '@/features/body/model'
 import { lastNote, mostUsed } from '@/features/workout/model'
@@ -305,4 +306,12 @@ it('mirar un solo ejercicio da los mismos récords que mirarlos todos', () => {
   const all = findRecords(day(3, 60), [day(2, 50), day(1, 40)])
   expect(all.length).toBeGreaterThan(2)
   expect(findRecords(day(3, 60), [day(2, 50), day(1, 40)], 'a')).toEqual(all.filter((r) => r.exerciseId === 'a'))
+})
+
+it('resume las series con palabras', () => {
+  const s = (weight: number, reps: number) => ({ id: 'x', weight, reps, rpe: null })
+  expect(describeSets([s(57, 9), s(57, 9)], 'kg')).toBe('2 series de 9 con 57 kg')
+  expect(describeSets([s(0, 12)], 'kg')).toBe('1 serie de 12')
+  expect(describeSets([s(57, 9), s(57, 8), s(60, 6)], 'kg')).toBe('57 kg × 9, 8 y 60 kg × 6')
+  expect(describeSets([s(0, 12), s(0, 10)], 'kg')).toBe('12, 10 repeticiones')
 })

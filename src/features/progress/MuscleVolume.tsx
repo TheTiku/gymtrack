@@ -3,7 +3,6 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { MUSCLES, type Muscle } from '@/features/exercises/catalog'
 import type { Workout } from '@/features/workout/model'
 import { addWeeks, shortDate, weekDays, weekKey } from '@/lib/time'
-import { formatNumber } from '@/lib/units'
 import { Sheet } from '@/ui/Sheet'
 import { muscleSets, workoutsOfWeek } from './stats'
 
@@ -24,9 +23,9 @@ export function MuscleVolume({ workouts }: { workouts: Workout[] }) {
 
   return (
     <section className="rounded-2xl bg-surface p-4">
-      <h2 className="text-lg font-semibold">Volumen por músculo</h2>
+      <h2 className="text-lg font-semibold">Músculos trabajados</h2>
       <p className="mt-0.5 text-sm text-pretty text-muted">
-        Series de trabajo por semana. Si el músculo es secundario, cada serie cuenta la mitad.
+        Series que has hecho de cada músculo. Toca uno para ver las últimas semanas.
       </p>
       <div className="mt-2 flex items-center justify-between">
         <button
@@ -64,7 +63,7 @@ export function MuscleVolume({ workouts }: { workouts: Workout[] }) {
                   <span className="block h-3 rounded-r bg-accent-ink" style={{ width: `${(count / max) * 100}%` }} />
                 </span>
                 <span className="w-9 shrink-0 text-right font-mono text-sm font-semibold">
-                  {formatNumber(count)}
+                  {Math.max(1, Math.round(count))}
                   <span className="sr-only"> series. Ver evolución</span>
                 </span>
               </button>
@@ -73,7 +72,7 @@ export function MuscleVolume({ workouts }: { workouts: Workout[] }) {
         </ul>
       )}
       {rows.length > 0 && missing.length > 0 && (
-        <p className="mt-2 text-sm text-pretty text-muted">Sin series: {missing.map((m) => MUSCLES[m].toLowerCase()).join(', ')}.</p>
+        <p className="mt-2 text-sm text-pretty text-muted">Sin trabajar: {missing.map((m) => MUSCLES[m].toLowerCase()).join(', ')}.</p>
       )}
 
       <Sheet open={muscle !== null} title={muscle ? MUSCLES[muscle] : ''} onClose={() => setMuscle(null)}>
@@ -98,7 +97,7 @@ function WeeklySets({ muscle, workouts }: { muscle: Muscle; workouts: Workout[] 
           <li key={i} className="flex min-w-0 flex-1 flex-col items-center">
             <span className="sr-only">Semana del {monday.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}:</span>
             <span className="flex h-40 w-full flex-col items-center justify-end border-b border-line">
-              <span className="mb-1 font-mono text-sm font-semibold">{formatNumber(sets)}</span>
+              <span className="mb-1 font-mono text-sm font-semibold">{Math.round(sets)}</span>
               <span
                 className={`w-6 max-w-full rounded-t ${i === WEEKS_SHOWN - 1 ? 'bg-accent-ink' : 'bg-control'}`}
                 style={{ height: `${(sets / max) * 82}%` }}

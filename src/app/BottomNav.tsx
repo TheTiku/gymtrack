@@ -36,9 +36,9 @@ export function TabLayout() {
             <li key={to} className="flex-1">
               <NavLink
                 to={to}
-                className="flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium text-muted transition-colors aria-[current=page]:text-accent-ink"
+                className="flex min-h-17 flex-col items-center justify-center gap-1 text-sm font-medium text-muted transition-colors aria-[current=page]:text-accent-ink"
               >
-                <Icon size={24} aria-hidden />
+                <Icon size={26} aria-hidden />
                 {label}
               </NavLink>
             </li>

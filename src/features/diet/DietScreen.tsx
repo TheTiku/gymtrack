@@ -6,7 +6,7 @@ import { Button } from '@/ui/Button'
 import { BackButton } from '@/ui/Page'
 import { Sheet } from '@/ui/Sheet'
 import { DaySection } from './DaySection'
-import { MacroSummary, whole } from './MacroSummary'
+import { whole } from './MacroSummary'
 import { describePreferences, PreferencesForm } from './PreferencesForm'
 import { useDiet, useMealPlans } from './store'
 import { DIET_TEMPLATES } from './templates'
@@ -27,13 +27,12 @@ export function DietScreen() {
 
       {targets && <DaySection target={targets} plans={plans} />}
       {targets ? (
-        <Link to="/dietas/calculadora" className="block rounded-2xl bg-surface p-5">
-          <h2 className="mb-2 font-semibold">Tu objetivo</h2>
-          <MacroSummary values={targets} />
-          <span className="mt-3 flex items-center justify-between border-t border-line pt-3 font-medium">
-            Cambiar mis datos
-            <ChevronRight size={20} className="text-muted" aria-hidden />
+        <Link to="/dietas/calculadora" className="flex min-h-16 items-center gap-3 rounded-2xl bg-surface px-5 py-3">
+          <span className="flex-1">
+            <span className="block font-medium">Mi objetivo</span>
+            <span className="block text-sm text-muted">{whole(targets.kcal)} calorías al día</span>
           </span>
+          <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden />
         </Link>
       ) : (
         <section className="rounded-2xl bg-surface p-5">
@@ -52,7 +51,7 @@ export function DietScreen() {
         className="mt-3 flex min-h-16 w-full items-center gap-3 rounded-2xl bg-surface px-5 py-3 text-left"
       >
         <span className="flex-1">
-          <span className="block font-medium">Preferencias</span>
+          <span className="block font-medium">Qué como y qué no</span>
           <span className="block text-sm text-pretty text-muted">{describePreferences(preferences)}</span>
         </span>
         <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden />
@@ -77,15 +76,15 @@ export function DietScreen() {
               </Link>
             ))}
             {plans.length === 0 && (
-              <p className="text-pretty text-muted">Genera un plan para toda la semana o parte de una plantilla.</p>
+              <p className="text-pretty text-muted">Crea un plan para toda la semana o usa uno preparado.</p>
             )}
             <Button variant={plans.length ? 'secondary' : 'primary'} onClick={() => navigate('/dietas/generar')}>
               <Sparkles size={20} aria-hidden />
-              Generar plan semanal
+              Crear plan semanal
             </Button>
           </div>
 
-          <h2 className="mt-8 mb-1 text-lg font-semibold">Plantillas</h2>
+          <h2 className="mt-8 mb-1 text-lg font-semibold">Planes preparados</h2>
           <ul className="divide-y divide-line">
             {DIET_TEMPLATES.map((t) => (
               <li key={t.id}>
@@ -107,7 +106,7 @@ export function DietScreen() {
         tenido problemas con la alimentación.
       </p>
 
-      <Sheet open={editing} title="Preferencias" onClose={() => setEditing(false)}>
+      <Sheet open={editing} title="Qué como y qué no" onClose={() => setEditing(false)}>
         <PreferencesForm value={preferences} />
       </Sheet>
     </main>

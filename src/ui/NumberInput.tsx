@@ -38,7 +38,7 @@ export function NumberInput({ label, value, placeholder, onChange, integer, max,
       }}
       onBlur={() => setText(null)}
       onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-      className="min-h-11 w-full min-w-0 rounded-lg bg-raised text-center font-mono text-base font-semibold placeholder:font-normal placeholder:text-muted"
+      className="min-h-12 w-full min-w-0 rounded-xl bg-raised text-center text-lg font-semibold placeholder:font-normal placeholder:text-muted"
     />
   )
 }

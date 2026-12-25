@@ -5,7 +5,7 @@ import { getExercise } from '@/features/exercises/catalog'
 import { ExerciseThumb } from '@/features/exercises/ExerciseImage'
 import { supersetLabels } from '@/features/workout/edits'
 import { previousLike, useWorkouts, workoutTotals } from '@/features/workout/model'
-import { bestRecords, findRecords, formatRecord, RECORD_LABEL } from '@/features/workout/records'
+import { mainRecords, findRecords, formatRecord, RECORD_LABEL } from '@/features/workout/records'
 import { reachedWith } from '@/features/progress/achievements'
 import { useGoals } from '@/features/progress/goals'
 import type { Units } from '@/features/profile/profile'
@@ -26,7 +26,7 @@ export function WorkoutDetailScreen() {
   const workout = workouts.find((w) => w.id === id)
   if (!workout) return <Navigate to="/historial" replace />
 
-  const records = bestRecords(findRecords(workout, workouts.filter((w) => w.startedAt < workout.startedAt)))
+  const records = mainRecords(findRecords(workout, workouts.filter((w) => w.startedAt < workout.startedAt)))
   const reached = justFinished && goals ? reachedWith(workout.id, workouts, goals, units) : []
   const totals = workoutTotals(workout)
   const previous = previousLike(workout, workouts)
@@ -51,7 +51,7 @@ export function WorkoutDetailScreen() {
         {[
           ['Duración', duration(totals.ms)],
           ['Series', String(totals.sets)],
-          ['Volumen', formatVolume(totals.volume, units)],
+          ['Peso total', formatVolume(totals.volume, units)],
         ].map(([label, value]) => (
           <div key={label} className="flex flex-col-reverse px-1">
             <dt className="text-sm text-muted">{label}</dt>
@@ -89,7 +89,7 @@ export function WorkoutDetailScreen() {
             {records.map((r) => (
               <li key={`${r.exerciseId}-${r.kind}`} className="flex justify-between gap-4">
                 <span>
-                  {getExercise(r.exerciseId).name}: {RECORD_LABEL[r.kind].replace(/^[A-Z]/, (c) => (r.kind === '1rm' ? c : c.toLowerCase()))}
+                  {getExercise(r.exerciseId).name}: {RECORD_LABEL[r.kind].toLowerCase()}
                 </span>
                 <span className="shrink-0 font-mono font-bold">
                   {formatRecord(r, units)}
@@ -137,6 +137,6 @@ export function WorkoutDetailScreen() {
 }
 
 function volumeChange(kg: number, units: Units) {
-  if (Math.abs(kg) < 1) return 'El mismo volumen que'
-  return `${formatVolume(Math.abs(kg), units)} ${kg > 0 ? 'más' : 'menos'} de volumen que`
+  if (Math.abs(kg) < 1) return 'El mismo peso total que'
+  return `${formatVolume(Math.abs(kg), units)} ${kg > 0 ? 'más' : 'menos'} en total que`
 }

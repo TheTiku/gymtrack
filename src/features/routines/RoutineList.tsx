@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ChevronRight, ClipboardList, Pencil, Plus, Sparkles } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAccount } from '@/app/account'
+import { StartButton } from '@/features/workout/StartButton'
 import { Button } from '@/ui/Button'
 import { EmptyState } from '@/ui/Page'
 import { Sheet } from '@/ui/Sheet'
@@ -38,23 +39,24 @@ export function RoutineList() {
         ))}
         {routines.length === 0 && (
           <EmptyState icon={ClipboardList} title="Aún no tienes rutinas">
-            Crea una a tu medida, deja que la app te proponga una o parte de una plantilla.
+            Una rutina te dice qué ejercicios hacer cada día. Elige una de las preparadas o crea la tuya.
           </EmptyState>
         )}
-        <Button variant={routines.length ? 'secondary' : 'primary'} onClick={() => setCreating(true)}>
+        <Button variant="secondary" onClick={() => setCreating(true)}>
           <Plus size={20} aria-hidden />
-          Nueva rutina
+          Crear una rutina
         </Button>
+        <StartButton secondary />
       </div>
 
-      <h2 className="mt-8 mb-3 text-lg font-semibold">Plantillas</h2>
+      <h2 className="mt-8 mb-1 text-lg font-semibold">Rutinas preparadas</h2>
       <ul className="divide-y divide-line">
         {TEMPLATES.map((t) => (
           <li key={t.id}>
             <Link to={`/plantilla/${t.id}`} className="flex items-center gap-3 py-3.5">
               <span className="flex-1">
-                <span className="block font-medium">{t.name}</span>
-                <span className="block text-sm text-pretty text-muted">{t.summary}</span>
+                <span className="block text-lg font-semibold">{t.name}</span>
+                <span className="block text-pretty text-muted">{t.summary}</span>
               </span>
               <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden />
             </Link>
@@ -62,15 +64,15 @@ export function RoutineList() {
         ))}
       </ul>
 
-      <Sheet open={creating} title="Nueva rutina" onClose={() => setCreating(false)}>
+      <Sheet open={creating} title="Crear una rutina" onClose={() => setCreating(false)}>
         <div className="space-y-3">
           <Button onClick={() => navigate('/generar')}>
             <Sparkles size={20} aria-hidden />
-            Generar según mi objetivo
+            Que me la haga la app
           </Button>
           <Button variant="secondary" onClick={createBlank}>
             <Pencil size={20} aria-hidden />
-            Crear desde cero
+            Hacerla yo
           </Button>
         </div>
       </Sheet>

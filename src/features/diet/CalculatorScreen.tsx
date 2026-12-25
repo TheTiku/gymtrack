@@ -143,7 +143,7 @@ function Calculator({ entries }: { entries: BodyEntry[] }) {
             <p className="text-pretty text-muted">
               {isMinor
                 ? 'Este cálculo es solo para adultos. Si eres menor de 18, pide consejo a un profesional.'
-                : 'Completa tus datos para ver tus calorías y macros.'}
+                : 'Completa tus datos para ver tus calorías.'}
             </p>
           )}
         </section>
