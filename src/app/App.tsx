@@ -20,6 +20,7 @@ import { BannerHost } from '@/ui/Banner'
 import { RoutineScreen, TemplateScreen } from '@/features/routines/RoutineScreen'
 import { AccountContext } from './account'
 import { TabLayout } from './BottomNav'
+import { ErrorScreen } from './ErrorScreen'
 import { UpdateGate } from './UpdateGate'
 
 // El editor incluye la librería de arrastrar y soltar: se descarga al usarlo.
@@ -34,10 +35,12 @@ const DataScreen = lazy(() => import('@/features/backup/DataScreen'))
 export function App() {
   const { account, recovering } = sessionStore.use()
   return (
-    <HashRouter>
-      <ScrollToTop />
-      {recovering ? <NewPasswordScreen /> : account ? <SignedInApp owner={account.owner} /> : <SignedOutApp />}
-    </HashRouter>
+    <ErrorScreen>
+      <HashRouter>
+        <ScrollToTop />
+        {recovering ? <NewPasswordScreen /> : account ? <SignedInApp owner={account.owner} /> : <SignedOutApp />}
+      </HashRouter>
+    </ErrorScreen>
   )
 }
 

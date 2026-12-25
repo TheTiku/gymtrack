@@ -1,3 +1,5 @@
+import { previousLike } from '@/features/workout/model'
+import { weightTrend } from '@/features/body/model'
 import { lastNote, mostUsed } from '@/features/workout/model'
 import { routineFromWorkout } from '@/features/routines/model'
 import { cleaned, moveEntry, repeatWorkout, replaceEntry } from '@/features/workout/edits'
@@ -271,4 +273,23 @@ describe('lo aprendido de otros días', () => {
       ['b', 2, [8, 12], false],
     ])
   })
+})
+
+it('compara con el mismo día de rutina o con los mismos ejercicios', () => {
+  const w = (startedAt: number, ids: string, dayId?: string) => ({
+    name: 'X', startedAt, endedAt: null, ...(dayId && { dayId }),
+    exercises: [...ids].map((exerciseId) => ({ id: exerciseId, exerciseId, notes: '', restSeconds: 0, linkedToNext: false, sets: [] })),
+  })
+  const history = [w(5, 'ab', 'd1'), w(4, 'c'), w(3, 'ba'), w(2, 'abc', 'd1')]
+  expect(previousLike(history[0]!, history)?.startedAt).toBe(3)
+  expect(previousLike(w(6, 'xyz', 'd1'), history)?.startedAt).toBe(5)
+  expect(previousLike(history[1]!, history)).toBeUndefined()
+})
+
+it('la tendencia de peso compara medias de siete días', () => {
+  const now = new Date('2026-12-25T23:00').getTime()
+  const e = (date: string, peso?: number) => ({ date, values: peso ? { peso } : { cintura: 80 } })
+  expect(weightTrend([e('2026-12-25', 80), e('2026-12-19', 81), e('2026-12-18', 82), e('2026-12-12', 84), e('2026-12-11', 99)], now)).toEqual({ average: 80.5, change: -2.5 })
+  expect(weightTrend([e('2026-12-25', 80)], now)).toEqual({ average: 80, change: null })
+  expect(weightTrend([e('2026-12-01', 80), e('2026-12-25')], now)).toBeNull()
 })

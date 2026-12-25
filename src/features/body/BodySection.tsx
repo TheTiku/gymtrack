@@ -20,6 +20,7 @@ import {
   saveBodyEntry,
   seriesOf,
   useBodyEntries,
+  weightTrend,
   type BodyEntry,
   type BodyMetric,
   type BodyValues,
@@ -84,6 +85,7 @@ export function BodySection() {
               ) : (
                 <p className="py-6 text-pretty text-muted">No hay datos en este periodo. Prueba con uno más largo.</p>
               )}
+              {metric === 'peso' && <Trend entries={entries} units={units} />}
             </div>
           </section>
 
@@ -136,6 +138,23 @@ export function BodySection() {
         )}
       </Sheet>
     </div>
+  )
+}
+
+function Trend({ entries, units }: { entries: BodyEntry[]; units: Units }) {
+  const trend = weightTrend(entries)
+  if (!trend) return null
+  const show = (kg: number) => `${formatNumber(Number(fromKg(kg, units).toFixed(1)))} ${units}`
+  const change = trend.change === null ? null : Number(fromKg(trend.change, units).toFixed(1))
+  return (
+    <p className="mt-3 border-t border-line pt-3 text-sm text-pretty text-muted">
+      Media de los últimos 7 días: <span className="font-semibold text-ink">{show(trend.average)}</span>
+      {change === null
+        ? '. Con más días verás si subes o bajas.'
+        : change === 0
+          ? ', igual que la semana anterior.'
+          : `, ${formatNumber(Math.abs(change))} ${units} ${change > 0 ? 'más' : 'menos'} que la semana anterior.`}
+    </p>
   )
 }
 

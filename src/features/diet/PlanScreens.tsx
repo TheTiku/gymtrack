@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
-import { ChevronRight, RefreshCw, ShoppingCart, Trash2 } from 'lucide-react'
+import { ChevronRight, RefreshCw, ShoppingCart, SquarePen, Trash2 } from 'lucide-react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAccount } from '@/app/account'
 import { GOAL_LABEL } from '@/features/routines/generator'
 import { SaveBar } from '@/features/routines/RoutineScreen'
 import { Button } from '@/ui/Button'
+import { Field } from '@/ui/Field'
 import { BackButton } from '@/ui/Page'
 import { Sheet } from '@/ui/Sheet'
 import type { Macros } from './calculator'
@@ -100,7 +101,8 @@ export function PlanScreen() {
   const diet = useDiet()
   const plans = useMealPlans(owner)
   const [swapping, setSwapping] = useState<{ day: number; meal: number } | null>(null)
-  const [deleting, setDeleting] = useState(false)
+  const [menu, setMenu] = useState<'options' | 'delete' | null>(null)
+  const [name, setName] = useState('')
   if (!diet || !plans) return null
   const plan = plans.find((p) => p.id === id)
   if (!plan) return <Navigate to="/dietas" replace />
@@ -125,11 +127,14 @@ export function PlanScreen() {
         <BackButton to="/dietas" />
         <button
           type="button"
-          onClick={() => setDeleting(true)}
-          aria-label="Borrar plan"
+          onClick={() => {
+            setName(plan.name)
+            setMenu('options')
+          }}
+          aria-label="Cambiar nombre o borrar plan"
           className="-mr-3 grid size-11 place-items-center rounded-full"
         >
-          <Trash2 size={22} aria-hidden />
+          <SquarePen size={22} aria-hidden />
         </button>
       </div>
       <h1 className="mt-1 mb-5 text-2xl font-bold tracking-tight text-balance">{plan.name}</h1>
@@ -180,13 +185,30 @@ export function PlanScreen() {
         )}
       </Sheet>
 
-      <Sheet open={deleting} title="¿Seguro?" onClose={() => setDeleting(false)}>
+      <Sheet open={menu === 'options'} title="Tu plan" onClose={() => setMenu(null)}>
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void changeMealPlan(owner, plan.id, (p) => ({ ...p, name: name.trim() || p.name })).then(() => setMenu(null))
+          }}
+        >
+          <Field label="Nombre" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+          <Button type="submit">Guardar nombre</Button>
+          <Button type="button" variant="ghost" className="text-danger!" onClick={() => setMenu('delete')}>
+            <Trash2 size={20} aria-hidden />
+            Borrar plan
+          </Button>
+        </form>
+      </Sheet>
+
+      <Sheet open={menu === 'delete'} title="¿Seguro?" onClose={() => setMenu(null)}>
         <p className="mb-5 text-pretty text-muted">Se borrará el plan «{plan.name}».</p>
         <div className="space-y-3">
           <Button variant="danger" onClick={() => void deleteMealPlan(owner, plan.id)}>
             Sí, borrar plan
           </Button>
-          <Button variant="secondary" onClick={() => setDeleting(false)}>
+          <Button variant="secondary" onClick={() => setMenu(null)}>
             Cancelar
           </Button>
         </div>

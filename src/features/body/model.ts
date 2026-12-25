@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, deleteRecord, updateRecord } from '@/db/local'
 import type { Units } from '@/features/profile/profile'
+import { dayKey } from '@/lib/time'
 import { formatNumber, formatWeight } from '@/lib/units'
 
 /** El peso se guarda en kg y las medidas en cm. */
@@ -42,6 +43,25 @@ export const dateOf = (date: string) => new Date(`${date}T12:00`).getTime()
 
 export const formatBody = (metric: BodyMetric, value: number, units: Units) =>
   metric === 'peso' ? formatWeight(value, units) : `${formatNumber(value)} cm`
+
+const DAY = 86_400_000
+/**
+ * Peso medio de los últimos 7 días y cambio frente a los 7 anteriores. El peso sube y baja
+ * de un día a otro: la media enseña hacia dónde va de verdad. Null si no hay con qué calcularla.
+ */
+export function weightTrend(entries: BodyEntry[], now = Date.now()): { average: number; change: number | null } | null {
+  const today = dateOf(dayKey(now))
+  const averageOf = (from: number, to: number) => {
+    const values = entries.flatMap(({ date, values: { peso } }) => {
+      const days = Math.round((today - dateOf(date)) / DAY)
+      return peso && days >= from && days < to ? [peso] : []
+    })
+    return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null
+  }
+  const average = averageOf(0, 7)
+  const before = averageOf(7, 14)
+  return average === null ? null : { average, change: before === null ? null : average - before }
+}
 
 /** Valores de una medida, del más antiguo al más reciente. */
 export const seriesOf = (entries: BodyEntry[], metric: BodyMetric) =>

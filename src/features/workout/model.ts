@@ -61,6 +61,14 @@ export const sessionsOf = (exerciseId: string, workouts: Workout[]): WorkingSet[
     .map((w) => w.exercises.filter((e) => e.exerciseId === exerciseId).flatMap(workingSets))
     .filter((sets) => sets.length > 0)
 
+/** Último entreno comparable: el mismo día de rutina o, si no, los mismos ejercicios. Del más reciente al más antiguo. */
+export function previousLike<T extends Workout>(workout: Workout, workouts: T[]): T | undefined {
+  const key = (w: Workout) => [...new Set(w.exercises.map((e) => e.exerciseId))].sort().join()
+  return workouts.find(
+    (w) => w.startedAt < workout.startedAt && ((workout.dayId && w.dayId === workout.dayId) || key(w) === key(workout)),
+  )
+}
+
 /** Veces que se ha hecho cada ejercicio, del más repetido al menos. */
 export function mostUsed(workouts: Workout[]): string[] {
   const times = new Map<string, number>()

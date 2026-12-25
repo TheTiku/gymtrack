@@ -1,14 +1,15 @@
 import { Award, Trophy } from 'lucide-react'
-import { Navigate, useLocation, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import { useAccount } from '@/app/account'
 import { getExercise } from '@/features/exercises/catalog'
 import { ExerciseThumb } from '@/features/exercises/ExerciseImage'
 import { supersetLabels } from '@/features/workout/edits'
-import { useWorkouts, workoutTotals } from '@/features/workout/model'
+import { previousLike, useWorkouts, workoutTotals } from '@/features/workout/model'
 import { bestRecords, findRecords, formatRecord, RECORD_LABEL } from '@/features/workout/records'
 import { reachedWith } from '@/features/progress/achievements'
 import { useGoals } from '@/features/progress/goals'
-import { duration } from '@/lib/time'
+import type { Units } from '@/features/profile/profile'
+import { duration, shortDate } from '@/lib/time'
 import { formatVolume, formatWeight } from '@/lib/units'
 import { BackButton } from '@/ui/Page'
 import { WorkoutActions } from './WorkoutActions'
@@ -28,6 +29,7 @@ export function WorkoutDetailScreen() {
   const records = bestRecords(findRecords(workout, workouts.filter((w) => w.startedAt < workout.startedAt)))
   const reached = justFinished && goals ? reachedWith(workout.id, workouts, goals, units) : []
   const totals = workoutTotals(workout)
+  const previous = previousLike(workout, workouts)
   const labels = supersetLabels(workout.exercises)
   const date = new Date(workout.startedAt).toLocaleString('es-ES', {
     weekday: 'long',
@@ -57,6 +59,14 @@ export function WorkoutDetailScreen() {
           </div>
         ))}
       </dl>
+      {previous && totals.volume > 0 && workoutTotals(previous).volume > 0 && (
+        <Link to={`/historial/${previous.id}`} className="flex min-h-11 items-center justify-center text-center text-sm text-pretty">
+          <span>
+            {volumeChange(totals.volume - workoutTotals(previous).volume, units)}{' '}
+            <span className="font-semibold underline underline-offset-4">el {shortDate(previous.startedAt)}</span>
+          </span>
+        </Link>
+      )}
 
       {reached.length > 0 && (
         <ul className="mt-4 space-y-2.5 rounded-2xl bg-surface p-4 font-medium">
@@ -124,4 +134,9 @@ export function WorkoutDetailScreen() {
       <WorkoutActions workout={workout} />
     </main>
   )
+}
+
+function volumeChange(kg: number, units: Units) {
+  if (Math.abs(kg) < 1) return 'El mismo volumen que'
+  return `${formatVolume(Math.abs(kg), units)} ${kg > 0 ? 'más' : 'menos'} de volumen que`
 }
