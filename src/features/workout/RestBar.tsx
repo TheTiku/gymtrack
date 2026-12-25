@@ -34,7 +34,7 @@ export function RestBar({ rest, next }: { rest: Rest; next: string | null }) {
         <button type="button" aria-label="Añadir 15 segundos" onClick={() => adjustRest(15)} className={`${button} bg-raised whitespace-nowrap`}>
           +15 s
         </button>
-        <button type="button" onClick={() => setRest(null)} className={`${button} bg-accent text-on-accent`}>
+        <button type="button" onClick={() => setRest(null)} className={`${button} bg-raised`}>
           Saltar
         </button>
       </div>

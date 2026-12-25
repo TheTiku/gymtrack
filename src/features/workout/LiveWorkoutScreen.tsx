@@ -110,7 +110,8 @@ export function LiveWorkoutScreen() {
             </span>
             <Elapsed draft={draft} />
           </h1>
-          <Button onClick={() => setFinishing(true)} className="min-h-11! w-auto! px-3!">
+          {/* Mientras quedan series, lo que toca es marcarlas: el verde se reserva para ellas. */}
+          <Button variant={allDone ? 'primary' : 'secondary'} onClick={() => setFinishing(true)} className="min-h-11! w-auto! px-3!">
             Terminar
           </Button>
         </div>
@@ -122,9 +123,10 @@ export function LiveWorkoutScreen() {
             La próxima vez, la app te recordará lo que hiciste hoy.
           </EmptyState>
         )}
-        {workout.exercises.length > 0 && history.length === 0 && (
+        {/* Hasta acabar un ejercicio: quitarlo antes movería los botones bajo el dedo. */}
+        {sets.length > 0 && history.length === 0 && !workout.exercises.some((e) => e.sets.every((s) => s.done)) && (
           <p className="rounded-2xl bg-surface p-4 text-pretty">
-            Elige un peso que puedas levantar bien, sin llegar al límite. Al acabar cada serie, escríbelo y toca el botón de «Hecha».
+            Elige un peso que controles bien. Al acabar cada serie, apúntala y toca «Hecha».
           </p>
         )}
         {workout.exercises.map((entry, i) => (

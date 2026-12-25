@@ -61,7 +61,8 @@ export function FinishSheet({ open, draft, onClose }: { open: boolean; draft: Dr
       <div className="space-y-4">
         {done > 0 ? (
           <>
-            <Field label="Nombre" maxLength={60} value={name ?? fallback} onChange={(e) => setName(e.target.value)} />
+            {/* El de una rutina ya tiene el suyo; si hace falta, se cambia después en «Corregir». */}
+            {!workout.name && <Field label="Nombre" maxLength={60} value={name ?? fallback} onChange={(e) => setName(e.target.value)} />}
             {forgotten && (
               <p className="text-pretty text-muted">
                 Se quedó abierto sin usar. Ese rato no cuenta: se guardarán{' '}

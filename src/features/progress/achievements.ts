@@ -61,6 +61,6 @@ export function reachedWith(
       .map((g) => `Meta cumplida: ${goalTitle(g).toLowerCase()}`),
     ...achievementsOf(workouts, now)
       .filter((a, i) => a.reached.length > previous[i]!.reached.length)
-      .map((a) => `Logro: ${formatLevel(a.id, a.reached.at(-1)!, units)}`),
+      .map((a) => (a.id === 'entrenos' && a.value === 1 ? 'Tu primer entreno' : `Logro: ${formatLevel(a.id, a.reached.at(-1)!, units)}`)),
   ]
 }

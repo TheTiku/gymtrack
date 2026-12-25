@@ -106,5 +106,5 @@ export function startWeightText(exercise: Exercise, units: Units): string | null
         : exercise.equipment === 'mancuernas'
           ? `${amount} por mancuerna`
           : amount
-  return `¿Dudas con el peso? Empieza con ${how} y sube si te resulta fácil.`
+  return `Empieza con ${how}. Si es fácil, sube.`
 }

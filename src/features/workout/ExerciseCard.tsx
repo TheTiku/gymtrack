@@ -54,8 +54,6 @@ export function ExerciseCard({ entry, superset, light, hasNext, canMoveUp, canMo
   const cardio = exercise.primary === 'cardio'
   const columns = COLUMNS[`${expert ? 'expert' : 'simple'}${cardio ? 'Cardio' : ''}`]
   const suggestion = light ? suggestLight(last ?? [], exercise, units, entry.repRange) : suggestNext(last ?? [], exercise, profile, entry.repRange)
-  // Solo la primera vez, y no a quien ya pide todo el detalle.
-  const startHint = last || expert ? null : startWeightText(exercise, units)
   const [menuOpen, setMenuOpen] = useState(false)
   const [noting, setNoting] = useState(false)
   const [replacing, setReplacing] = useState(false)
@@ -70,6 +68,8 @@ export function ExerciseCard({ entry, superset, light, hasNext, canMoveUp, canMo
   const bodyweight = isUnloaded(exercise)
   const propose = (index: number) => proposedValues(entry.sets, index, suggestion, units, entry.repRange?.[0])
   const next = entry.sets.findIndex((s) => !s.done)
+  // Solo la primera vez, y no a quien ya pide todo el detalle. La cantidad no se separa de su unidad.
+  const startHint = last || expert ? null : startWeightText(exercise, units)?.replace(/(\d) /g, '$1\u00a0')
   const nextWeight = next < 0 ? null : (entry.sets[next]!.weight ?? propose(next).weight)
 
   const done = workingSets(entry)
@@ -118,7 +118,7 @@ export function ExerciseCard({ entry, superset, light, hasNext, canMoveUp, canMo
             La última vez: <SetSummary sets={last} units={units} id={exercise.id} />
           </p>
         ) : (
-          entry.repRange && <p className="text-muted">Haz {formatReps(entry.repRange).replace('-', ' a ')} {MEASURE[measure].word} en cada serie</p>
+          entry.repRange && <p className="text-muted">Haz {formatReps(entry.repRange).replace('-', ' a ')} {MEASURE[measure].word} en cada serie.</p>
         )}
         {startHint && <p>{startHint}</p>}
         {note && (
