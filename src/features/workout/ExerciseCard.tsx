@@ -17,6 +17,7 @@ import { PlatesRow } from './PlatesRow'
 import { formatReps } from '@/features/routines/model'
 import { proposedValues, suggestNext, type Suggestion } from './progression'
 import { editWorkout } from './session'
+import { startWeightText } from './startWeight'
 import { SetSummary } from './SetSummary'
 
 const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300]
@@ -46,6 +47,8 @@ export function ExerciseCard({ entry, superset, hasNext, canMoveUp, canMoveDown,
   const columns = COLUMNS[expert ? 'expert' : 'simple']
   const exercise = getExercise(entry.exerciseId)
   const suggestion = suggestNext(last ?? [], exercise, profile, entry.repRange)
+  // Solo la primera vez, y no a quien ya pide todo el detalle.
+  const startHint = last || expert ? null : startWeightText(exercise, units)
   const [menuOpen, setMenuOpen] = useState(false)
   const [noting, setNoting] = useState(false)
   const [replacing, setReplacing] = useState(false)
@@ -89,6 +92,7 @@ export function ExerciseCard({ entry, superset, hasNext, canMoveUp, canMoveDown,
         ) : (
           entry.repRange && <p className="text-muted">Haz {formatReps(entry.repRange).replace('-', ' a ')} repeticiones en cada serie</p>
         )}
+        {startHint && <p>{startHint}</p>}
         {note && (
           <p className="break-words whitespace-pre-wrap text-muted">
             Tu nota del {shortDate(note.at)}: <span className="text-ink">{note.text}</span>

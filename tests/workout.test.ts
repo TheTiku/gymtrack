@@ -10,6 +10,8 @@ import { describe, expect, it } from 'vitest'
 import { EXERCISES, filterExercises, getExercise } from '@/features/exercises/catalog'
 import { addSet, finished, newEntry, patchSet, removeEntry, supersetLabels } from '@/features/workout/edits'
 import type { WorkingSet, Workout, WorkoutSet } from '@/features/workout/model'
+import { startWeight, startWeightText } from '@/features/workout/startWeight'
+import { isUnloaded } from '@/features/exercises/catalog'
 import { estimate1RM, proposedValues, suggestNext } from '@/features/workout/progression'
 import { bestRecords, findRecords } from '@/features/workout/records'
 import { clock, dayKey, duration, monthGrid, weekDays } from '@/lib/time'
@@ -314,4 +316,27 @@ it('resume las series con palabras', () => {
   expect(describeSets([s(0, 12)], 'kg')).toBe('1 serie de 12')
   expect(describeSets([s(57, 9), s(57, 8), s(60, 6)], 'kg')).toBe('57 kg × 9, 8 y 60 kg × 6')
   expect(describeSets([s(0, 12), s(0, 10)], 'kg')).toBe('12, 10 repeticiones')
+})
+
+describe('peso para empezar', () => {
+  it('orienta en todo lo que lleva peso, sin pasarse', () => {
+    for (const e of EXERCISES.filter((x) => x.id !== '0286')) {
+      const kg = startWeight(e, 'kg')
+      if (isUnloaded(e)) expect(kg, e.name).toBeNull()
+      else {
+        expect(kg, e.name).toBeGreaterThan(0)
+        expect(kg, e.name).toBeLessThanOrEqual(e.equipment === 'mancuernas' ? 8 : e.equipment === 'maquina' ? 40 : 20)
+      }
+    }
+  })
+  it('lo dice según el material y las unidades', () => {
+    const text = (id: string, units: 'kg' | 'lb' = 'kg') => startWeightText(getExercise(id), units)
+    expect(text('0122')).toContain('la barra sola (unos 20 kg)')
+    expect(text('0124')).toContain('la barra sola (unos 20 kg)')
+    expect(text('0211')).toContain('una barra ligera (unos 10 kg)')
+    expect(text('0018')).toContain('2 kg por mancuerna')
+    expect(text('0122', 'lb')).toContain('unos 45 lb')
+    expect(text('0077')).toBeNull()
+    expect(text('no-existe')).toBeNull()
+  })
 })
