@@ -7,6 +7,7 @@ import { useWorkouts } from '@/features/workout/model'
 import { HelpLink, Page } from '@/ui/Page'
 import { FirstSteps } from './FirstSteps'
 import { greeting } from './greeting'
+import { MonthCard } from './MonthCard'
 import { WeekSummary } from './WeekSummary'
 
 const DietCard = lazy(() => import('./DietCard'))
@@ -31,6 +32,7 @@ export function HomeScreen() {
       <div className="space-y-4">
         <NextWorkout />
         <FirstSteps workouts={workouts} />
+        <MonthCard workouts={workouts} />
         <WeekSummary workouts={workouts} />
         {/* Aparte: los platos y alimentos no hacen falta para abrir la app. */}
         <Suspense fallback={null}>

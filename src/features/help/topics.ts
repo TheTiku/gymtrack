@@ -54,6 +54,7 @@ export const TOPICS: Topic[] = [
       ['Llevo semanas sin subir', 'Es normal, sobre todo con experiencia. Revisa que duermes y comes bien, y que descansas entre series.\nSi te pasa en casi todo, haz una semana más suave, con menos peso o menos series, y vuelve después.'],
       ['¿Qué es un récord?', 'La vez que más peso has levantado, más repeticiones has hecho o más tiempo has aguantado en un ejercicio. La primera vez no cuenta: sirve para comparar.'],
       ['¿Cada cuánto me peso?', 'Uno o varios días a la semana, siempre a la misma hora, mejor por la mañana. El peso sube y baja a diario: fíjate en la tendencia, no en un día suelto.'],
+      ['¿Dónde veo lo que he mejorado este mes?', 'En Progreso, debajo del calendario, toca el resumen del mes. Compara tu mejor serie de cada ejercicio con la mejor de antes. También puedes compartirlo como imagen.\nLa primera semana de cada mes, el resumen del anterior aparece en Inicio.'],
       ['¿Cómo enseño mi entreno a alguien?', 'Abre el entreno en Progreso y toca «Compartir». Se crea una imagen que puedes mandar por donde quieras.'],
       ['¿Dónde pongo una meta?', 'En Progreso, toca «Metas». Puedes elegir, por ejemplo, entrenar tres días a la semana.'],
     ],

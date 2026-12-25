@@ -135,14 +135,14 @@ export function WorkoutDetailScreen() {
         className="mt-3"
         onClick={() =>
           void import('./shareImage')
-            .then(({ shareWorkout }) =>
-              shareWorkout({
+            .then(({ shareImage }) =>
+              shareImage({
                 title: workout.name,
                 date: date.charAt(0).toUpperCase() + date.slice(1).replace(/, [^,]*$/, ''),
                 stats,
                 lines: workout.exercises.map((e) => [getExercise(e.exerciseId).name, describeSets(workingSets(e), units, e.exerciseId)]),
                 ...(records.length > 0 && { highlight: records.length === 1 ? '1 récord personal' : `${records.length} récords personales` }),
-              }),
+              }, 'entreno-gymtrack.png'),
             )
             .catch(() => showBanner({ icon: 'rest', title: 'No se ha podido crear la imagen', text: 'Vuelve a intentarlo.' }))
         }

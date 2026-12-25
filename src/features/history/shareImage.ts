@@ -19,8 +19,8 @@ function fit(ctx: CanvasRenderingContext2D, text: string, width: number) {
   return `${cut.trimEnd()}…`
 }
 
-/** Dibuja el resumen del entreno con los colores de la app. Todo ocurre en el móvil: no se sube nada. */
-export async function drawWorkout({ title, date, stats, lines, highlight }: ShareContent): Promise<Blob> {
+/** Dibuja un resumen con los colores de la app. Todo ocurre en el móvil: no se sube nada. */
+export async function drawImage({ title, date, stats, lines, highlight }: ShareContent): Promise<Blob> {
   const canvas = document.createElement('canvas')
   canvas.width = WIDTH
   canvas.height = HEIGHT
@@ -93,8 +93,8 @@ export async function drawWorkout({ title, date, stats, lines, highlight }: Shar
 }
 
 /** Abre el menú de compartir del móvil; donde no lo hay, descarga la imagen. */
-export async function shareWorkout(content: ShareContent) {
-  const file = new File([await drawWorkout(content)], 'entreno-gymtrack.png', { type: 'image/png' })
+export async function shareImage(content: ShareContent, fileName: string) {
+  const file = new File([await drawImage(content)], fileName, { type: 'image/png' })
   if (navigator.canShare?.({ files: [file] })) {
     try {
       return await navigator.share({ files: [file] })

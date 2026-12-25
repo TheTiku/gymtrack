@@ -35,6 +35,7 @@ const GeneratorScreen = lazy(() => import('@/features/routines/GeneratorScreen')
 const DietScreen = lazy(() => import('@/features/diet/DietScreen'))
 const DietRoutes = lazy(() => import('@/features/diet/DietRoutes'))
 const TodayScreen = lazy(() => import('@/features/train/TodayScreen'))
+const MonthScreen = lazy(() => import('@/features/progress/MonthScreen'))
 const ProgramScreen = lazy(() => import('@/features/routines/ProgramScreen'))
 const CircuitScreen = lazy(() => import('@/features/circuits/CircuitScreen'))
 const StretchScreen = lazy(() => import('@/features/stretches/StretchScreen'))
@@ -152,6 +153,7 @@ function SignedInApp({ owner }: { owner: string }) {
             <Route path="/plantilla/:id" element={<TemplateScreen />} />
             <Route path="/generar" element={<GeneratorScreen />} />
             <Route path="/dietas/*" element={<DietRoutes />} />
+            <Route path="/mes/:month" element={<MonthScreen />} />
             <Route path="/hoy" element={<TodayScreen />} />
             <Route path="/circuito/:id" element={<CircuitScreen />} />
             <Route path="/estirar/:id" element={<StretchScreen />} />
