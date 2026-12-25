@@ -8,7 +8,7 @@ import { Button } from '@/ui/Button'
 import { BackButton } from '@/ui/Page'
 import { Sheet } from '@/ui/Sheet'
 import { DayPreview } from './DayPreview'
-import { copyRoutine, createRoutine, deleteRoutine, useRoutines } from './model'
+import { copyRoutine, createRoutine, deleteRoutine, nextRoutineDay, useRoutines } from './model'
 import { currentWeek, dayInWeek } from './program'
 import { ProgramLink } from './ProgramLink'
 import { routineFromTemplate, TEMPLATES } from './templates'
@@ -31,6 +31,8 @@ export function RoutineScreen() {
   if (!current) return <Navigate to="/entrenar" replace />
 
   const week = currentWeek(current, workouts)
+  const next = nextRoutineDay([current], workouts)?.day.id
+  const program = current.days.some((d) => d.exercises.length > 0) && <ProgramLink routine={current} workouts={workouts} />
 
   async function duplicate() {
     const copy = await createRoutine(owner, copyRoutine(current!, `${current!.name} (copia)`))
@@ -54,7 +56,7 @@ export function RoutineScreen() {
       </div>
       <h1 className="mt-1 mb-5 text-2xl font-bold tracking-tight text-balance">{current.name}</h1>
       <div className="space-y-4">
-        {current.days.some((d) => d.exercises.length > 0) && <ProgramLink routine={current} workouts={workouts} />}
+        {current.program && program}
         {current.days.map((day) => (
           <DayPreview
             key={day.id}
@@ -62,7 +64,7 @@ export function RoutineScreen() {
             action={
               day.exercises.length > 0 &&
               !draft && (
-                <Button aria-label={`Empezar ${day.name}`} onClick={() => startDay(current.id, day, week)}>
+                <Button variant={day.id === next ? 'primary' : 'secondary'} aria-label={`Empezar ${day.name}`} onClick={() => startDay(current.id, day, week)}>
                   <Play size={18} fill="currentColor" aria-hidden />
                   Empezar
                 </Button>
@@ -76,6 +78,8 @@ export function RoutineScreen() {
             Continuar el entreno en curso
           </Button>
         )}
+        {/* Es opcional: hasta que se empieza, primero los días. */}
+        {!current.program && program}
       </div>
 
       <Sheet open={menu !== 'closed'} title={menu === 'delete' ? '¿Seguro?' : current.name} onClose={() => setMenu('closed')}>

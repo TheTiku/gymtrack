@@ -25,7 +25,7 @@ import { Field } from '@/ui/Field'
 import { useGoBack } from '@/ui/navigation'
 import { Select } from '@/ui/Select'
 import { Sheet } from '@/ui/Sheet'
-import { formatReps, moveExercise, newDay, newRoutineExercise, saveRoutine, useRoutines, type RoutineDay, type RoutineExercise, type SavedRoutine } from './model'
+import { formatSets, moveExercise, newDay, newRoutineExercise, saveRoutine, useRoutines, type RoutineDay, type RoutineExercise, type SavedRoutine } from './model'
 
 const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300]
 
@@ -284,7 +284,7 @@ function SortableExercise({ exercise, superset, onEdit }: { exercise: RoutineExe
           {superset && <span className="block text-sm font-semibold text-accent-ink">Superserie {superset}</span>}
           <span className="block leading-snug font-medium">{name}</span>
           <span className="block text-sm text-muted">
-            {exercise.sets} {exercise.sets === 1 ? 'serie' : 'series'} de {formatReps(exercise.repRange)} {MEASURE[measureOf(exercise.exerciseId)].word}
+            {formatSets(exercise)}
           </span>
         </span>
       </button>

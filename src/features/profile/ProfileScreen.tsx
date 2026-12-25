@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronRight, CloudOff, LogOut, RefreshCw } from 'lucide-react'
+import { Check, ChevronRight, LogOut, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAccount } from '@/app/account'
 import { countPhotos } from '@/features/body/photos'
@@ -100,8 +100,7 @@ export function ProfileScreen() {
             ]}
           />
           <p className="mt-2 text-sm text-pretty text-muted">
-            Con «Todo» verás también el esfuerzo de cada serie (RPE), los discos de la barra, las superseries, las proteínas,
-            hidratos y grasas de la dieta, y más gráficas.
+            «Todo» es para quien ya tiene experiencia: añade el esfuerzo de cada serie, las superseries y más datos de la dieta.
           </p>
         </div>
 
@@ -256,10 +255,13 @@ function AccountSection() {
           Volver a entrar
         </Link>
       ) : (
-        <Button variant="secondary" onClick={() => void syncNow()} disabled={status === 'syncing'}>
-          {status === 'offline' ? <CloudOff size={20} aria-hidden /> : <RefreshCw size={20} aria-hidden />}
-          Sincronizar ahora
-        </Button>
+        // Se sincroniza sola: el botón solo hace falta si ha fallado.
+        (status === 'offline' || status === 'error') && (
+          <Button variant="secondary" onClick={() => void syncNow()}>
+            <RefreshCw size={20} aria-hidden />
+            Volver a intentarlo
+          </Button>
+        )
       )}
       <Button variant="ghost" onClick={openSignOut}>
         <LogOut size={20} aria-hidden />

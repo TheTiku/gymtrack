@@ -37,10 +37,8 @@ export function RoutineList() {
       {routines.map((r) => (
         <Link key={r.id} to={`/rutina/${r.id}`} className="flex min-h-20 items-center gap-3 rounded-2xl bg-surface px-5 py-3">
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-lg font-semibold">{r.name}</span>
-            <span className="block truncate text-muted">
-              {plural(r.days.length, 'día', 'días')}: {r.days.map((d) => d.name).join(', ')}
-            </span>
+            <span className="block text-lg leading-snug font-semibold break-words">{r.name}</span>
+            <span className="block text-muted">{routines.length === 1 ? 'Ver o cambiar los ejercicios' : plural(r.days.length, 'día', 'días')}</span>
           </span>
           <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden />
         </Link>

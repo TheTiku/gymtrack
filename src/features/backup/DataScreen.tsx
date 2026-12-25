@@ -76,7 +76,7 @@ export default function DataScreen() {
         <section>
           <h2 className="text-lg font-semibold">Copia de seguridad</h2>
           <p className="mt-1 mb-4 text-pretty text-muted">
-            Un archivo con todo: perfil, entrenos, rutinas, medidas, metas y comidas. Las fotos de progreso no se incluyen. Guárdalo fuera de este dispositivo.
+            Un archivo con todo menos las fotos de progreso. Guárdalo fuera de este móvil.
           </p>
           <Button disabled={busy} onClick={() => save(`gymtrack-${today}.json`, 'application/json', () => createBackup(owner))}>
             <Download size={20} aria-hidden />
@@ -84,37 +84,15 @@ export default function DataScreen() {
           </Button>
         </section>
         <section>
-          <h2 className="text-lg font-semibold">Hoja de cálculo</h2>
-          <p className="mt-1 mb-4 text-pretty text-muted">Archivos CSV para abrir en Excel o Google Sheets.</p>
-          <div className="space-y-3">
-            <Button
-              variant="secondary"
-              disabled={busy || workouts.length === 0}
-              onClick={() => save(`gymtrack-entrenos-${today}.csv`, 'text/csv', () => workoutsToCsv(workouts))}
-            >
-              <FileSpreadsheet size={20} aria-hidden />
-              Exportar entrenos
-            </Button>
-            <Button
-              variant="secondary"
-              disabled={busy || body.length === 0}
-              onClick={() => save(`gymtrack-medidas-${today}.csv`, 'text/csv', () => bodyToCsv(body))}
-            >
-              <FileSpreadsheet size={20} aria-hidden />
-              Exportar peso y medidas
-            </Button>
-          </div>
-        </section>
-        <section>
-          <h2 className="text-lg font-semibold">Importar</h2>
+          <h2 className="text-lg font-semibold">Recuperar una copia</h2>
           <p className="mt-1 mb-4 text-pretty text-muted">
-            Elige una copia de seguridad o un CSV. Verás lo que contiene antes de guardar nada.
+            Elige el archivo de la copia o un CSV. Verás lo que contiene antes de cambiar nada.
           </p>
           <input
             ref={input}
             type="file"
             accept=".json,.csv,application/json,text/csv"
-            aria-label="Archivo para importar"
+            aria-label="Archivo de la copia"
             className="hidden"
             onChange={read}
           />
@@ -123,6 +101,34 @@ export default function DataScreen() {
             Elegir archivo
           </Button>
         </section>
+        {(workouts.length > 0 || body.length > 0) && (
+          <section>
+            <h2 className="text-lg font-semibold">Hoja de cálculo</h2>
+            <p className="mt-1 mb-4 text-pretty text-muted">Para abrir tus datos en Excel o Google Sheets.</p>
+            <div className="space-y-3">
+              {workouts.length > 0 && (
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => save(`gymtrack-entrenos-${today}.csv`, 'text/csv', () => workoutsToCsv(workouts))}
+                >
+                  <FileSpreadsheet size={20} aria-hidden />
+                  Exportar entrenos
+                </Button>
+              )}
+              {body.length > 0 && (
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => save(`gymtrack-medidas-${today}.csv`, 'text/csv', () => bodyToCsv(body))}
+                >
+                  <FileSpreadsheet size={20} aria-hidden />
+                  Exportar peso y medidas
+                </Button>
+              )}
+            </div>
+          </section>
+        )}
       </div>
 
       <Sheet

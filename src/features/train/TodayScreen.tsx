@@ -2,12 +2,12 @@ import { useMemo, useState } from 'react'
 import { Play, RefreshCw, Timer } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAccount } from '@/app/account'
-import { getExercise, MUSCLES } from '@/features/exercises/catalog'
+import { MUSCLES } from '@/features/exercises/catalog'
 import { BodyMap } from '@/features/exercises/BodyMap'
 import { PLACE_EQUIPMENT, type Place } from '@/features/onboarding/answers'
 import { DayPreview } from '@/features/routines/DayPreview'
-import type { Level } from '@/features/routines/generator'
 import { newDay, useRoutines, type SavedRoutine } from '@/features/routines/model'
+import { usualLevel, usualPlace } from '@/features/routines/usual'
 import { workoutFromDay } from '@/features/workout/edits'
 import { useWorkouts, type Workout } from '@/features/workout/model'
 import { startWorkout, useDraft } from '@/features/workout/session'
@@ -37,7 +37,7 @@ function Today({ workouts, routines }: { workouts: Workout[]; routines: SavedRou
 
   const fatigue = useMemo(() => fatigueOf(workouts), [workouts])
   const tired = tiredMuscles(fatigue).map((m) => MUSCLES[m].toLowerCase())
-  const level: Level = profile.expert ? 'avanzado' : workouts.length >= 30 ? 'intermedio' : 'principiante'
+  const level = usualLevel(profile.expert, workouts.length)
   const day = useMemo(
     () =>
       newDay(
@@ -52,15 +52,15 @@ function Today({ workouts, routines }: { workouts: Workout[]; routines: SavedRou
       <BackButton to="/entrenar" />
       <h1 className="mt-1 mb-5 text-2xl font-bold tracking-tight">Un entreno para hoy</h1>
 
-      <section className="rounded-2xl bg-surface p-5">
-        <h2 className="text-lg font-semibold">{tired.length ? 'Hoy descansan' : 'Tus músculos están descansados'}</h2>
-        <p className="mt-0.5 text-pretty text-muted">
-          {tired.length ? `${sentence(tired)}. Los entrenaste hace poco.` : 'Puedes entrenar cualquier parte del cuerpo.'}
-        </p>
-        {tired.length > 0 && <BodyMap className="mt-4 h-52" levels={fatigue} label={`Músculos cansados: ${tired.join(', ')}`} />}
-      </section>
+      {tired.length > 0 && (
+        <section className="mb-6 rounded-2xl bg-surface p-5">
+          <h2 className="text-lg font-semibold">Hoy descansan</h2>
+          <p className="mt-0.5 text-pretty text-muted">{sentence(tired)}. Los entrenaste hace poco.</p>
+          <BodyMap className="mt-4 h-52" levels={fatigue} label={`Músculos cansados: ${tired.join(', ')}`} />
+        </section>
+      )}
 
-      <div className="my-6 space-y-5">
+      <div className="mb-6 space-y-5">
         <Segmented
           label="¿Cuántos minutos tienes?"
           value={minutes}
@@ -126,12 +126,4 @@ function Today({ workouts, routines }: { workouts: Workout[]; routines: SavedRou
 const sentence = (words: string[]) => {
   const text = words.length > 1 ? `${words.slice(0, -1).join(', ')} y ${words.at(-1)}` : words[0]!
   return text.charAt(0).toUpperCase() + text.slice(1)
-}
-
-/** Donde suele entrenar, según el material de sus rutinas. */
-function usualPlace(routines: SavedRoutine[]): Place {
-  const used = new Set(routines.flatMap((r) => r.days.flatMap((d) => d.exercises.map((e) => getExercise(e.exerciseId).equipment))))
-  used.delete('corporal')
-  if (routines.length && used.size === 0) return 'nada'
-  return used.size === 1 && used.has('mancuernas') ? 'casa' : 'gimnasio'
 }

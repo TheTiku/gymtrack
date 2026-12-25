@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, deleteRecord, updateRecord } from '@/db/local'
+import { MEASURE, measureOf } from '@/features/exercises/catalog'
 import type { Workout } from '@/features/workout/model'
 import { programStatus, type Program } from './program'
 
@@ -40,7 +41,14 @@ export const newRoutineExercise = (
   restSeconds: number,
 ): RoutineExercise => ({ id: crypto.randomUUID(), exerciseId, sets, repRange, restSeconds, linkedToNext: false })
 
-export const formatReps = ([low, high]: [number, number]) => (low === high ? `${low}` : `${low}-${high}`)
+export const formatReps = ([low, high]: [number, number]) => (low === high ? `${low}` : `${low} a ${high}`)
+
+/** "3 series de 6 a 10". Que son repeticiones se sobrentiende; los segundos y los minutos, no. */
+export function formatSets({ exerciseId, sets, repRange }: Pick<RoutineExercise, 'exerciseId' | 'sets' | 'repRange'>) {
+  const measure = measureOf(exerciseId)
+  const text = `${sets} ${sets === 1 ? 'serie' : 'series'} de ${formatReps(repRange)}`
+  return measure === 'reps' ? text : `${text} ${MEASURE[measure].word}`
+}
 
 /**
  * Cambia un ejercicio de sitio cuidando las superseries: dentro de la suya la conserva,

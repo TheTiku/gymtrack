@@ -118,7 +118,7 @@ export function ExerciseCard({ entry, superset, light, hasNext, canMoveUp, canMo
             La última vez: <SetSummary sets={last} units={units} id={exercise.id} />
           </p>
         ) : (
-          entry.repRange && <p className="text-muted">Haz {formatReps(entry.repRange).replace('-', ' a ')} {MEASURE[measure].word} en cada serie.</p>
+          entry.repRange && <p className="text-muted">Haz {formatReps(entry.repRange)} {MEASURE[measure].word} en cada serie.</p>
         )}
         {startHint && <p>{startHint}</p>}
         {note && (

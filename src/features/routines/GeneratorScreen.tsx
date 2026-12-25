@@ -2,24 +2,47 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAccount } from '@/app/account'
 import { EQUIPMENT, type Equipment } from '@/features/exercises/catalog'
+import { PLACE_EQUIPMENT } from '@/features/onboarding/answers'
 import type { Goal } from '@/features/profile/profile'
+import { useGoals } from '@/features/progress/goals'
+import { useWorkouts } from '@/features/workout/model'
 import { Button } from '@/ui/Button'
 import { BackButton } from '@/ui/Page'
 import { Segmented } from '@/ui/Segmented'
 import { DayPreview } from './DayPreview'
 import { generateRoutine, type Level } from './generator'
-import { createRoutine, type Routine } from './model'
+import { createRoutine, useRoutines, type Routine } from './model'
 import { SaveBar } from './RoutineScreen'
+import { usualLevel, usualPlace } from './usual'
 
 const OPTIONAL_EQUIPMENT = (Object.keys(EQUIPMENT) as Equipment[]).filter((e) => e !== 'corporal')
 
+/** Parte de lo que ya se sabe: sus días, su material y lo que lleva entrenado. */
 export default function GeneratorScreen() {
+  const { owner, profile } = useAccount()
+  const goals = useGoals(owner)
+  const routines = useRoutines(owner)
+  const workouts = useWorkouts(owner)
+  if (!goals || !routines || !workouts) return null
+  const target = goals.find((g) => g.period === 'semana' && g.metric === 'entrenos')?.target ?? 3
+  return (
+    <Generator
+      usual={{
+        days: Math.min(6, Math.max(2, target)),
+        level: usualLevel(profile.expert, workouts.length),
+        equipment: PLACE_EQUIPMENT[usualPlace(routines)],
+      }}
+    />
+  )
+}
+
+function Generator({ usual }: { usual: { days: number; level: Level; equipment: Equipment[] } }) {
   const { owner, profile } = useAccount()
   const navigate = useNavigate()
   const [goal, setGoal] = useState<Goal>(profile.goal)
-  const [days, setDays] = useState('4')
-  const [level, setLevel] = useState<Level>('principiante')
-  const [equipment, setEquipment] = useState<Equipment[]>(['barra', 'mancuernas', 'polea', 'maquina'])
+  const [days, setDays] = useState(String(usual.days))
+  const [level, setLevel] = useState<Level>(usual.level)
+  const [equipment, setEquipment] = useState<Equipment[]>(usual.equipment)
   const [result, setResult] = useState<Routine | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -94,7 +117,7 @@ export default function GeneratorScreen() {
             ))}
           </div>
           <p className="mt-2 text-sm text-pretty text-muted">
-            Los ejercicios con peso corporal se incluyen siempre; algunos necesitan una barra de dominadas, un banco o un apoyo.
+            También habrá ejercicios sin material. Algunos piden un banco o una barra de dominadas.
           </p>
         </fieldset>
         <Button
