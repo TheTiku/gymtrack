@@ -105,7 +105,7 @@ const CHECKS: Record<Collection, Check> = {
       v.every(list(shape({ slot: oneOf(...Object.keys(SLOTS)), dishId: text, items: list(shape({ food: text, grams: num })) }))),
     bought: optional(list(text)),
   }),
-  food_logs: shape({ items: list(shape({ id: text, name: text, kcal: num, protein: num, carbs: num, fat: num })) }),
+  food_logs: shape({ items: list(shape({ id: text, name: text, kcal: num, protein: num, carbs: num, fat: num })), water: optional(num) }),
 }
 
 const isValidId = (collection: Collection, id: unknown): id is string =>

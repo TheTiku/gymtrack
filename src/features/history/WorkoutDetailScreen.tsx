@@ -1,17 +1,18 @@
-import { Award, Trophy } from 'lucide-react'
+import { Award, Share2, Trophy } from 'lucide-react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAccount } from '@/app/account'
 import { getExercise, MEASURE, measureOf } from '@/features/exercises/catalog'
 import { ExerciseThumb } from '@/features/exercises/ExerciseImage'
 import { supersetLabels } from '@/features/workout/edits'
 import { previousLike, useWorkouts, workingSets, workoutTotals } from '@/features/workout/model'
-import { SetSummary } from '@/features/workout/SetSummary'
+import { describeSets, SetSummary } from '@/features/workout/SetSummary'
 import { mainRecords, findRecords, formatRecord, recordLabel } from '@/features/workout/records'
 import { reachedWith } from '@/features/progress/achievements'
 import { useGoals } from '@/features/progress/goals'
 import type { Units } from '@/features/profile/profile'
 import { duration, shortDate } from '@/lib/time'
 import { formatVolume, formatWeight } from '@/lib/units'
+import { showBanner } from '@/ui/Banner'
 import { Button } from '@/ui/Button'
 import { BackButton } from '@/ui/Page'
 import { WorkoutActions } from './WorkoutActions'
@@ -33,6 +34,12 @@ export function WorkoutDetailScreen() {
   const reached = justFinished && goals ? reachedWith(workout.id, workouts, goals, units) : []
   const totals = workoutTotals(workout)
   const previous = previousLike(workout, workouts)
+  const stats: [string, string][] = [
+    ['Duración', duration(totals.ms)],
+    ...(workout.circuitId ? [] : [['Series', String(totals.sets)] as [string, string]]),
+    // Con solo cardio o ejercicios sin peso no hay nada que sumar.
+    ...(totals.volume > 0 ? [['Peso total', formatVolume(totals.volume, units)] as [string, string]] : []),
+  ]
   const labels = supersetLabels(workout.exercises)
   const date = new Date(workout.startedAt).toLocaleString('es-ES', {
     weekday: 'long',
@@ -50,13 +57,8 @@ export function WorkoutDetailScreen() {
       <h1 className="mt-1 text-2xl font-bold tracking-tight text-balance">{workout.name}</h1>
       <p className="mt-1 text-muted first-letter:uppercase">{date}</p>
 
-      <dl className="mt-5 grid grid-cols-3 divide-x divide-line rounded-2xl bg-surface py-4 text-center">
-        {[
-          ['Duración', duration(totals.ms)],
-          ['Series', String(totals.sets)],
-          // Con solo cardio o ejercicios sin peso no hay nada que sumar.
-          ...(totals.volume > 0 ? [['Peso total', formatVolume(totals.volume, units)]] : []),
-        ].map(([label, value]) => (
+      <dl className="mt-5 grid auto-cols-fr grid-flow-col divide-x divide-line rounded-2xl bg-surface py-4 text-center">
+        {stats.map(([label, value]) => (
           <div key={label} className="flex flex-col-reverse px-1">
             <dt className="text-sm text-muted">{label}</dt>
             <dd className="font-mono font-bold">{value}</dd>
@@ -109,6 +111,27 @@ export function WorkoutDetailScreen() {
           Ir a Inicio
         </Button>
       )}
+
+      <Button
+        variant="secondary"
+        className="mt-3"
+        onClick={() =>
+          void import('./shareImage')
+            .then(({ shareWorkout }) =>
+              shareWorkout({
+                title: workout.name,
+                date: date.charAt(0).toUpperCase() + date.slice(1).replace(/, [^,]*$/, ''),
+                stats,
+                lines: workout.exercises.map((e) => [getExercise(e.exerciseId).name, describeSets(workingSets(e), units, e.exerciseId)]),
+                ...(records.length > 0 && { highlight: records.length === 1 ? '1 récord personal' : `${records.length} récords personales` }),
+              }),
+            )
+            .catch(() => showBanner({ icon: 'rest', title: 'No se ha podido crear la imagen', text: 'Vuelve a intentarlo.' }))
+        }
+      >
+        <Share2 size={20} aria-hidden />
+        Compartir
+      </Button>
 
       <div className="mt-6 space-y-6">
         {workout.exercises.map((entry, i) => {

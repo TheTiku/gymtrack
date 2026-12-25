@@ -7,6 +7,7 @@ import { SetSummary } from '@/features/workout/SetSummary'
 import { Sheet } from '@/ui/Sheet'
 import type { ExerciseDetails } from './details'
 import { difficultyOf, similarTo, EQUIPMENT, MUSCLES, type Exercise } from './catalog'
+import { BodyMap } from './BodyMap'
 import { ExerciseFigures, ExerciseThumb } from './ExerciseImage'
 
 export function ExerciseSheet({ exercise, onClose }: { exercise: Exercise | null; onClose: () => void }) {
@@ -40,7 +41,14 @@ function Details({ exercise, onShow }: { exercise: Exercise; onShow: (exercise: 
       <div ref={top} />
       <ExerciseFigures id={exercise.id} name={exercise.name} />
       <HowTo id={exercise.id} />
-      <dl className="mt-6 divide-y divide-line">
+      {exercise.primary !== 'cardio' && (
+        <BodyMap
+          className="mt-6 h-52"
+          levels={{ ...Object.fromEntries(exercise.secondary.map((m) => [m, 0.1])), [exercise.primary]: 1 }}
+          label={`Músculos que trabaja: ${[exercise.primary, ...exercise.secondary].map((m) => MUSCLES[m].toLowerCase()).join(', ')}`}
+        />
+      )}
+      <dl className="mt-4 divide-y divide-line">
         {rows.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-6 py-3">
             <dt className="text-muted">{label}</dt>

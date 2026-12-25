@@ -36,6 +36,9 @@ export const TOPICS: Topic[] = [
     items: [
       ['¿Cómo cambio mi rutina?', 'En Entrenar, toca tu rutina y después «Editar». Puedes añadir, quitar y ordenar ejercicios, y cambiar series, repeticiones y descanso.'],
       ['¿Cómo hago otra rutina?', 'En Entrenar, toca «Añadir otra rutina». Puede hacértela la app con unas preguntas, puedes elegir una preparada o hacerla tú desde cero.'],
+      ['Hoy tengo poco tiempo', 'En Entrenar, toca «Un entreno para hoy». Dices cuántos minutos tienes y dónde estás, y la app te hace uno con los músculos que ya han descansado.'],
+      ['¿Qué son los circuitos?', 'Entrenos cortos para casa, sin pesas. La app cuenta el tiempo y dice en voz alta qué ejercicio toca. Están en Entrenar, en «Circuitos».'],
+      ['¿Cómo sabe la app qué músculos están cansados?', 'Mira qué entrenaste en los últimos tres días y cuántas series hiciste. Es una estimación: si algo te molesta, déjalo descansar más.'],
       ['¿Cómo busco un ejercicio?', 'En Entrenar, toca «Ejercicios». Escribe su nombre o elige el músculo y el material que tienes.'],
       ['¿Cuántos días debo entrenar?', 'Para empezar, dos o tres días a la semana son suficientes. Deja un día de descanso entre dos entrenos del mismo músculo.'],
       ['¿Cuándo cambio de rutina?', 'Mientras sigas mejorando, no hace falta. Tres meses con la misma es algo normal. Cambia si te aburres, si llevas semanas parado o si varían tus días disponibles.'],
@@ -49,6 +52,7 @@ export const TOPICS: Topic[] = [
       ['Llevo semanas sin subir', 'Es normal, sobre todo con experiencia. Revisa que duermes y comes bien, y que descansas entre series.\nSi te pasa en casi todo, haz una semana más suave, con menos peso o menos series, y vuelve después.'],
       ['¿Qué es un récord?', 'La vez que más peso has levantado, más repeticiones has hecho o más tiempo has aguantado en un ejercicio. La primera vez no cuenta: sirve para comparar.'],
       ['¿Cada cuánto me peso?', 'Uno o varios días a la semana, siempre a la misma hora, mejor por la mañana. El peso sube y baja a diario: fíjate en la tendencia, no en un día suelto.'],
+      ['¿Cómo enseño mi entreno a alguien?', 'Abre el entreno en Progreso y toca «Compartir». Se crea una imagen que puedes mandar por donde quieras.'],
       ['¿Dónde pongo una meta?', 'En Progreso, toca «Metas». Puedes elegir, por ejemplo, entrenar tres días a la semana.'],
     ],
   },
@@ -58,6 +62,7 @@ export const TOPICS: Topic[] = [
     items: [
       ['¿Cómo sabe la app cuánto debo comer?', 'Lo calcula con tu edad, altura, peso, actividad y objetivo. Es una orientación: si en dos o tres semanas tu peso no va hacia donde quieres, ajusta un poco.'],
       ['¿Cómo apunto lo que como?', 'En Dietas, marca los platos de tu menú o toca «Marcar todo como comido». Si has comido otra cosa, añádela aparte.'],
+      ['¿Cuánta agua debo beber?', 'Unos ocho vasos al día es una buena referencia, y algo más si sudas mucho. Puedes contarlos en Dietas.'],
       ['No me gusta un plato', 'Ábrelo en el menú y cámbialo por otro. En «Planes y ajustes» puedes indicar los alimentos que no comes.'],
       ['¿Tengo que apuntarlo todo?', 'No. Seguir el menú la mayoría de los días ya ayuda. Apuntarlo sirve para saber si te quedas corto o te pasas.'],
       ['¿Quién no debería guiarse por esto?', 'Si eres menor, estás embarazada, tienes una enfermedad o has tenido problemas con la alimentación, consulta antes a un profesional.'],
@@ -81,6 +86,7 @@ export const TOPICS: Topic[] = [
       ['¿Funciona sin internet?', 'Sí. Necesitas conexión para crear la cuenta o entrar. Después puedes entrenar sin ella y todo se sube cuando la recuperes.'],
       ['¿Puedo usarla en otro móvil?', 'Sí. Entra allí con el mismo correo y la misma contraseña. Las fotos de progreso son lo único que se queda en cada móvil.'],
       ['¿Cómo la pongo en la pantalla de inicio?', 'En Android, toca «Instalar la app» en Perfil o en el menú de Chrome. En iPhone, abre la app en Safari, toca Compartir y después «Añadir a pantalla de inicio».'],
+      ['He olvidado la contraseña', 'La app no puede recuperarla. Guárdala en el móvil cuando te lo ofrezca o apúntala en un sitio seguro.'],
       ['¿Alguien más ve mis datos?', 'Otros usuarios no: cada cuenta solo puede ver lo suyo.'],
       ['¿Cómo borro mi cuenta?', 'En Perfil, abajo del todo, toca «Borrar cuenta». Se borra también todo lo que has guardado.'],
     ],

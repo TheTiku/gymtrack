@@ -20,5 +20,4 @@ En **Authentication > URL Configuration**:
 ## 4. Contraseñas
 En la configuración del proveedor Email, pon la longitud mínima en 8 (la app ya la exige).
 «Confirm email» (Authentication > Sign In / Providers) está desactivado para poder entrar nada más crear la cuenta.
-El envío de correo incluido en Supabase es muy limitado: sin un SMTP propio, el correo de recuperar la contraseña no llega
-a quien no sea del proyecto. Con SMTP propio, vuelve a activar «Confirm email».
+La app no ofrece recuperar la contraseña: si alguien la olvida, solo queda borrar su usuario en Authentication > Users y que cree otra cuenta.

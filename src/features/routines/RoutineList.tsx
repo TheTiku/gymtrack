@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronRight, Pencil, Plus, Sparkles } from 'lucide-react'
+import { ChevronRight, Pencil, Plus, Sparkles, WandSparkles } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAccount } from '@/app/account'
 import { useDraft } from '@/features/workout/session'
@@ -23,7 +23,8 @@ export function RoutineList() {
       <>
         <p className="mb-5 text-lg text-pretty text-muted">Una rutina te dice qué ejercicios hacer cada día. ¿Cómo quieres la tuya?</p>
         <NewRoutine />
-        <div className="mt-8">
+        <div className="mt-8 space-y-3">
+          <TodayLink />
           <StartButton secondary />
         </div>
       </>
@@ -32,6 +33,7 @@ export function RoutineList() {
   return (
     <div className="space-y-3">
       <NextWorkout quiet />
+      <TodayLink />
       <h2 className="pt-4 text-lg font-semibold">{routines.length === 1 ? 'Tu rutina' : 'Tus rutinas'}</h2>
       {routines.map((r) => (
         <Link key={r.id} to={`/rutina/${r.id}`} className="flex min-h-20 items-center gap-3 rounded-2xl bg-surface px-5 py-3">
@@ -57,6 +59,18 @@ export function RoutineList() {
     </div>
   )
 }
+
+/** Para cuando hay poco tiempo o no apetece lo que toca. */
+const TodayLink = () => (
+  <Link to="/hoy" className="flex min-h-20 items-center gap-4 rounded-2xl bg-surface px-5 py-3">
+    <WandSparkles size={26} className="shrink-0 text-accent-ink" aria-hidden />
+    <span className="min-w-0 flex-1">
+      <span className="block text-lg font-semibold">Un entreno para hoy</span>
+      <span className="block text-pretty text-muted">Según tu tiempo y los músculos descansados</span>
+    </span>
+    <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden />
+  </Link>
+)
 
 /** Las tres formas de tener una rutina: pedirla, hacerla o elegir una preparada. */
 function NewRoutine() {

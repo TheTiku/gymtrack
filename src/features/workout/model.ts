@@ -31,6 +31,8 @@ export interface Workout {
   /** Rutina y día de los que salió, para saber cuál toca después. */
   routineId?: string
   dayId?: string
+  /** Circuito por tiempo: no lleva series apuntadas. */
+  circuitId?: string
 }
 
 export type SavedWorkout = Workout & { id: string }

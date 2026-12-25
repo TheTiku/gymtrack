@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { AuthScreen } from '@/features/auth/AuthScreen'
-import { NewPasswordScreen } from '@/features/auth/NewPasswordScreen'
 import { isGuest, sessionStore } from '@/features/auth/session'
 import { WelcomeScreen } from '@/features/auth/WelcomeScreen'
 import { WorkoutDetailScreen } from '@/features/history/WorkoutDetailScreen'
@@ -35,19 +34,21 @@ const GeneratorScreen = lazy(() => import('@/features/routines/GeneratorScreen')
 // Alimentos, platos y planes solo hacen falta al entrar en Dietas.
 const DietScreen = lazy(() => import('@/features/diet/DietScreen'))
 const DietRoutes = lazy(() => import('@/features/diet/DietRoutes'))
+const TodayScreen = lazy(() => import('@/features/train/TodayScreen'))
+const CircuitScreen = lazy(() => import('@/features/circuits/CircuitScreen'))
 const HelpScreen = lazy(() => import('@/features/help/HelpScreen'))
 const DataScreen = lazy(() => import('@/features/backup/DataScreen'))
 
 // HashRouter: GitHub Pages no redirige rutas desconocidas a index.html.
 export function App() {
-  const { account, recovering } = sessionStore.use()
+  const { account } = sessionStore.use()
   // La cuenta es obligatoria. Quien ya usaba la app sin ella conserva sus datos, que pasan a la cuenta al crearla.
   const needsAccount = isCloudConfigured && account !== null && isGuest(account)
   return (
     <ErrorScreen>
       <HashRouter>
         <ScrollToTop />
-        {recovering ? <NewPasswordScreen /> : account && !needsAccount ? <SignedInApp owner={account.owner} /> : <SignedOutApp hasData={needsAccount} />}
+        {account && !needsAccount ? <SignedInApp owner={account.owner} /> : <SignedOutApp hasData={needsAccount} />}
       </HashRouter>
     </ErrorScreen>
   )
@@ -148,6 +149,8 @@ function SignedInApp({ owner }: { owner: string }) {
             <Route path="/plantilla/:id" element={<TemplateScreen />} />
             <Route path="/generar" element={<GeneratorScreen />} />
             <Route path="/dietas/*" element={<DietRoutes />} />
+            <Route path="/hoy" element={<TodayScreen />} />
+            <Route path="/circuito/:id" element={<CircuitScreen />} />
             <Route path="/ayuda" element={<HelpScreen />} />
             <Route path="/perfil" element={<ProfileScreen />} />
             <Route path="/perfil/datos" element={<DataScreen />} />

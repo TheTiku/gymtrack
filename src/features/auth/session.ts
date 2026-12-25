@@ -20,7 +20,6 @@ interface SessionState {
   /** La sesión de Supabase caducó o se revocó: se usa en local hasta volver a entrar. */
   expired: boolean
   /** Se ha abierto el enlace de "he olvidado mi contraseña". */
-  recovering: boolean
   /** Error que devuelve un enlace de correo al volver a la app. */
   redirectError: string | null
 }
@@ -38,7 +37,6 @@ function readAccount(): Account | null {
 export const sessionStore = createStore<SessionState>({
   account: readAccount(),
   expired: false,
-  recovering: false,
   redirectError: null,
 })
 
@@ -86,7 +84,6 @@ export function startSession() {
   void getSupabase()
     .then((supabase) =>
       supabase.auth.onAuthStateChange((event, session) => {
-        if (event === 'PASSWORD_RECOVERY') sessionStore.set({ recovering: true })
         // Fuera del callback: Supabase mantiene un bloqueo mientras se ejecuta.
         if (session) setTimeout(() => void onSignedIn(session))
         else if (event === 'SIGNED_OUT' && !signingOut) {
@@ -114,17 +111,6 @@ export async function signUp(email: string, password: string): Promise<boolean> 
 export async function signIn(email: string, password: string) {
   const { error } = await (await getSupabase()).auth.signInWithPassword({ email, password })
   if (error) throw error
-}
-
-export async function requestPasswordReset(email: string) {
-  const { error } = await (await getSupabase()).auth.resetPasswordForEmail(email, { redirectTo: redirectTo() })
-  if (error) throw error
-}
-
-export async function setNewPassword(password: string) {
-  const { error } = await (await getSupabase()).auth.updateUser({ password })
-  if (error) throw error
-  sessionStore.set({ recovering: false })
 }
 
 /** Sin servidor, Supabase reintenta durante medio minuto: no se hace esperar tanto. */

@@ -40,7 +40,7 @@ const CANDIDATES = {
   abdomen: '0288 0287 0291 0284 0295 0296',
   abdomenAlterno: 'g01 0021 0289 0292 0294 0291',
 } as const
-type Slot = keyof typeof CANDIDATES
+export type Slot = keyof typeof CANDIDATES
 
 const HEAVY: Slot[] = ['press', 'pressInclinado', 'pressVertical', 'tironVertical', 'remo', 'rodilla', 'rodillaFrontal', 'cadera']
 
@@ -88,8 +88,29 @@ const EXERCISES_PER_DAY: Record<Level, number> = { principiante: 5, intermedio: 
 
 export const GOAL_LABEL: Record<Goal, string> = { fuerza: 'Ganar fuerza', hipertrofia: 'Ganar músculo', perdida_grasa: 'Perder grasa' }
 
+type PickOptions = Pick<GeneratorOptions, 'goal' | 'level' | 'equipment'>
+
+/** Ejercicios de un tipo que permiten el material y el nivel, del más al menos recomendable. */
+export const candidatesFor = (slot: Slot, { level, equipment }: PickOptions): string[] =>
+  CANDIDATES[slot].split(' ').filter((id) => {
+    const needs = getExercise(id).equipment
+    return (needs === 'corporal' || equipment.includes(needs)) && !(level === 'principiante' && HARD.has(id))
+  })
+
+/** Series, repeticiones y descanso según el objetivo. */
+export function prescribe(id: string, slot: Slot, { goal, level }: PickOptions): RoutineExercise {
+  const heavy = HEAVY.includes(slot)
+  const [sets, low, high, rest] = heavy ? SCHEMES[goal].heavy : SCHEMES[goal].light
+  // Sin peso, trabajar a 3-6 repeticiones no tiene sentido: se usa el rango ligero.
+  const range: [number, number] =
+    measureOf(id) === 'segundos'
+      ? [20, 40]
+      : getExercise(id).equipment === 'corporal' ? [Math.max(low, 8), Math.max(high, 15)] : [low, high]
+  return newRoutineExercise(id, level === 'principiante' && heavy ? sets - 1 : sets, range, rest)
+}
+
 export function generateRoutine(options: GeneratorOptions): Routine {
-  const { goal, level, equipment } = options
+  const { goal, level } = options
   const usedInRoutine = new Set<string>()
 
   const days = split(options).map(([name, type]) => {
@@ -97,27 +118,12 @@ export function generateRoutine(options: GeneratorOptions): Routine {
     const main: Slot[] = DAY_TYPES[type]
     for (const [i, slot] of [...main, ...FILLERS].entries()) {
       if (today.length >= (i < main.length ? EXERCISES_PER_DAY[level] : MIN_EXERCISES)) break
-      const available = CANDIDATES[slot].split(' ').filter((id) => {
-        const needs = getExercise(id).equipment
-        return (
-          (needs === 'corporal' || equipment.includes(needs)) &&
-          !(level === 'principiante' && HARD.has(id)) &&
-          !today.some((e) => e.exerciseId === id)
-        )
-      })
+      const available = candidatesFor(slot, options).filter((id) => !today.some((e) => e.exerciseId === id))
       // Mejor variar entre días; si no hay alternativa, se repite. Sin opciones, se omite.
       const id = available.find((id) => !usedInRoutine.has(id)) ?? available[0]
       if (!id) continue
       usedInRoutine.add(id)
-
-      const heavy = HEAVY.includes(slot)
-      const [sets, low, high, rest] = heavy ? SCHEMES[goal].heavy : SCHEMES[goal].light
-      // Sin peso, trabajar a 3-6 repeticiones no tiene sentido: se usa el rango ligero.
-      const range: [number, number] =
-        measureOf(id) === 'segundos'
-          ? [20, 40]
-          : getExercise(id).equipment === 'corporal' ? [Math.max(low, 8), Math.max(high, 15)] : [low, high]
-      today.push(newRoutineExercise(id, level === 'principiante' && heavy ? sets - 1 : sets, range, rest))
+      today.push(prescribe(id, slot, options))
     }
     return newDay(name, today)
   })

@@ -26,7 +26,12 @@ export function WorkoutActions({ workout }: { workout: SavedWorkout }) {
 
   return (
     <div className="mt-8 space-y-3">
-      {!training && (
+      {workout.circuitId ? (
+        <Button variant="secondary" onClick={() => navigate(`/circuito/${workout.circuitId}`)}>
+          <Repeat2 size={20} aria-hidden />
+          Repetir este circuito
+        </Button>
+      ) : !training && (
         <Button
           variant="secondary"
           onClick={() => {
@@ -38,7 +43,7 @@ export function WorkoutActions({ workout }: { workout: SavedWorkout }) {
           Repetir este entreno
         </Button>
       )}
-      {!workout.routineId && (
+      {!workout.routineId && !workout.circuitId && (
         <Button
           variant="secondary"
           onClick={() =>
@@ -49,10 +54,12 @@ export function WorkoutActions({ workout }: { workout: SavedWorkout }) {
           Guardar como rutina
         </Button>
       )}
-      <Button variant="secondary" onClick={() => setOpen('editar')}>
-        <Pencil size={20} aria-hidden />
-        Corregir
-      </Button>
+      {!workout.circuitId && (
+        <Button variant="secondary" onClick={() => setOpen('editar')}>
+          <Pencil size={20} aria-hidden />
+          Corregir
+        </Button>
+      )}
       <Button variant="ghost" className="text-danger!" onClick={() => setOpen('borrar')}>
         <Trash2 size={20} aria-hidden />
         Borrar entreno

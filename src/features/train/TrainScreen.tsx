@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
+import { CircuitList } from '@/features/circuits/CircuitList'
 import type { Exercise } from '@/features/exercises/catalog'
 import { ExerciseList } from '@/features/exercises/ExerciseList'
 import { ExerciseSheet } from '@/features/exercises/ExerciseSheet'
@@ -10,7 +11,8 @@ import { Segmented } from '@/ui/Segmented'
 
 export function TrainScreen() {
   const [params, setParams] = useSearchParams()
-  const section = params.get('ver') === 'ejercicios' ? 'ejercicios' : 'rutinas'
+  const asked = params.get('ver')
+  const section = asked === 'ejercicios' || asked === 'circuitos' ? asked : 'rutinas'
   const [shown, setShown] = useState<Exercise | null>(null)
   return (
     <Page title="Entrenar" action={<HelpLink from="entrenar" />}>
@@ -22,12 +24,15 @@ export function TrainScreen() {
           onChange={(ver) => setParams(ver === 'rutinas' ? {} : { ver }, { replace: true })}
           options={[
             { value: 'rutinas', label: 'Rutinas' },
+            { value: 'circuitos', label: 'Circuitos' },
             { value: 'ejercicios', label: 'Ejercicios' },
           ]}
         />
       </div>
       {section === 'rutinas' ? (
         <RoutineList />
+      ) : section === 'circuitos' ? (
+        <CircuitList />
       ) : (
         <ExerciseList onPick={setShown} trailing={() => <ChevronRight size={20} className="text-muted" aria-hidden />} />
       )}

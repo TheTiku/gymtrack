@@ -7,20 +7,19 @@ import { Notice } from '@/ui/Notice'
 import { BackButton } from '@/ui/Page'
 import { authErrorMessage } from './authErrors'
 import { readAnswers } from '@/features/onboarding/answers'
-import { continueAsGuest, isGuest, requestPasswordReset, sessionStore, signIn, signUp } from './session'
+import { continueAsGuest, isGuest, sessionStore, signIn, signUp } from './session'
 
-type Mode = 'entrar' | 'crear' | 'recuperar'
+type Mode = 'entrar' | 'crear'
 
 const COPY: Record<Mode, { title: string; submit: string }> = {
   entrar: { title: 'Inicia sesión', submit: 'Entrar' },
   crear: { title: 'Crea tu cuenta', submit: 'Crear cuenta' },
-  recuperar: { title: 'Recupera tu contraseña', submit: 'Enviar enlace' },
 }
 
 export function AuthScreen() {
   const [params, setParams] = useSearchParams()
   const requested = params.get('modo')
-  const mode: Mode = requested === 'crear' || requested === 'recuperar' ? requested : 'entrar'
+  const mode: Mode = requested === 'crear' ? 'crear' : 'entrar'
   const { account } = sessionStore.use()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -52,10 +51,6 @@ export function AuthScreen() {
     event.preventDefault()
     void attempt(async () => {
       if (mode === 'entrar') return signIn(email, password)
-      if (mode === 'recuperar') {
-        await requestPasswordReset(email)
-        return setSent('Si hay una cuenta con ese correo, recibirás un enlace. Ábrelo en este mismo navegador.')
-      }
       if (await signUp(email, password))
         setSent('Te hemos enviado un correo para confirmar la cuenta. Si ya tenías una, inicia sesión.')
     })
@@ -68,9 +63,9 @@ export function AuthScreen() {
 
   return (
     <main className="enter mx-auto min-h-dvh max-w-lg px-6 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-10">
-      <BackButton to={mode === 'recuperar' ? '/acceso' : account && !isGuest(account) ? '/perfil' : '/'} />
+      <BackButton to={account && !isGuest(account) ? '/perfil' : '/'} />
       <h1 className="mt-4 text-3xl font-bold tracking-tight text-balance">{COPY[mode].title}</h1>
-      {account && isGuest(account) && mode !== 'recuperar' && (
+      {account && isGuest(account) && (
         <p className="mt-2 text-pretty text-muted">Lo que ya has guardado en este dispositivo se añadirá a tu cuenta.</p>
       )}
 
@@ -99,25 +94,21 @@ export function AuthScreen() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
-          {mode !== 'recuperar' && (
-            <Field
-              label="Contraseña"
-              type={visible ? 'text' : 'password'}
-              name="password"
-              autoComplete={mode === 'crear' ? 'new-password' : 'current-password'}
-              minLength={mode === 'crear' ? 8 : undefined}
-              hint={mode === 'crear' ? 'Mínimo 8 caracteres.' : undefined}
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          )}
-          {mode !== 'recuperar' && (
-            <label className="flex min-h-11 cursor-pointer items-center gap-2.5">
-              <input type="checkbox" className="size-5 accent-(--accent)" checked={visible} onChange={(e) => setVisible(e.target.checked)} />
-              Ver la contraseña
-            </label>
-          )}
+          <Field
+            label="Contraseña"
+            type={visible ? 'text' : 'password'}
+            name="password"
+            autoComplete={mode === 'crear' ? 'new-password' : 'current-password'}
+            minLength={mode === 'crear' ? 8 : undefined}
+            hint={mode === 'crear' ? 'Mínimo 8 caracteres. Apúntala: no se puede recuperar.' : undefined}
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <label className="flex min-h-11 cursor-pointer items-center gap-2.5">
+            <input type="checkbox" className="size-5 accent-(--accent)" checked={visible} onChange={(e) => setVisible(e.target.checked)} />
+            Ver la contraseña
+          </label>
           {error && <Notice tone="error">{error}</Notice>}
           {sent && <Notice>{sent}</Notice>}
           <Button type="submit" disabled={disabled} loading={busy}>
@@ -125,16 +116,9 @@ export function AuthScreen() {
           </Button>
         </form>
 
-        {mode === 'entrar' && (
-          <Button variant="ghost" onClick={() => switchTo('recuperar')}>
-            He olvidado mi contraseña
-          </Button>
-        )}
-        {mode !== 'recuperar' && (
-          <Button variant="ghost" onClick={() => switchTo(mode === 'crear' ? 'entrar' : 'crear')}>
-            {mode === 'crear' ? 'Ya tengo cuenta' : 'Crear una cuenta'}
-          </Button>
-        )}
+        <Button variant="ghost" onClick={() => switchTo(mode === 'crear' ? 'entrar' : 'crear')}>
+          {mode === 'crear' ? 'Ya tengo cuenta' : 'Crear una cuenta'}
+        </Button>
       </div>
     </main>
   )

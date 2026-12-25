@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CheckCheck, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react'
+import { CheckCheck, ChevronLeft, ChevronRight, Droplet, Minus, Plus, X } from 'lucide-react'
 import { useAccount } from '@/app/account'
 import { dayKey, useNow } from '@/lib/time'
 import { Button } from '@/ui/Button'
@@ -7,7 +7,7 @@ import { Meter } from '@/ui/Meter'
 import { Sheet } from '@/ui/Sheet'
 import { AddFoodForm } from './AddFoodForm'
 import type { Macros } from './calculator'
-import { addEaten, mealItemId, mealToItem, removeEaten, totalOf, useFoodLog } from './log'
+import { addEaten, addWater, useWater, mealItemId, mealToItem, removeEaten, totalOf, useFoodLog } from './log'
 import { MacroSummary, whole } from './MacroSummary'
 import { SLOTS } from './plan'
 import { CheckMark } from './ShoppingScreen'
@@ -123,6 +123,8 @@ export function DaySection({ target, plan }: { target: Macros; plan: SavedPlan |
         Añadir otra cosa
       </Button>
 
+      <WaterRow date={date} />
+
       <Sheet open={adding} title="Añadir comida" tall onClose={() => setAdding(false)}>
         {adding && (
           <AddFoodForm
@@ -134,6 +136,32 @@ export function DaySection({ target, plan }: { target: Macros; plan: SavedPlan |
         )}
       </Sheet>
     </section>
+  )
+}
+
+/** Unos dos litros al día, con vasos de 250 ml. */
+const GLASSES = 8
+
+function WaterRow({ date }: { date: string }) {
+  const { owner } = useAccount()
+  const glasses = useWater(owner, date) ?? 0
+  const button = 'grid size-12 shrink-0 place-items-center rounded-full bg-raised transition active:scale-95 disabled:opacity-40'
+  return (
+    <div className="mt-4 flex items-center gap-3 border-t border-line pt-4">
+      <Droplet size={24} className="shrink-0 text-accent-ink" fill={glasses >= GLASSES ? 'currentColor' : 'none'} aria-hidden />
+      <p className="min-w-0 flex-1" role="status">
+        <span className="block font-medium">Agua</span>
+        <span className="block text-sm text-muted">
+          {glasses} de {GLASSES} vasos
+        </span>
+      </p>
+      <button type="button" aria-label="Quitar un vaso de agua" disabled={glasses === 0} onClick={() => void addWater(owner, date, -1)} className={button}>
+        <Minus size={22} aria-hidden />
+      </button>
+      <button type="button" aria-label="Añadir un vaso de agua" onClick={() => void addWater(owner, date, 1)} className={button}>
+        <Plus size={22} aria-hidden />
+      </button>
+    </div>
   )
 }
 

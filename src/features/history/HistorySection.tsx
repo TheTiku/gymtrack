@@ -120,7 +120,7 @@ function WorkoutRow({ workout }: { workout: SavedWorkout }) {
         </span>
         <span className="block truncate text-lg font-semibold">{workout.name}</span>
         <span className="block text-muted">
-          {count} {count === 1 ? 'ejercicio' : 'ejercicios'}, {duration(workoutTotals(workout).ms)}
+          {workout.circuitId ? 'Circuito' : `${count} ${count === 1 ? 'ejercicio' : 'ejercicios'}`}, {duration(workoutTotals(workout).ms)}
         </span>
       </span>
       <ChevronRight size={20} className="shrink-0 text-muted" aria-hidden />

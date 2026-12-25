@@ -12,6 +12,8 @@ export interface EatenItem extends Macros {
 /** Lo comido en un día; la fecha (YYYY-MM-DD) es su identificador. */
 export interface FoodLog {
   items: EatenItem[]
+  /** Vasos de agua. */
+  water?: number
 }
 
 export const useFoodLog = (owner: string, date: string): EatenItem[] | undefined =>
@@ -47,7 +49,12 @@ export const mealToItem = (meal: Meal): EatenItem => ({
 })
 
 const change = (owner: string, date: string, edit: (items: EatenItem[]) => EatenItem[]) =>
-  updateRecord<FoodLog>('food_logs', owner, date, (log) => ({ items: edit(log?.items ?? []) }))
+  updateRecord<FoodLog>('food_logs', owner, date, (log) => ({ ...log, items: edit(log?.items ?? []) }))
+
+export const useWater = (owner: string, date: string): number | undefined =>
+  useLiveQuery(async () => (await getRecord<FoodLog>('food_logs', owner, date))?.water ?? 0, [owner, date])
+export const addWater = (owner: string, date: string, glasses: 1 | -1) =>
+  updateRecord<FoodLog>('food_logs', owner, date, (log) => ({ items: [], ...log, water: Math.max(0, (log?.water ?? 0) + glasses) }))
 
 export const addEaten = (owner: string, date: string, ...added: EatenItem[]) =>
   change(owner, date, (items) => [...items.filter((i) => !added.some((a) => a.id === i.id)), ...added])
