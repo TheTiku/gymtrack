@@ -7,6 +7,7 @@ import { WelcomeScreen } from '@/features/auth/WelcomeScreen'
 import { HistoryScreen } from '@/features/history/HistoryScreen'
 import { WorkoutDetailScreen } from '@/features/history/WorkoutDetailScreen'
 import { HomeScreen } from '@/features/home/HomeScreen'
+import { isNewUser } from '@/features/onboarding/newUser'
 import { useProfile } from '@/features/profile/profile'
 import { ProfileScreen } from '@/features/profile/ProfileScreen'
 import { ExerciseProgressScreen } from '@/features/progress/ExerciseProgressScreen'
@@ -22,6 +23,9 @@ import { AccountContext } from './account'
 import { TabLayout } from './BottomNav'
 import { ErrorScreen } from './ErrorScreen'
 import { UpdateGate } from './UpdateGate'
+
+// Solo se ve la primera vez.
+const Onboarding = lazy(() => import('@/features/onboarding/Onboarding'))
 
 // El editor incluye la librería de arrastrar y soltar: se descarga al usarlo.
 const RoutineEditor = lazy(() => import('@/features/routines/RoutineEditor'))
@@ -66,11 +70,16 @@ const SignedOutApp = () => (
 function SignedInApp({ owner }: { owner: string }) {
   const profile = useProfile(owner)
   const { account, expired } = sessionStore.use()
-  const [ready, setReady] = useState(false)
+  const [stage, setStage] = useState<'loading' | 'new' | 'ready'>('loading')
 
   useEffect(() => {
-    void loadDraft(owner).then(() => setReady(true))
-    return unloadDraft
+    let current = true
+    setStage('loading')
+    void Promise.all([loadDraft(owner), isNewUser(owner)]).then(([, isNew]) => current && setStage(isNew ? 'new' : 'ready'))
+    return () => {
+      current = false
+      unloadDraft()
+    }
   }, [owner])
 
   useEffect(() => void saveImagesForOffline(), [])
@@ -82,13 +91,14 @@ function SignedInApp({ owner }: { owner: string }) {
     return onSystemThemeChange(apply)
   }, [profile?.theme, profile?.accent])
 
-  if (!profile || !account || !ready) return null
+  if (!profile || !account) return null
+  if (stage === 'loading') return <Preparing />
   return (
     <AccountContext value={{ owner, profile }}>
       <UpdateGate>
         <BannerHost />
         <Suspense fallback={null}>
-          <Routes>
+          {stage === 'new' ? <Onboarding onDone={() => setStage('ready')} /> : <Routes>
             <Route element={<TabLayout />}>
               <Route index element={<HomeScreen />} />
               <Route path="/entrenar" element={<TrainScreen />} />
@@ -107,9 +117,16 @@ function SignedInApp({ owner }: { owner: string }) {
             <Route path="/perfil/datos" element={<DataScreen />} />
             {(isGuest(account) || expired) && <Route path="/acceso" element={<AuthScreen />} />}
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          </Routes>}
         </Suspense>
       </UpdateGate>
     </AccountContext>
   )
 }
+
+/** Solo da tiempo a verlo con una cuenta sin datos en este móvil, mientras se traen de la nube. */
+const Preparing = () => (
+  <p className="appear grid min-h-dvh place-items-center text-lg text-muted" role="status">
+    Preparando tu app…
+  </p>
+)

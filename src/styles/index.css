@@ -117,6 +117,16 @@
   }
 }
 
+/* Avisos de espera: no parpadean si la espera es corta. */
+.appear {
+  animation: appear 200ms 500ms backwards;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

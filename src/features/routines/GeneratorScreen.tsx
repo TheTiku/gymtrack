@@ -50,15 +50,15 @@ export default function GeneratorScreen() {
   return (
     <main className="enter mx-auto w-full max-w-lg px-5 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-12">
       <BackButton to="/entrenar" />
-      <h1 className="mt-1 mb-6 text-2xl font-bold tracking-tight">Generar rutina</h1>
+      <h1 className="mt-1 mb-6 text-2xl font-bold tracking-tight">Crear mi rutina</h1>
       <div className="space-y-7">
         <Segmented
-          label="Objetivo"
+          label="¿Qué quieres conseguir?"
           value={goal}
           onChange={setGoal}
           options={[
-            { value: 'fuerza', label: 'Fuerza' },
-            { value: 'hipertrofia', label: 'Hipertrofia' },
+            { value: 'fuerza', label: 'Más fuerza' },
+            { value: 'hipertrofia', label: 'Más músculo' },
             { value: 'perdida_grasa', label: 'Perder grasa' },
           ]}
         />
@@ -103,7 +103,7 @@ export default function GeneratorScreen() {
             window.scrollTo(0, 0)
           }}
         >
-          Generar rutina
+          Crear rutina
         </Button>
       </div>
     </main>
