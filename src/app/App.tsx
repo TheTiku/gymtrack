@@ -36,6 +36,7 @@ const DietScreen = lazy(() => import('@/features/diet/DietScreen'))
 const DietRoutes = lazy(() => import('@/features/diet/DietRoutes'))
 const TodayScreen = lazy(() => import('@/features/train/TodayScreen'))
 const CircuitScreen = lazy(() => import('@/features/circuits/CircuitScreen'))
+const StretchScreen = lazy(() => import('@/features/stretches/StretchScreen'))
 const HelpScreen = lazy(() => import('@/features/help/HelpScreen'))
 const DataScreen = lazy(() => import('@/features/backup/DataScreen'))
 
@@ -151,6 +152,7 @@ function SignedInApp({ owner }: { owner: string }) {
             <Route path="/dietas/*" element={<DietRoutes />} />
             <Route path="/hoy" element={<TodayScreen />} />
             <Route path="/circuito/:id" element={<CircuitScreen />} />
+            <Route path="/estirar/:id" element={<StretchScreen />} />
             <Route path="/ayuda" element={<HelpScreen />} />
             <Route path="/perfil" element={<ProfileScreen />} />
             <Route path="/perfil/datos" element={<DataScreen />} />

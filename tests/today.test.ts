@@ -1,13 +1,15 @@
 import 'fake-indexeddb/auto'
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { getRecord } from '@/db/local'
-import { advance, CIRCUITS, minutesOf, stepsOf } from '@/features/circuits/circuits'
+import { advance, CIRCUITS, minutesIn, minutesOf, stepsOf } from '@/features/circuits/circuits'
 import { addEaten, addWater, type FoodLog } from '@/features/diet/log'
 import { EXERCISES, getExercise, type Equipment } from '@/features/exercises/catalog'
 import { PLACE_EQUIPMENT } from '@/features/onboarding/answers'
 import { fatigueOf, tiredMuscles } from '@/features/train/recovery'
 import { secondsOf, workoutForToday } from '@/features/train/today'
 import { newEntry } from '@/features/workout/edits'
+import { STRETCH_ROUTINES, STRETCHES, stretchAfter, stretchSteps } from '@/features/stretches/stretches'
 import type { Workout } from '@/features/workout/model'
 
 const NOW = new Date('2026-12-25T18:00').getTime()
@@ -78,6 +80,27 @@ describe('circuitos', () => {
     expect(advance(start, steps, 10_000)).toEqual({ index: 1, endsAt: 40_000 })
     expect(advance(start, steps, 45_000)).toEqual({ index: 2, endsAt: 60_000 })
     expect(advance(start, steps, 9_999_999).index).toBe(steps.length)
+  })
+})
+
+describe('estiramientos', () => {
+  it('tienen dibujos, duran poco y alternan colocarse y aguantar', () => {
+    for (const id of Object.keys(STRETCHES)) for (const k of [1, 2]) expect(existsSync(`public/exercises/${id}-${k}.svg`), id).toBe(true)
+    for (const routine of STRETCH_ROUTINES) {
+      const steps = stretchSteps(routine)
+      expect(steps.map((s) => s.kind === 'trabajo')).toEqual(steps.map((_, i) => i % 2 === 1))
+      expect(new Set(routine.stretches).size).toBe(routine.stretches.length)
+      expect(steps.at(-1)!.number).toBe(routine.stretches.length)
+      expect(minutesIn(steps)).toBeGreaterThanOrEqual(3)
+      expect(minutesIn(steps)).toBeLessThanOrEqual(6)
+    }
+  })
+  it('se proponen según lo entrenado', () => {
+    const legs = CIRCUITS.find((c) => c.id === 'pierna')!.exercises
+    expect(stretchAfter(legs).id).toBe('piernas')
+    expect(stretchAfter(['0042', '0043']).id).toBe('torso')
+    expect(stretchAfter(['0042', legs[0]!]).id).toBe('completo')
+    expect(stretchAfter([]).id).toBe('completo')
   })
 })
 

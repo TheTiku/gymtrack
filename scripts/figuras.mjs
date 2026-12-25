@@ -1,4 +1,4 @@
-// Dibuja las ilustraciones propias (public/exercises/gNN-1.svg y gNN-2.svg).
+// Dibuja las ilustraciones propias (public/exercises: gNN ejercicios, sNN estiramientos).
 // Uso: node scripts/figuras.mjs [carpeta]. Solo hace falta al cambiar una postura.
 import { writeFileSync } from 'node:fs'
 
@@ -61,14 +61,14 @@ function side({ h, t, hd = t, a, a2, l, l2 }) {
 }
 
 /** De frente: brazo y pierna derechos de la imagen; los otros son su reflejo si no se indican. */
-function front({ h, tilt = 90, a, a2, l, l2 }) {
+function front({ h, tilt = 90, hd = tilt, a, a2, l, l2 }) {
   const mirror = ([x, y, b, f]) => [2 * h[0] - x, y, -b, 180 - (f ?? 0)]
   const s = polar(h, tilt, LEN.torso)
   const across = (c, r) => polar(c, tilt - 90, r)
   const rootOf = (r) => polar(across(s, r), tilt, -5)
   const torso = shape(limb(across(h, -6), across(polar(s, tilt, -8), -10), 9, 10) + limb(across(h, 6), across(polar(s, tilt, -8), 10), 9, 10) + limb(h, polar(s, tilt, -8), 11, 12))
   const [L, L2, A, A2] = [l, l2 ?? mirror(l), a, a2 ?? mirror(a)]
-  return [leg(across(h, 9), L), leg(across(h, -9), L2), head(s, tilt), torso, arm(rootOf(19), A), arm(rootOf(-19), A2)].join('')
+  return [leg(across(h, 9), L), leg(across(h, -9), L2), head(s, hd), torso, arm(rootOf(19), A), arm(rootOf(-19), A2)].join('')
 }
 
 // Material
@@ -87,6 +87,7 @@ const tower = (x, y, hx, hy) => line(x, 12, x, GROUND, 5) + `<circle cx="${x}" c
 
 const STAND = { h: [130, 113], t: 90, l: [130, 209], a: [130, 118] }
 const FLAT = 209
+const WALL = line(196, -5, 196, GROUND, 6)
 
 /** Postura inicial y final; `b` va detrás del cuerpo y `f` delante. */
 const F = {
@@ -304,6 +305,67 @@ const F = {
     { ...STAND, a: [150, 58, -1], f: line(150, 58, 134, 212, 2) },
     { ...STAND, h: [130, 119], a: [136, -2, -1], f: line(136, 14, 134, 212, 2) },
   ],
+  // Estiramientos: cómo se empieza y la postura que se aguanta
+  s01: [
+    { ...STAND, a: [186, 72], b: WALL },
+    { ...STAND, a2: [186, 72], a: [104, 122, 1], l: [100, 130, 1, 120], l2: [130, 209], b: WALL },
+  ],
+  s02: [
+    { ...STAND, l: [180, 200, 1, 60], l2: [128, 209] },
+    { h: [104, 116], t: 38, hd: 40, a: [172, 150], l: [184, 200, 1, 60], l2: [106, 209] },
+  ],
+  s03: [
+    { h: [130, 113], t: 88, a: [186, 66], l: [145, 209], l2: [120, 209], b: WALL },
+    { h: [118, 126], t: 72, a: [188, 62], l: [150, 209], l2: [48, 204, 1, -8], b: WALL },
+  ],
+  s04: [
+    { h: [115, 158], t: 90, a: [150, 160], l: [160, 209], l2: [68, 205, 1, 180] },
+    { h: [132, 162], t: 94, a: [168, 162], l: [172, 209], l2: [62, 205, 1, 180] },
+  ],
+  s05: [
+    { h: [130, 198], t: 180, a: [135, 206, 1], l: [185, 209], l2: [230, 203, 1, 80] },
+    { h: [130, 198], t: 180, a: [112, 150, -1], l: [148, 150, 1, 40], l2: [230, 203, 1, 80] },
+  ],
+  s06: [
+    { h: [80, 200], t: 88, a: [115, 190], l: [180, 203, 1, 80] },
+    { h: [80, 200], t: 42, hd: 25, a: [172, 192], l: [180, 203, 1, 80] },
+  ],
+  s07: [
+    { h: [80, 172], t: 85, a: [115, 180], l: [68, 206, 1, 180] },
+    { h: [80, 180], t: 0, hd: -12, a: [205, 206], l: [68, 206, 1, 180] },
+  ],
+  s08: [
+    { h: [125, 203], t: 2, hd: 8, a: [205, 206, -1], l: [28, 204, 1, 180] },
+    { h: [125, 203], t: 42, hd: 60, a: [177, 208], l: [28, 204, 1, 180] },
+  ],
+  s09: [
+    { ...STAND, a: [104, 118] },
+    { ...STAND, t: 94, hd: 100, a: [74, 84, 1] },
+  ],
+  s10: [
+    { front: 1, h: [130, 113], a: [160, 118, 1], l: [142, 209, 1] },
+    { front: 1, h: [130, 113], a2: [142, 74, -1], a: [86, 66, 1], l: [142, 209, 1] },
+  ],
+  s11: [
+    { front: 1, h: [130, 113], a: [150, 2, 1], a2: [100, 118, -1], l: [142, 209, 1] },
+    { front: 1, h: [130, 113], a: [134, 52, -1], a2: [152, 24, 1], l: [142, 209, 1] },
+  ],
+  s12: [
+    { front: 1, h: [130, 113], a: [150, 112, 1], a2: [108, 2, -1], l: [146, 209, 1] },
+    { front: 1, h: [130, 113], tilt: 68, a: [168, 116, 1], a2: [186, 16, 1], l: [146, 209, 1] },
+  ],
+  s13: [
+    { h: [110, 113], t: 80, a: [186, 78], l: [110, 209], b: WALL },
+    { h: [72, 120], t: 4, hd: -5, a: [188, 104], l: [84, 209], b: WALL },
+  ],
+  s14: [
+    { front: 1, h: [130, 122], a: [144, 118, 1], l: [178, 209, 1, 0] },
+    { front: 1, h: [104, 150], tilt: 92, a: [128, 150, 1], l: [186, 207, 1, 10], l2: [70, 209, -1, 180] },
+  ],
+  s15: [
+    { front: 1, h: [130, 113], a: [158, 118, 1], l: [142, 209, 1] },
+    { front: 1, h: [130, 113], hd: 122, a: [158, 118, 1], a2: [116, 14, -1], l: [142, 209, 1] },
+  ],
   // Cardio
   ...(() => {
     const treadmill = line(50, 212, 225, 205, 7) + line(215, 205, 232, 90, 4) + line(232, 90, 205, 95, 4)
@@ -341,7 +403,7 @@ const F = {
 }
 
 /** Las que saltan, cuelgan o suben a algo necesitan más sitio arriba. */
-const TALL = new Set(['g05', 'g21', 'g22', 'g32', 'g33', 'g46', 'g47', 'g55', 'g65'])
+const TALL = new Set(['g05', 'g21', 'g22', 'g32', 'g33', 'g46', 'g47', 'g55', 'g65', 's11', 's12'])
 
 for (const [id, poses] of Object.entries(F))
   poses.forEach((pose, i) => {
@@ -351,4 +413,4 @@ for (const [id, poses] of Object.entries(F))
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${TALL.has(id) ? '-46 260 270' : '-14 260 238'}">${line(5, 217, 255, 217, 1.5)}${body}</svg>\n`,
     )
   })
-console.log(`${Object.keys(F).length} ejercicios`)
+console.log(`${Object.keys(F).length} ilustraciones`)

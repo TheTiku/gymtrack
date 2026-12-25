@@ -58,6 +58,8 @@ export interface Step {
   exerciseId: string
   /** Número de ejercicio dentro del total, desde 1. */
   number: number
+  /** Solo si se hace primero con un lado y luego con el otro. */
+  side?: 1 | 2
 }
 
 const GET_READY = 10
@@ -70,7 +72,8 @@ export function stepsOf({ exercises, rounds, work, rest }: Circuit): Step[] {
   ])
 }
 
-export const minutesOf = (circuit: Circuit) => Math.round(stepsOf(circuit).reduce((sum, s) => sum + s.seconds, 0) / 60)
+export const minutesIn = (steps: Step[]) => Math.round(steps.reduce((sum, s) => sum + s.seconds, 0) / 60)
+export const minutesOf = (circuit: Circuit) => minutesIn(stepsOf(circuit))
 
 /** Paso en el que se está y cuándo acaba. */
 export interface Position {

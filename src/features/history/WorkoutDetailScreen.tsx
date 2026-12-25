@@ -1,8 +1,10 @@
-import { Award, Share2, Trophy } from 'lucide-react'
+import { Award, PersonStanding, Share2, Trophy } from 'lucide-react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAccount } from '@/app/account'
+import { CIRCUITS, minutesIn } from '@/features/circuits/circuits'
 import { getExercise, MEASURE, measureOf } from '@/features/exercises/catalog'
 import { ExerciseThumb } from '@/features/exercises/ExerciseImage'
+import { stretchAfter, stretchSteps } from '@/features/stretches/stretches'
 import { supersetLabels } from '@/features/workout/edits'
 import { previousLike, useWorkouts, workingSets, workoutTotals } from '@/features/workout/model'
 import { describeSets, SetSummary } from '@/features/workout/SetSummary'
@@ -40,6 +42,7 @@ export function WorkoutDetailScreen() {
     // Con solo cardio o ejercicios sin peso no hay nada que sumar.
     ...(totals.volume > 0 ? [['Peso total', formatVolume(totals.volume, units)] as [string, string]] : []),
   ]
+  const stretch = stretchAfter(CIRCUITS.find((c) => c.id === workout.circuitId)?.exercises ?? workout.exercises.map((e) => e.exerciseId))
   const labels = supersetLabels(workout.exercises)
   const date = new Date(workout.startedAt).toLocaleString('es-ES', {
     weekday: 'long',
@@ -109,6 +112,12 @@ export function WorkoutDetailScreen() {
       {justFinished && (
         <Button className="mt-4 min-h-14! text-lg" onClick={() => navigate('/')}>
           Ir a Inicio
+        </Button>
+      )}
+      {justFinished && (
+        <Button variant="secondary" className="mt-3" onClick={() => navigate(`/estirar/${stretch.id}`)}>
+          <PersonStanding size={20} aria-hidden />
+          Estirar {minutesIn(stretchSteps(stretch))} minutos
         </Button>
       )}
 

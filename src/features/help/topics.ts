@@ -38,6 +38,7 @@ export const TOPICS: Topic[] = [
       ['¿Cómo hago otra rutina?', 'En Entrenar, toca «Añadir otra rutina». Puede hacértela la app con unas preguntas, puedes elegir una preparada o hacerla tú desde cero.'],
       ['Hoy tengo poco tiempo', 'En Entrenar, toca «Un entreno para hoy». Dices cuántos minutos tienes y dónde estás, y la app te hace uno con los músculos que ya han descansado.'],
       ['¿Qué son los circuitos?', 'Entrenos cortos para casa, sin pesas. La app cuenta el tiempo y dice en voz alta qué ejercicio toca. Están en Entrenar, en «Circuitos».'],
+      ['¿Cómo estiro al terminar?', 'Al guardar un entreno, toca «Estirar». La app elige los estiramientos según lo que has entrenado, cuenta el tiempo y te avisa de cada cambio. También están en Entrenar, en «Circuitos», al final.\nNo es obligatorio ni quita las agujetas, pero relaja y te ayuda a moverte mejor.'],
       ['¿Cómo sabe la app qué músculos están cansados?', 'Mira qué entrenaste en los últimos tres días y cuántas series hiciste. Es una estimación: si algo te molesta, déjalo descansar más.'],
       ['¿Cómo busco un ejercicio?', 'En Entrenar, toca «Ejercicios». Escribe su nombre o elige el músculo y el material que tienes.'],
       ['¿Cuántos días debo entrenar?', 'Para empezar, dos o tres días a la semana son suficientes. Deja un día de descanso entre dos entrenos del mismo músculo.'],
