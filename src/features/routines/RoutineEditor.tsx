@@ -11,8 +11,8 @@ import {
 } from '@dnd-kit/core'
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { GripVertical, Link2, Link2Off, Minus, Plus, Trash2 } from 'lucide-react'
-import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { GripVertical, Link2, Link2Off, Minus, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAccount } from '@/app/account'
 import { getExercise, MEASURE, measureOf } from '@/features/exercises/catalog'
 import { ExerciseThumb } from '@/features/exercises/ExerciseImage'
@@ -30,10 +30,13 @@ const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300]
 
 export default function RoutineEditor() {
   const { owner } = useAccount()
-  const { id } = useParams()
+  const { id = '' } = useParams()
+  const { state } = useLocation()
+  // Hecha desde cero, no se guarda hasta el primer cambio: quien se arrepiente no deja una rutina vacía.
+  const [blank] = useState((): SavedRoutine => ({ id, name: 'Mi rutina', createdAt: Date.now(), days: [newDay('Día 1')] }))
   const routines = useRoutines(owner)
   if (!routines) return null
-  const routine = routines.find((r) => r.id === id)
+  const routine = routines.find((r) => r.id === id) ?? (state?.blank && blank)
   return routine ? <Editor key={id} initial={routine} /> : <Navigate to="/entrenar" replace />
 }
 
@@ -45,7 +48,7 @@ function Editor({ initial }: { initial: SavedRoutine }) {
   const [dayId, setDayId] = useState(initial.days[0]?.id)
   const [picking, setPicking] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
-  const [deletingDay, setDeletingDay] = useState(false)
+  const [dayMenu, setDayMenu] = useState<'closed' | 'options' | 'delete'>('closed')
   const saved = useRef(initial)
 
   useEffect(() => {
@@ -102,30 +105,30 @@ function Editor({ initial }: { initial: SavedRoutine }) {
             onClick={addDay}
             className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-control px-4 font-medium"
           >
-            <Plus size={18} aria-hidden /> Día
+            <Plus size={18} aria-hidden /> Añadir día
           </button>
         )}
       </div>
 
       {day && (
         <section key={day.id} className="mt-5">
-          <Field
-            label="Nombre del día"
-            maxLength={40}
-            value={day.name}
-            onChange={(e) => editDay((d) => ({ ...d, name: e.target.value }))}
-          />
+          {day.exercises.length === 0 ? (
+            <p className="text-pretty text-muted">Elige los ejercicios de este día. La app te propone las series y el descanso.</p>
+          ) : (
+            <p className="text-sm text-pretty text-muted">
+              Toca un ejercicio para cambiarlo{day.exercises.length > 1 && ' o arrástralo por los puntos para moverlo'}.
+            </p>
+          )}
           <ExerciseOrder exercises={day.exercises} onReorder={editExercises} onEdit={setEditing} />
           <div className="mt-4 space-y-2">
             <Button variant={day.exercises.length ? 'secondary' : 'primary'} onClick={() => setPicking(true)}>
               <Plus size={20} aria-hidden />
               Añadir ejercicios
             </Button>
-            {routine.days.length > 1 && (
-              <Button variant="ghost" className="text-danger!" onClick={() => setDeletingDay(true)}>
-                Borrar este día
-              </Button>
-            )}
+            <Button variant="ghost" onClick={() => setDayMenu('options')}>
+              <Pencil size={18} aria-hidden />
+              {routine.days.length > 1 ? 'Cambiar nombre o borrar el día' : 'Cambiar nombre del día'}
+            </Button>
           </div>
         </section>
       )}
@@ -160,22 +163,39 @@ function Editor({ initial }: { initial: SavedRoutine }) {
         )}
       </Sheet>
 
-      <Sheet open={deletingDay} title="¿Seguro?" onClose={() => setDeletingDay(false)}>
-        <p className="mb-5 text-pretty text-muted">Se borrará «{day?.name}» con sus ejercicios.</p>
-        <div className="space-y-3">
-          <Button
-            variant="danger"
-            onClick={() => {
-              setRoutine((r) => ({ ...r, days: r.days.filter((d) => d.id !== day?.id) }))
-              setDeletingDay(false)
-            }}
-          >
-            Sí, borrar día
-          </Button>
-          <Button variant="secondary" onClick={() => setDeletingDay(false)}>
-            Cancelar
-          </Button>
-        </div>
+      <Sheet open={dayMenu !== 'closed'} title={dayMenu === 'delete' ? '¿Seguro?' : 'Opciones del día'} onClose={() => setDayMenu('closed')}>
+        {dayMenu === 'delete' ? (
+          <div className="space-y-3">
+            <p className="mb-5 text-pretty text-muted">Se borrará «{day?.name}» con sus ejercicios.</p>
+            <Button
+              variant="danger"
+              onClick={() => {
+                setRoutine((r) => ({ ...r, days: r.days.filter((d) => d.id !== day?.id) }))
+                setDayMenu('closed')
+              }}
+            >
+              Sí, borrar día
+            </Button>
+            <Button variant="secondary" onClick={() => setDayMenu('options')}>
+              Cancelar
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <Field
+              label="Nombre del día"
+              maxLength={40}
+              value={day?.name ?? ''}
+              onChange={(e) => editDay((d) => ({ ...d, name: e.target.value }))}
+            />
+            <Button onClick={() => setDayMenu('closed')}>Listo</Button>
+            {routine.days.length > 1 && (
+              <Button variant="ghost" className="text-danger!" onClick={() => setDayMenu('delete')}>
+                Borrar este día
+              </Button>
+            )}
+          </div>
+        )}
       </Sheet>
     </main>
   )
@@ -256,13 +276,11 @@ function SortableExercise({ exercise, superset, onEdit }: { exercise: RoutineExe
       </button>
       <button type="button" onClick={onEdit} className="flex min-w-0 flex-1 items-center gap-3 py-2.5 pr-4 text-left">
         <ExerciseThumb id={exercise.exerciseId} className="size-12" />
-        <span className="min-w-0">
+        <span className="min-w-0 flex-1 break-words hyphens-auto">
           {superset && <span className="block text-sm font-semibold text-accent-ink">Superserie {superset}</span>}
           <span className="block leading-snug font-medium">{name}</span>
-          <span className="block font-mono text-sm text-muted">
-            {exercise.sets} × {formatReps(exercise.repRange)}
-            {measureOf(exercise.exerciseId) !== 'reps' && ` ${MEASURE[measureOf(exercise.exerciseId)].short}`}
-            {exercise.restSeconds > 0 && `, ${clock(exercise.restSeconds)} min`}
+          <span className="block text-sm text-muted">
+            {exercise.sets} {exercise.sets === 1 ? 'serie' : 'series'} de {formatReps(exercise.repRange)} {MEASURE[measureOf(exercise.exerciseId)].word}
           </span>
         </span>
       </button>
@@ -278,6 +296,7 @@ interface SettingsProps {
 }
 
 function ExerciseSettings({ exercise, hasNext, onChange, onRemove }: SettingsProps) {
+  const { profile } = useAccount()
   const [low, high] = exercise.repRange
   const measure = measureOf(exercise.exerciseId)
   // De segundo en segundo no se acabaría nunca.
@@ -290,7 +309,7 @@ function ExerciseSettings({ exercise, hasNext, onChange, onRemove }: SettingsPro
       <Stepper label="Series" value={exercise.sets} min={1} max={10} onChange={(sets) => onChange({ sets })} />
       <Stepper label={`${word} mínim${gender}s`} value={low} min={min} max={max} step={step} onChange={(v) => onChange({ repRange: [v, Math.max(v, high)] })} />
       <Stepper label={`${word} máxim${gender}s`} value={high} min={min} max={max} step={step} onChange={(v) => onChange({ repRange: [Math.min(low, v), v] })} />
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <span className="font-medium">Descanso</span>
         <Select
           label="Descanso entre series"
@@ -305,7 +324,7 @@ function ExerciseSettings({ exercise, hasNext, onChange, onRemove }: SettingsPro
           ))}
         </Select>
       </div>
-      {hasNext && (
+      {hasNext && (profile.expert || exercise.linkedToNext) && (
         <Button variant="secondary" onClick={() => onChange({ linkedToNext: !exercise.linkedToNext })}>
           {exercise.linkedToNext ? <Link2Off size={20} aria-hidden /> : <Link2 size={20} aria-hidden />}
           {exercise.linkedToNext ? 'Separar del siguiente' : 'Superserie con el siguiente'}
@@ -331,8 +350,8 @@ interface StepperProps {
 function Stepper({ label, value, min, max, step = 1, onChange }: StepperProps) {
   const button = 'grid size-11 place-items-center rounded-xl bg-raised transition active:scale-95 disabled:opacity-40'
   return (
-    <div role="group" aria-label={label} className="flex items-center justify-between gap-4">
-      <span className="font-medium">{label}</span>
+    <div role="group" aria-label={label} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+      <span className="min-w-28 flex-1 font-medium">{label}</span>
       <span className="flex items-center gap-1">
         <button type="button" aria-label="Menos" disabled={value <= min} onClick={() => onChange(Math.max(min, value - step))} className={button}>
           <Minus size={20} aria-hidden />

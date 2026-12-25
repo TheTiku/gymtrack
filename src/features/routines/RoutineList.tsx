@@ -6,7 +6,7 @@ import { useDraft } from '@/features/workout/session'
 import { StartButton } from '@/features/workout/StartButton'
 import { Button } from '@/ui/Button'
 import { Sheet } from '@/ui/Sheet'
-import { createRoutine, newDay, useRoutines } from './model'
+import { useRoutines } from './model'
 import { NextWorkout } from './NextWorkout'
 import { TEMPLATES } from './templates'
 
@@ -75,13 +75,7 @@ const TodayLink = () => (
 
 /** Las tres formas de tener una rutina: pedirla, hacerla o elegir una preparada. */
 function NewRoutine() {
-  const { owner } = useAccount()
   const navigate = useNavigate()
-
-  async function createBlank() {
-    const id = await createRoutine(owner, { name: 'Mi rutina', createdAt: Date.now(), days: [newDay('Día 1')] })
-    navigate(`/rutina/${id}/editar`)
-  }
 
   return (
     <>
@@ -90,7 +84,7 @@ function NewRoutine() {
           <Sparkles size={20} aria-hidden />
           Que me la haga la app
         </Button>
-        <Button variant="secondary" className="min-h-14!" onClick={() => void createBlank()}>
+        <Button variant="secondary" className="min-h-14!" onClick={() => navigate(`/rutina/${crypto.randomUUID()}/editar`, { state: { blank: true } })}>
           <Pencil size={20} aria-hidden />
           Hacerla yo
         </Button>

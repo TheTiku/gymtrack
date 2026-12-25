@@ -77,7 +77,7 @@ export const TOPICS: Topic[] = [
     title: 'Si ya tienes experiencia',
     items: [
       ['Quiero ver más datos', 'En Perfil, elige «Todo» en «Cuánto detalle quieres ver». Aparecen el RPE, los discos de la barra, las superseries, los macros y más gráficas.'],
-      ['¿Cómo hago una superserie?', 'Con «Todo» activado, abre los tres puntos de un ejercicio en el entreno y toca «Superserie con el siguiente». También puedes dejarla puesta al editar la rutina.'],
+      ['¿Cómo hago una superserie?', 'Con «Todo» activado, abre los tres puntos de un ejercicio en el entreno y toca «Superserie con el siguiente». También puedes dejarla puesta al editar la rutina, tocando el ejercicio.'],
       ['¿Cómo se calcula el máximo estimado?', 'Con la fórmula de Epley, solo en series de 12 repeticiones o menos: peso × (1 + repeticiones / 30).'],
       ['¿Para qué usa la app el RPE?', 'Si la última vez tu media fue de 9,5 o más, te propone repetir antes de subir.'],
       ['¿Cómo elige cuándo subir peso?', 'Con doble progresión: primero sumas repeticiones hasta completar el rango en todas las series y después sube el peso.'],

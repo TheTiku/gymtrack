@@ -42,14 +42,15 @@ export function RoutineScreen() {
     <main className={page}>
       <div className="flex items-center justify-between">
         <BackButton to="/entrenar" />
-        <button
-          type="button"
-          onClick={() => setMenu('options')}
-          aria-label="Opciones de la rutina"
-          className="-mr-3 grid size-11 place-items-center rounded-full"
-        >
-          <EllipsisVertical size={24} aria-hidden />
-        </button>
+        <div className="-mr-3 flex items-center gap-1">
+          <Button variant="secondary" className="min-h-11! w-auto! px-4!" onClick={() => navigate(`/rutina/${current.id}/editar`)}>
+            <Pencil size={18} aria-hidden />
+            Editar
+          </Button>
+          <button type="button" onClick={() => setMenu('options')} aria-label="Duplicar o borrar la rutina" className="grid size-11 place-items-center rounded-full">
+            <EllipsisVertical size={24} aria-hidden />
+          </button>
+        </div>
       </div>
       <h1 className="mt-1 mb-5 text-2xl font-bold tracking-tight text-balance">{current.name}</h1>
       <div className="space-y-4">
@@ -92,10 +93,6 @@ export function RoutineScreen() {
           </div>
         ) : (
           <div className="space-y-3">
-            <Button variant="secondary" onClick={() => navigate(`/rutina/${current.id}/editar`)}>
-              <Pencil size={20} aria-hidden />
-              Editar
-            </Button>
             <Button variant="secondary" onClick={duplicate}>
               <Copy size={20} aria-hidden />
               Duplicar
