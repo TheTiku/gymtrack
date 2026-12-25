@@ -7,6 +7,7 @@ import { ExerciseSheet } from '@/features/exercises/ExerciseSheet'
 import { vibrate } from '@/lib/notify'
 import { clock, useNow } from '@/lib/time'
 import { formatVolume, formatWeight } from '@/lib/units'
+import { useWakeLock } from '@/lib/wakeLock'
 import { showBanner } from '@/ui/Banner'
 import { Button } from '@/ui/Button'
 import { EmptyState } from '@/ui/Page'
@@ -28,6 +29,7 @@ export function LiveWorkoutScreen() {
   const [picking, setPicking] = useState(false)
   const [finishing, setFinishing] = useState(false)
   const [shown, setShown] = useState<Exercise | null>(null)
+  useWakeLock()
 
   if (!draft) return <Navigate to="/entrenar" replace />
   if (!history) return null

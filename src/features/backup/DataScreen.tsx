@@ -19,6 +19,7 @@ const COUNTED: [Collection, one: string, many: string][] = [
   ['body_entries', 'día con peso o medidas', 'días con peso o medidas'],
   ['goals', 'meta', 'metas'],
   ['meal_plans', 'plan de comidas', 'planes de comidas'],
+  ['food_logs', 'día de comidas', 'días de comidas'],
 ]
 const MAX_BYTES = 50_000_000
 
@@ -75,7 +76,7 @@ export default function DataScreen() {
         <section>
           <h2 className="text-lg font-semibold">Copia de seguridad</h2>
           <p className="mt-1 mb-4 text-pretty text-muted">
-            Un archivo con todo: perfil, entrenos, rutinas, medidas, metas y planes de comida. Guárdalo fuera de este dispositivo.
+            Un archivo con todo: perfil, entrenos, rutinas, medidas, metas y comidas. Las fotos de progreso no se incluyen. Guárdalo fuera de este dispositivo.
           </p>
           <Button disabled={busy} onClick={() => save(`gymtrack-${today}.json`, 'application/json', () => createBackup(owner))}>
             <Download size={20} aria-hidden />

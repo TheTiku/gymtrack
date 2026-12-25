@@ -1,0 +1,156 @@
+import { useState } from 'react'
+import { ChevronLeft } from 'lucide-react'
+import { formatNumber } from '@/lib/units'
+import { plain } from '@/lib/text'
+import { Button } from '@/ui/Button'
+import { Field } from '@/ui/Field'
+import { NumberInput } from '@/ui/NumberInput'
+import { Segmented } from '@/ui/Segmented'
+import { FOODS, getFood, type FoodId } from './foods'
+import type { EatenItem } from './log'
+import { whole } from './MacroSummary'
+import { formatItem, macrosOf } from './plan'
+
+type Mode = 'lista' | 'mano'
+interface Props {
+  onAdd: (item: EatenItem) => void
+}
+
+const FOOD_IDS = (Object.keys(FOODS) as FoodId[]).sort((a, b) => FOODS[a].name.localeCompare(FOODS[b].name, 'es'))
+
+export function AddFoodForm({ onAdd }: Props) {
+  const [mode, setMode] = useState<Mode>('lista')
+  return (
+    <div className="space-y-5">
+      <Segmented
+        label="Cómo añadirlo"
+        hideLabel
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: 'lista', label: 'De la lista' },
+          { value: 'mano', label: 'Escribir calorías' },
+        ]}
+      />
+      {mode === 'lista' ? <FromList onAdd={onAdd} /> : <ByHand onAdd={onAdd} />}
+    </div>
+  )
+}
+
+function FromList({ onAdd }: Props) {
+  const [query, setQuery] = useState('')
+  const [food, setFood] = useState<FoodId | null>(null)
+  const [grams, setGrams] = useState<number | null>(null)
+
+  if (food) {
+    const { name, unit } = getFood(food)!
+    const macros = macrosOf([{ food, grams: grams ?? 0 }])
+    return (
+      <div className="space-y-5">
+        <button type="button" onClick={() => setFood(null)} className="-ml-1 flex min-h-11 items-center gap-1 font-medium">
+          <ChevronLeft size={20} aria-hidden />
+          Elegir otro
+        </button>
+        <div>
+          <h3 className="text-lg font-semibold">{name}</h3>
+          {unit && (
+            <p className="text-sm text-muted">
+              Un{unit.one.endsWith('a') ? 'a' : ''} {unit.one}: {unit.grams} g
+            </p>
+          )}
+        </div>
+        <Amount label="Gramos" value={grams} max={5000} onChange={setGrams} />
+        <p className="text-muted" aria-live="polite">
+          {whole(macros.kcal)} kcal, {whole(macros.protein)} g de proteína
+        </p>
+        <Button
+          disabled={!grams}
+          onClick={() => onAdd({ id: crypto.randomUUID(), name: `${name}, ${formatItem({ food, grams: grams! })}`, ...macros })}
+        >
+          Añadir
+        </Button>
+      </div>
+    )
+  }
+
+  const words = plain(query).split(/\s+/).filter(Boolean)
+  const found = FOOD_IDS.filter((id) => words.every((w) => plain(FOODS[id].name).includes(w)))
+  return (
+    <div>
+      <Field label="Buscar alimento" type="search" enterKeyHint="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+      {found.length === 0 && (
+        <p className="mt-4 text-pretty text-muted">No está en la lista. Puedes añadirlo en «Escribir calorías».</p>
+      )}
+      <ul className="mt-2 divide-y divide-line">
+        {found.map((id) => (
+          <li key={id}>
+            <button
+              type="button"
+              onClick={() => {
+                setFood(id)
+                setGrams(getFood(id)?.unit?.grams ?? 100)
+              }}
+              className="flex min-h-13 w-full items-center justify-between gap-3 py-2 text-left"
+            >
+              <span className="font-medium">{FOODS[id].name}</span>
+              <span className="shrink-0 font-mono text-sm text-muted">{formatNumber(FOODS[id].per100[0])} kcal/100 g</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function ByHand({ onAdd }: Props) {
+  const [name, setName] = useState('')
+  const [values, setValues] = useState<Record<'kcal' | 'protein' | 'carbs' | 'fat', number | null>>({
+    kcal: null,
+    protein: null,
+    carbs: null,
+    fat: null,
+  })
+  const set = (key: keyof typeof values) => (value: number | null) => setValues((v) => ({ ...v, [key]: value }))
+  return (
+    <div className="space-y-5">
+      <Field label="Qué has comido" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+      <Amount label="Calorías (kcal)" value={values.kcal} max={9999} onChange={set('kcal')} />
+      <div className="grid grid-cols-3 gap-2">
+        <Amount label="Proteína, g" value={values.protein} max={999} onChange={set('protein')} />
+        <Amount label="Hidratos, g" value={values.carbs} max={999} onChange={set('carbs')} />
+        <Amount label="Grasa, g" value={values.fat} max={999} onChange={set('fat')} />
+      </div>
+      <p className="text-sm text-muted">Solo hacen falta las calorías.</p>
+      <Button
+        disabled={!values.kcal}
+        onClick={() =>
+          onAdd({
+            id: crypto.randomUUID(),
+            name: name.trim() || 'Otra comida',
+            kcal: values.kcal!,
+            protein: values.protein ?? 0,
+            carbs: values.carbs ?? 0,
+            fat: values.fat ?? 0,
+          })
+        }
+      >
+        Añadir
+      </Button>
+    </div>
+  )
+}
+
+interface AmountProps {
+  label: string
+  value: number | null
+  max: number
+  onChange: (value: number | null) => void
+}
+const Amount = ({ label, ...rest }: AmountProps) => (
+  <div>
+    <p className="mb-1.5 text-sm font-medium" aria-hidden>
+      {label}
+    </p>
+    <NumberInput label={label} placeholder={null} {...rest} />
+  </div>
+)

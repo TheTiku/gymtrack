@@ -58,6 +58,8 @@ const CHECKS: Record<Collection, Check> = {
     dietPreferences: optional(
       shape({ eating: oneOf('todo', 'vegetariano', 'vegano'), without: list(oneOf(...Object.keys(EXCLUSIONS))), mealsPerDay: oneOf(3, 4, 5) }),
     ),
+    dietPlan: optional(text),
+    bars: optional((v) => isObject(v) && Object.values(v).every(positive)),
     reminder: optional(shape({ days: list(oneOf(1, 2, 3, 4, 5, 6, 7), 7), time: (v) => typeof v === 'string' && /^\d\d:\d\d$/.test(v) })),
   }),
   workouts: shape({
@@ -99,7 +101,9 @@ const CHECKS: Record<Collection, Check> = {
       Array.isArray(v) &&
       v.length === 7 &&
       v.every(list(shape({ slot: oneOf(...Object.keys(SLOTS)), dishId: text, items: list(shape({ food: text, grams: num })) }))),
+    bought: optional(list(text)),
   }),
+  food_logs: shape({ items: list(shape({ id: text, name: text, kcal: num, protein: num, carbs: num, fat: num })) }),
 }
 
 const isValidId = (collection: Collection, id: unknown): id is string =>
@@ -107,7 +111,7 @@ const isValidId = (collection: Collection, id: unknown): id is string =>
   id.length >= 1 &&
   id.length <= 64 &&
   (collection !== 'profiles' || id === PROFILE_ID) &&
-  (collection !== 'body_entries' || parseDay(id) === id)
+  ((collection !== 'body_entries' && collection !== 'food_logs') || parseDay(id) === id)
 
 export function parseBackup(source: string): Incoming {
   let file: unknown

@@ -41,7 +41,8 @@ begin
     'routines',      -- rutinas del usuario
     'body_entries',  -- peso corporal y medidas
     'goals',         -- objetivos semanales y mensuales
-    'meal_plans'     -- planes de comida
+    'meal_plans',    -- planes de comida
+    'food_logs'      -- lo que se come cada día
   ]
   loop
     execute format($sql$
@@ -91,3 +92,21 @@ begin
   end loop;
 end;
 $$;
+
+-- Borrar la propia cuenta desde la app. Sus filas de todas las tablas caen en cascada.
+-- Se ejecuta con permisos del propietario, así que solo acepta a quien tiene la sesión abierta.
+create or replace function public.gymtrack_delete_account()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Sin sesión';
+  end if;
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+revoke all on function public.gymtrack_delete_account() from public, anon;
+grant execute on function public.gymtrack_delete_account() to authenticated;

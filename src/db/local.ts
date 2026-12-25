@@ -8,6 +8,7 @@ export const COLLECTIONS = [
   'body_entries',
   'goals',
   'meal_plans',
+  'food_logs',
 ] as const
 export type Collection = (typeof COLLECTIONS)[number]
 
@@ -31,17 +32,31 @@ interface Meta {
   value: string
 }
 
+/** Foto de progreso. Vive solo en este dispositivo: no se sincroniza ni va en las copias. */
+export interface LocalPhoto {
+  id: string
+  owner: string
+  /** YYYY-MM-DD */
+  date: string
+  /** JPEG. Como bytes, porque Safari ha perdido imágenes guardadas como Blob. */
+  image: ArrayBuffer
+}
+
 type RecordTable = Table<LocalRecord, [string, string]>
+
+const RECORD_INDEXES = '[owner+id], owner, [owner+dirty]'
 
 class GymTrackDB extends Dexie {
   meta!: Table<Meta, string>
+  photos!: Table<LocalPhoto, string>
 
   constructor() {
     super('gymtrack')
     this.version(1).stores({
       meta: 'key',
-      ...Object.fromEntries(COLLECTIONS.map((c) => [c, '[owner+id], owner, [owner+dirty]'])),
+      ...Object.fromEntries(COLLECTIONS.filter((c) => c !== 'food_logs').map((c) => [c, RECORD_INDEXES])),
     })
+    this.version(2).stores({ food_logs: RECORD_INDEXES, photos: 'id, owner' })
   }
 
   records(collection: Collection): RecordTable {
@@ -143,7 +158,8 @@ export async function countPending(owner: string): Promise<number> {
 
 /** Pasa a la cuenta los datos creados sin ella. */
 export async function adoptGuestData(userId: string) {
-  await db.transaction('rw', [...COLLECTIONS.map((c) => db.records(c)), db.meta], async () => {
+  await db.transaction('rw', [...COLLECTIONS.map((c) => db.records(c)), db.meta, db.photos], async () => {
+    await db.photos.where('owner').equals(GUEST).modify({ owner: userId })
     const draft = await db.meta.get(draftKey(GUEST))
     if (draft) {
       if (!(await db.meta.get(draftKey(userId)))) await db.meta.put({ ...draft, key: draftKey(userId) })
@@ -164,7 +180,7 @@ export async function adoptGuestData(userId: string) {
   })
 }
 
-/** Elimina del dispositivo todo lo de un usuario (al cerrar sesión). */
+/** Elimina del dispositivo lo de un usuario al cerrar sesión. Las fotos se quedan: no hay otra copia. */
 export async function wipeOwner(owner: string) {
   await db.transaction('rw', [...COLLECTIONS.map((c) => db.records(c)), db.meta], async () => {
     for (const collection of COLLECTIONS) await db.records(collection).where('owner').equals(owner).delete()

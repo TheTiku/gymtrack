@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronRight, CloudOff, LogOut, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAccount } from '@/app/account'
+import { countPhotos } from '@/features/body/photos'
 import { syncNow, syncStore, type SyncStatus } from '@/db/sync'
 import { isGuest, pendingBeforeSignOut, sessionStore, signOut } from '@/features/auth/session'
 import { RemindersSection } from '@/features/reminders/RemindersSection'
@@ -12,6 +13,7 @@ import { Field } from '@/ui/Field'
 import { BackButton } from '@/ui/Page'
 import { Segmented } from '@/ui/Segmented'
 import { Sheet } from '@/ui/Sheet'
+import { DeleteAccount } from './DeleteAccount'
 import { InstallRow } from './InstallRow'
 import { PhotoSection } from './PhotoSection'
 import { saveProfile, type Profile } from './profile'
@@ -200,6 +202,7 @@ function AccountSection() {
   const draft = useDraft()
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState<number | null>(null)
+  const [photos, setPhotos] = useState(0)
   const [busy, setBusy] = useState(false)
   if (!account) return null
 
@@ -222,6 +225,7 @@ function AccountSection() {
   async function openSignOut() {
     setOpen(true)
     setPending(null)
+    setPhotos(await countPhotos(account!.owner))
     setPending(await pendingBeforeSignOut())
   }
 
@@ -251,6 +255,7 @@ function AccountSection() {
         <LogOut size={20} aria-hidden />
         Cerrar sesión
       </Button>
+      {!expired && <DeleteAccount />}
 
       <Sheet open={open} title="¿Cerrar sesión?" onClose={() => setOpen(false)}>
         <p className="mb-5 text-pretty text-muted" aria-live="polite">
@@ -260,6 +265,11 @@ function AccountSection() {
               ? `Hay ${pending} ${pending === 1 ? 'cambio' : 'cambios'} sin subir. Si cierras sesión ahora, se perderán.`
               : 'Tus datos están en la nube. Se quitarán de este dispositivo hasta que vuelvas a entrar.'}
         </p>
+        {photos > 0 && (
+          <p className="mb-5 text-pretty text-muted">
+            Tus fotos de progreso se quedan guardadas en este dispositivo. Las verás otra vez al entrar.
+          </p>
+        )}
         {draft && <p className="mb-5 font-medium text-danger">También se perderá el entreno que tienes en curso.</p>}
         <div className="space-y-3">
           <Button

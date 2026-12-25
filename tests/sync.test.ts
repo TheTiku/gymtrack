@@ -136,3 +136,12 @@ it('el entreno en curso pasa a la cuenta y se borra al cerrar sesión', async ()
   await wipeOwner(ME)
   expect(await readDraft(ME)).toBeNull()
 })
+
+it('las fotos pasan a la cuenta y siguen en el dispositivo al cerrar sesión', async () => {
+  const photo = { id: 'foto', owner: GUEST, date: '2026-01-01', image: new ArrayBuffer(4) }
+  await db.photos.put(photo)
+  await adoptGuestData(ME)
+  await wipeOwner(ME)
+  expect(await db.photos.toArray()).toMatchObject([{ id: 'foto', owner: ME }])
+  await db.photos.clear()
+})

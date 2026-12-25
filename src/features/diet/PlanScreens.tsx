@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { ChevronRight, RefreshCw, Trash2 } from 'lucide-react'
-import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { ChevronRight, RefreshCw, ShoppingCart, Trash2 } from 'lucide-react'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAccount } from '@/app/account'
 import { GOAL_LABEL } from '@/features/routines/generator'
 import { SaveBar } from '@/features/routines/RoutineScreen'
@@ -151,6 +151,15 @@ export function PlanScreen() {
           </Button>
         </section>
       )}
+
+      <Link
+        to={`/dietas/plan/${plan.id}/compra`}
+        className="mb-5 flex min-h-14 items-center gap-3 rounded-2xl bg-surface px-5 font-semibold"
+      >
+        <ShoppingCart size={22} className="text-accent-ink" aria-hidden />
+        <span className="flex-1">Lista de la compra</span>
+        <ChevronRight size={20} className="text-muted" aria-hidden />
+      </Link>
 
       <WeekView days={plan.days} target={plan.target} onSwap={(day, meal) => setSwapping({ day, meal })} />
 

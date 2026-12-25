@@ -12,6 +12,7 @@ import { Select } from '@/ui/Select'
 import { Sheet } from '@/ui/Sheet'
 import { addSet, patchEntry, patchSet, removeEntry, removeSet } from './edits'
 import type { WorkingSet, WorkoutExercise, WorkoutSet } from './model'
+import { PlatesRow } from './PlatesRow'
 import { formatReps } from '@/features/routines/model'
 import { proposedValues, suggestNext, type Suggestion } from './progression'
 import { editWorkout } from './session'
@@ -39,6 +40,9 @@ export function ExerciseCard({ entry, superset, hasNext, last, onShowExercise, o
   const [menuOpen, setMenuOpen] = useState(false)
   const [setMenu, setSetMenu] = useState<string | null>(null)
   const bodyweight = isUnloaded(exercise)
+  const propose = (index: number) => proposedValues(entry.sets, index, suggestion, units, entry.repRange?.[0])
+  const next = entry.sets.findIndex((s) => !s.done)
+  const nextWeight = next < 0 ? null : (entry.sets[next]!.weight ?? propose(next).weight)
 
   return (
     <section id={entry.id} aria-label={exercise.name} className="scroll-mt-20 rounded-2xl bg-surface p-3">
@@ -93,7 +97,7 @@ export function ExerciseCard({ entry, superset, hasNext, last, onShowExercise, o
             key={set.id}
             set={set}
             number={entry.sets.slice(0, index + 1).filter((s) => !s.warmup).length}
-            proposed={proposedValues(entry.sets, index, suggestion, units, entry.repRange?.[0])}
+            proposed={propose(index)}
             weightOptional={bodyweight}
             units={units}
             onChange={(patch) => editWorkout((w) => patchSet(w, entry.id, set.id, patch))}
@@ -102,6 +106,7 @@ export function ExerciseCard({ entry, superset, hasNext, last, onShowExercise, o
           />
         ))}
       </ul>
+      {exercise.equipment === 'barra' && nextWeight ? <PlatesRow exerciseId={exercise.id} weight={nextWeight} /> : null}
 
       <div className="mt-2 grid grid-cols-2 gap-1.5">
         <button

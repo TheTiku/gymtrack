@@ -5,6 +5,7 @@ import { useAccount } from '@/app/account'
 import { Button } from '@/ui/Button'
 import { BackButton } from '@/ui/Page'
 import { Sheet } from '@/ui/Sheet'
+import { DaySection } from './DaySection'
 import { MacroSummary, whole } from './MacroSummary'
 import { describePreferences, PreferencesForm } from './PreferencesForm'
 import { useDiet, useMealPlans } from './store'
@@ -24,8 +25,10 @@ export function DietScreen() {
       <BackButton to="/" />
       <h1 className="mt-1 mb-5 text-2xl font-bold tracking-tight">Dietas</h1>
 
+      {targets && <DaySection target={targets} plans={plans} />}
       {targets ? (
         <Link to="/dietas/calculadora" className="block rounded-2xl bg-surface p-5">
+          <h2 className="mb-2 font-semibold">Tu objetivo</h2>
           <MacroSummary values={targets} />
           <span className="mt-3 flex items-center justify-between border-t border-line pt-3 font-medium">
             Cambiar mis datos

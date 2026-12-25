@@ -1,3 +1,4 @@
+import { platesFor } from '@/features/workout/plates'
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { EXERCISES, filterExercises, getExercise } from '@/features/exercises/catalog'
@@ -190,4 +191,13 @@ describe('fichas', () => {
     }
     expect(new Set(EXERCISES.map((e) => e.name)).size).toBe(EXERCISES.length)
   })
+})
+
+it('reparte los discos por lado', () => {
+  expect(platesFor(100, 20, 'kg')).toEqual({ side: [25, 15], missing: 0 })
+  expect(platesFor(62.5, 20, 'kg')).toEqual({ side: [20, 1.25], missing: 0 })
+  expect(platesFor(20, 20, 'kg')).toEqual({ side: [], missing: 0 })
+  expect(platesFor(61, 20, 'kg')).toEqual({ side: [20], missing: 1 })
+  expect(platesFor(15, 20, 'kg')).toBeNull()
+  expect(platesFor(225, 45, 'lb')).toEqual({ side: [45, 45], missing: 0 })
 })

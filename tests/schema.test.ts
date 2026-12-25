@@ -68,3 +68,11 @@ it('gana la edición más reciente y se corrigen los relojes adelantados', async
   await as(ANA, upsert(ANA, 'Futuro', '2999-01-01'))
   expect(await as(ANA, `select updated_at <= now() as ok from public.profiles`)).toEqual([{ ok: true }])
 })
+
+it('cada usuario solo puede borrar su propia cuenta, con todos sus datos', async () => {
+  await as(LUIS, upsert(LUIS, 'Luis', '2026-04-01'))
+  await expect(as(null, 'select public.gymtrack_delete_account()')).rejects.toThrow(/permission denied/)
+  await as(ANA, 'select public.gymtrack_delete_account()')
+  expect((await pg.query('select id from auth.users')).rows).toEqual([{ id: LUIS }])
+  expect((await pg.query('select distinct user_id from public.profiles')).rows).toEqual([{ user_id: LUIS }])
+})

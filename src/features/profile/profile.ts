@@ -21,6 +21,10 @@ export interface Profile {
   /** Datos de la calculadora de calorías; el peso se lee de los registros corporales. */
   dietBody?: DietBody
   dietPreferences?: DietPreferences
+  /** Plan de comidas que se sigue; sin él, el más reciente. */
+  dietPlan?: string
+  /** Peso en kg de la barra, por ejercicio, si no es la habitual. */
+  bars?: Record<string, number>
   /** Lo lee también supabase/reminders.sql: no cambies su forma sin cambiarlo allí. */
   reminder?: Reminder
 }

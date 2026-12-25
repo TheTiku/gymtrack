@@ -1,3 +1,5 @@
+import { plain } from '@/lib/text'
+
 export const MUSCLES = {
   pecho: 'Pecho',
   espalda: 'Espalda',
@@ -229,11 +231,6 @@ export const exerciseImage = (id: string, phase: 1 | 2 = 1) => `${import.meta.en
 /** Ejercicios que se hacen sin peso; si se añade, es lastre. */
 export const isUnloaded = (e: Exercise) => e.equipment === 'corporal' || e.equipment === 'banda' || e.equipment === 'fitball'
 
-const plain = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
 
 export interface ExerciseFilter {
   query: string

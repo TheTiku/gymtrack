@@ -42,11 +42,12 @@ async function seed(owner: string) {
   const { id, ...data } = workout
   const put = (c: (typeof COLLECTIONS)[number], key: string, value: unknown) => updateRecord(c, owner, key, () => value)
   await put('workouts', id, data)
-  await put('profiles', 'me', { ...DEFAULT_PROFILE, name: 'Ana', photo: `data:image/jpeg;base64,${'A'.repeat(20_000)}`, reminder: { days: [1], time: '18:00' } })
+  await put('profiles', 'me', { ...DEFAULT_PROFILE, name: 'Ana', photo: `data:image/jpeg;base64,${'A'.repeat(20_000)}`, reminder: { days: [1], time: '18:00' }, bars: { [A.id]: 15 }, dietPlan: 'p1' })
   await put('routines', 'r1', { name: 'R', createdAt: 1, days: [newDay('Día 1', [newRoutineExercise(A.id, 3, [8, 12], 90)])] })
   await put('body_entries', '2026-12-20', { peso: 80.5 })
   await put('goals', 'semana-entrenos', { period: 'semana', metric: 'entrenos', target: 3 })
-  await put('meal_plans', 'p1', plan)
+  await put('meal_plans', 'p1', { ...plan, bought: ['arroz'] })
+  await put('food_logs', '2026-12-20', { items: [{ id: 'comida:x', name: 'Arroz con pollo', kcal: 575, protein: 53, carbs: 79, fat: 4.5 }] })
 }
 
 it('la foto de perfil es un modelo o una imagen pequeña; lo demás se descarta', () => {

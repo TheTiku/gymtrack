@@ -24,6 +24,7 @@ import {
   type BodyMetric,
   type BodyValues,
 } from './model'
+import { PhotosSection } from './PhotosSection'
 
 const FIRST_ENTRIES = 10
 
@@ -118,6 +119,8 @@ export function BodySection() {
           </section>
         </>
       )}
+
+      <PhotosSection />
 
       <Sheet open={editing !== null} title="Peso y medidas" onClose={() => setEditing(null)}>
         {editing && (

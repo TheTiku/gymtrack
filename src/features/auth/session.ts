@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js'
 import { adoptGuestData, countPending, GUEST, wipeOwner } from '@/db/local'
 import { setSyncOwner, startSyncTriggers, syncNow } from '@/db/sync'
+import { deleteAllPhotos } from '@/features/body/photos'
 import { refreshSubscription, unsubscribe } from '@/features/reminders/reminders'
 import { createStore } from '@/lib/store'
 import { AUTH_STORAGE_KEY, getSupabase, isCloudConfigured } from '@/lib/supabase'
@@ -163,5 +164,36 @@ export async function signOut() {
   setAccount(null)
   signingOut = false
   // Recargar corta los reintentos que pudieran volver a guardar la sesión o los datos.
+  if (!clean) location.reload()
+}
+
+/** Borra la cuenta y todos sus datos, aquí y en la nube. Si falla, no se ha borrado nada. */
+export async function deleteAccount() {
+  const { account } = sessionStore.get()
+  if (!account || isGuest(account)) return
+  const { owner } = account
+  signingOut = true
+  setSyncOwner(null)
+  try {
+    await syncNow() // espera a que termine una sincronización en curso
+    const { error } = await (await getSupabase()).rpc('gymtrack_delete_account')
+    if (error) throw error
+  } catch (error) {
+    signingOut = false
+    setSyncOwner(owner)
+    throw error
+  }
+  const clean = await settlesInTime(
+    (async () => {
+      await unsubscribe().catch((error) => console.warn('Recordatorios:', error))
+      const { error } = await (await getSupabase()).auth.signOut({ scope: 'local' })
+      if (error) throw error
+    })(),
+  )
+  if (!clean) localStorage.removeItem(AUTH_STORAGE_KEY)
+  await wipeOwner(owner)
+  await deleteAllPhotos(owner)
+  setAccount(null)
+  signingOut = false
   if (!clean) location.reload()
 }

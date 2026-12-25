@@ -2,7 +2,7 @@
 
 ## 1. Proyecto y tablas
 1. Crea un proyecto en https://supabase.com/dashboard.
-2. Abre **SQL Editor**, pega entero `supabase/schema.sql` y ejecútalo.
+2. Abre **SQL Editor**, pega entero `supabase/schema.sql` y ejecútalo. Si el archivo cambia, vuelve a ejecutarlo **antes** de publicar la app: no borra datos.
 
 ## 2. Claves
 1. Copia `.env.example` como `.env.local`.

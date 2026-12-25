@@ -28,6 +28,8 @@ export interface MealPlan {
   target: Macros
   /** Siete días, de lunes a domingo. */
   days: Meal[][]
+  /** Lo que ya está tachado en la lista de la compra. */
+  bought?: FoodId[]
 }
 
 /** Reparto de las calorías del día según el número de comidas. */

@@ -3,6 +3,8 @@ import { calculateTargets, type DietBody, type Macros } from '@/features/diet/ca
 import { DEFAULT_PREFERENCES, dishesFor, DISHES, EXCLUSIONS, fits, getDish, type DietPreferences, type Eating, type Exclusion } from '@/features/diet/dishes'
 import { FOODS, getFood } from '@/features/diet/foods'
 import { adaptDays, dayMacros, formatItem, generatePlan, macrosOf, swapDish, type Meal } from '@/features/diet/plan'
+import { mealItemId, mealToItem, totalOf } from '@/features/diet/log'
+import { AISLES, formatAmount, shoppingList } from '@/features/diet/shopping'
 import { DIET_TEMPLATES, planFromTemplate, templateMenus } from '@/features/diet/templates'
 
 const now = new Date(2026, 5, 1)
@@ -148,4 +150,30 @@ describe('planes', () => {
     expect(formatItem({ food: 'pan', grams: 30 })).toBe('1 rebanada (30 g)')
     expect(formatItem({ food: 'arroz', grams: 75 })).toBe('75 g')
   })
+})
+
+describe('lista de la compra', () => {
+  it('cada alimento está en una sola sección', () => {
+    expect(Object.values(AISLES).flat().sort()).toEqual(Object.keys(FOODS).sort())
+  })
+  it('suma toda la semana sin perder nada', () => {
+    const { days } = generatePlan({ kcal: 2500, protein: 150, carbs: 280, fat: 80 }, DEFAULT_PREFERENCES, 7)
+    const items = shoppingList(days).flatMap((a) => a.items)
+    const sum = (list: { grams: number }[]) => list.reduce((total, i) => total + i.grams, 0)
+    expect(sum(items)).toBe(sum(days.flat().flatMap((m) => m.items)))
+    expect(new Set(items.map((i) => i.food)).size).toBe(items.length)
+  })
+  it('enseña cantidades fáciles de comprar', () => {
+    expect(formatAmount({ food: 'arroz', grams: 1250 })).toBe('1,25 kg')
+    expect(formatAmount({ food: 'arroz', grams: 400 })).toBe('400 g')
+    expect(formatAmount({ food: 'huevo', grams: 1200 })).toBe('20 huevos (1200 g)')
+  })
+})
+
+it('lo comido guarda los valores del plato', () => {
+  const meal: Meal = { slot: 'comida', dishId: 'x', items: [{ food: 'arroz', grams: 100 }, { food: 'pollo', grams: 200 }] }
+  const item = mealToItem(meal)
+  expect(item).toMatchObject({ id: mealItemId(meal), kcal: 575, protein: 53 })
+  expect(totalOf([item, item]).kcal).toBe(1150)
+  expect(totalOf([])).toEqual({ kcal: 0, protein: 0, carbs: 0, fat: 0 })
 })
