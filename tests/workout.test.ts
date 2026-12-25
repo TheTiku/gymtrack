@@ -293,3 +293,16 @@ it('la tendencia de peso compara medias de siete días', () => {
   expect(weightTrend([e('2026-12-25', 80)], now)).toEqual({ average: 80, change: null })
   expect(weightTrend([e('2026-12-01', 80), e('2026-12-25')], now)).toBeNull()
 })
+
+it('mirar un solo ejercicio da los mismos récords que mirarlos todos', () => {
+  const day = (startedAt: number, kg: number): Workout => ({
+    name: 'X', startedAt, endedAt: null,
+    exercises: ['a', 'b'].map((exerciseId) => ({
+      id: exerciseId, exerciseId, notes: '', restSeconds: 0, linkedToNext: false,
+      sets: [{ id: exerciseId + startedAt, warmup: false, weight: kg, reps: 5, rpe: null, done: true }],
+    })),
+  })
+  const all = findRecords(day(3, 60), [day(2, 50), day(1, 40)])
+  expect(all.length).toBeGreaterThan(2)
+  expect(findRecords(day(3, 60), [day(2, 50), day(1, 40)], 'a')).toEqual(all.filter((r) => r.exerciseId === 'a'))
+})

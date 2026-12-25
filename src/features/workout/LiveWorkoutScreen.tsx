@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ChevronDown, Dumbbell, Plus } from 'lucide-react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useAccount } from '@/app/account'
@@ -12,7 +12,7 @@ import { showBanner } from '@/ui/Banner'
 import { Button } from '@/ui/Button'
 import { EmptyState } from '@/ui/Page'
 import { moveEntry, newEntry, patchSet, supersetLabels } from './edits'
-import { ExerciseCard } from './ExerciseCard'
+import { ExerciseCard, type ExerciseCardProps } from './ExerciseCard'
 import { ExercisePicker } from './ExercisePicker'
 import { FinishSheet } from './FinishSheet'
 import { lastNote, sessionsOf, useWorkouts, type Workout, type WorkoutSet } from './model'
@@ -29,6 +29,15 @@ export function LiveWorkoutScreen() {
   const [picking, setPicking] = useState(false)
   const [finishing, setFinishing] = useState(false)
   const [shown, setShown] = useState<Exercise | null>(null)
+  // Repasar todo el historial en cada tecla se nota en móviles lentos: una vez por ejercicio basta.
+  const pastOf = useMemo(() => {
+    const known = new Map<string, Pick<ExerciseCardProps, 'last' | 'note'>>()
+    return (id: string) => {
+      const past = known.get(id) ?? { last: sessionsOf(id, history ?? [])[0], note: lastNote(id, history ?? []) }
+      known.set(id, past)
+      return past
+    }
+  }, [history])
   useWakeLock()
 
   if (!draft) return <Navigate to="/entrenar" replace />
@@ -52,7 +61,8 @@ export function LiveWorkoutScreen() {
     if (!values.done) return
     vibrate(30)
 
-    const records = findRecords(updated, history ?? []).filter((r) => r.setId === setId)
+    const { exerciseId } = updated.exercises.find((e) => e.id === entryId)!
+    const records = findRecords(updated, history ?? [], exerciseId).filter((r) => r.setId === setId)
     if (records.length > 0) {
       vibrate([80, 60, 80, 60, 200])
       showBanner({
@@ -106,8 +116,7 @@ export function LiveWorkoutScreen() {
             hasNext={i < workout.exercises.length - 1}
             canMoveUp={moveEntry(workout, entry.id, -1) !== workout}
             canMoveDown={moveEntry(workout, entry.id, 1) !== workout}
-            last={sessionsOf(entry.exerciseId, history)[0]}
-            note={lastNote(entry.exerciseId, history)}
+            {...pastOf(entry.exerciseId)}
             onShowExercise={() => setShown(getExercise(entry.exerciseId))}
             onToggleSet={(setId, values) => toggleSet(entry.id, setId, values)}
           />

@@ -23,7 +23,7 @@ const REST_OPTIONS = [0, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300]
 const RPE_OPTIONS = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10]
 const COLUMNS = 'grid grid-cols-[2.75rem_1fr_1fr_4rem_2.75rem] items-center gap-1.5'
 
-interface Props {
+export interface ExerciseCardProps {
   entry: WorkoutExercise
   superset: string | null
   hasNext: boolean
@@ -37,7 +37,7 @@ interface Props {
   onToggleSet: (setId: string, values: Partial<WorkoutSet>) => void
 }
 
-export function ExerciseCard({ entry, superset, hasNext, canMoveUp, canMoveDown, last, note, onShowExercise, onToggleSet }: Props) {
+export function ExerciseCard({ entry, superset, hasNext, canMoveUp, canMoveDown, last, note, onShowExercise, onToggleSet }: ExerciseCardProps) {
   const { profile } = useAccount()
   const { units } = profile
   const exercise = getExercise(entry.exerciseId)

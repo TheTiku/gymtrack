@@ -6,6 +6,7 @@ import { getExercise } from '@/features/exercises/catalog'
 import { useWorkouts, workoutTotals, type SavedWorkout } from '@/features/workout/model'
 import { dayKey, duration, monthGrid } from '@/lib/time'
 import { formatVolume } from '@/lib/units'
+import { Button } from '@/ui/Button'
 import { EmptyState, Page } from '@/ui/Page'
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
@@ -24,6 +25,8 @@ export function HistoryScreen() {
   const monthKey = dayKey(month).slice(0, 7)
   const visible = workouts.filter((w) => dayKey(w.startedAt).startsWith(day ?? monthKey))
 
+  // Lo más reciente anterior al mes que se ve; si no hay, lo último que se haya hecho.
+  const nearest = workouts.find((w) => dayKey(w.startedAt) < monthKey) ?? workouts[0]
   const move = (delta: number) => {
     setMonth(new Date(month.getFullYear(), month.getMonth() + delta, 1))
     setDay(null)
@@ -90,6 +93,18 @@ export function HistoryScreen() {
           <EmptyState icon={CalendarDays} title={workouts.length ? 'Sin entrenos este mes' : 'Sin sesiones todavía'}>
             {workouts.length ? 'Usa las flechas para ver otros meses.' : 'Los días que entrenes aparecerán en el calendario.'}
           </EmptyState>
+        )}
+        {visible.length === 0 && nearest && (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              const at = new Date(nearest.startedAt)
+              setMonth(new Date(at.getFullYear(), at.getMonth(), 1))
+              setDay(null)
+            }}
+          >
+            Ver {new Date(nearest.startedAt).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}
+          </Button>
         )}
       </div>
     </Page>

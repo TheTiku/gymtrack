@@ -44,10 +44,11 @@ type MarkBook = Map<string, Marks>
  * Récords de un entreno, serie a serie, frente a las marcas anteriores, que quedan
  * actualizadas. La primera vez que se hace un ejercicio solo sirve de referencia.
  */
-function recordsAgainst(book: MarkBook, workout: Workout): PersonalRecord[] {
+function recordsAgainst(book: MarkBook, workout: Workout, only?: string): PersonalRecord[] {
   const records: PersonalRecord[] = []
 
   for (const exerciseId of new Set(workout.exercises.map((e) => e.exerciseId))) {
+    if (only && exerciseId !== only) continue
     const sets = workout.exercises.filter((e) => e.exerciseId === exerciseId).flatMap(workingSets)
     if (sets.length === 0) continue
     const isFirstTime = !book.has(exerciseId)
@@ -83,10 +84,11 @@ function recordsAgainst(book: MarkBook, workout: Workout): PersonalRecord[] {
   return records
 }
 
-export function findRecords(workout: Workout, earlier: Workout[]): PersonalRecord[] {
+/** Con `only` se mira un solo ejercicio, que es mucho más rápido con años de historial. */
+export function findRecords(workout: Workout, earlier: Workout[], only?: string): PersonalRecord[] {
   const book: MarkBook = new Map()
-  for (const w of earlier) recordsAgainst(book, w)
-  return recordsAgainst(book, workout)
+  for (const w of earlier) recordsAgainst(book, w, only)
+  return recordsAgainst(book, workout, only)
 }
 
 /** Récords de cada entreno en una sola pasada. Van del más antiguo al más reciente. */
