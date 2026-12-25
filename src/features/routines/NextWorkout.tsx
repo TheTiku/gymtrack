@@ -1,4 +1,4 @@
-import { Play } from 'lucide-react'
+import { ChevronRight, Play } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAccount } from '@/app/account'
 import { useWorkouts } from '@/features/workout/model'
@@ -7,6 +7,7 @@ import { StartButton } from '@/features/workout/StartButton'
 import { dayKey } from '@/lib/time'
 import { Button } from '@/ui/Button'
 import { nextRoutineDay, useRoutines } from './model'
+import { currentWeek, programStatus } from './program'
 import { useStartDay } from './useStartDay'
 
 const card = 'rounded-3xl bg-surface p-5'
@@ -45,12 +46,22 @@ export function NextWorkout({ quiet }: { quiet?: boolean }) {
 
   const { routine, day } = next
   const count = day.exercises.length
+  const week = currentWeek(routine, workouts)
+  const status = routine.program && programStatus(routine.program, routine.id, workouts)
   const trainedToday = workouts.some((w) => dayKey(w.startedAt) === dayKey(Date.now()))
   return (
     <section className={card}>
       <p className="text-muted">{trainedToday ? 'Próximo entreno' : 'Hoy toca'}</p>
       <h2 className="text-3xl font-bold tracking-tight text-balance break-words hyphens-auto">{day.name}</h2>
-      <Button className="mt-4 min-h-16! text-xl" onClick={() => startDay(routine.id, day)}>
+      {status && (
+        <Link to={`/rutina/${routine.id}/programa`} className="mt-1 flex min-h-11 items-center gap-1 text-pretty">
+          <span>
+            {week ? `Semana ${status.week} de 8: ${week.name.toLowerCase()}` : 'Has completado tu programa de 8 semanas'}
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden />
+        </Link>
+      )}
+      <Button className="mt-4 min-h-16! text-xl" onClick={() => startDay(routine.id, day, week)}>
         <Play size={22} fill="currentColor" aria-hidden />
         Empezar
       </Button>

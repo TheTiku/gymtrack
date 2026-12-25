@@ -35,6 +35,7 @@ const GeneratorScreen = lazy(() => import('@/features/routines/GeneratorScreen')
 const DietScreen = lazy(() => import('@/features/diet/DietScreen'))
 const DietRoutes = lazy(() => import('@/features/diet/DietRoutes'))
 const TodayScreen = lazy(() => import('@/features/train/TodayScreen'))
+const ProgramScreen = lazy(() => import('@/features/routines/ProgramScreen'))
 const CircuitScreen = lazy(() => import('@/features/circuits/CircuitScreen'))
 const StretchScreen = lazy(() => import('@/features/stretches/StretchScreen'))
 const HelpScreen = lazy(() => import('@/features/help/HelpScreen'))
@@ -146,6 +147,7 @@ function SignedInApp({ owner }: { owner: string }) {
             <Route path="/historial/:id" element={<WorkoutDetailScreen />} />
             <Route path="/progreso/:id" element={<ExerciseProgressScreen />} />
             <Route path="/rutina/:id" element={<RoutineScreen />} />
+            <Route path="/rutina/:id/programa" element={<ProgramScreen />} />
             <Route path="/rutina/:id/editar" element={<RoutineEditor />} />
             <Route path="/plantilla/:id" element={<TemplateScreen />} />
             <Route path="/generar" element={<GeneratorScreen />} />

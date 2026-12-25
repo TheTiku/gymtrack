@@ -2,21 +2,26 @@ import { useState } from 'react'
 import { ChevronRight, Pencil, Plus, Sparkles, WandSparkles } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAccount } from '@/app/account'
+import { useWorkouts } from '@/features/workout/model'
 import { useDraft } from '@/features/workout/session'
 import { StartButton } from '@/features/workout/StartButton'
 import { Button } from '@/ui/Button'
 import { Sheet } from '@/ui/Sheet'
-import { createRoutine, newDay, useRoutines } from './model'
+import { createRoutine, newDay, nextRoutineDay, useRoutines } from './model'
 import { NextWorkout } from './NextWorkout'
+import { ProgramLink } from './ProgramLink'
 import { TEMPLATES } from './templates'
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 export function RoutineList() {
-  const routines = useRoutines(useAccount().owner)
+  const { owner } = useAccount()
+  const routines = useRoutines(owner)
+  const workouts = useWorkouts(owner)
   const draft = useDraft()
   const [adding, setAdding] = useState(false)
-  if (!routines) return null
+  if (!routines || !workouts) return null
+  const next = nextRoutineDay(routines, workouts)
 
   if (routines.length === 0)
     return (
@@ -34,6 +39,7 @@ export function RoutineList() {
     <div className="space-y-3">
       <NextWorkout quiet />
       <TodayLink />
+      {next && <ProgramLink routine={next.routine} workouts={workouts} />}
       <h2 className="pt-4 text-lg font-semibold">{routines.length === 1 ? 'Tu rutina' : 'Tus rutinas'}</h2>
       {routines.map((r) => (
         <Link key={r.id} to={`/rutina/${r.id}`} className="flex min-h-20 items-center gap-3 rounded-2xl bg-surface px-5 py-3">

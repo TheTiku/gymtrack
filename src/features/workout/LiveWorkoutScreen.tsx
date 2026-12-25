@@ -15,7 +15,7 @@ import { moveEntry, newEntry, patchSet, supersetLabels } from './edits'
 import { ExerciseCard, type ExerciseCardProps } from './ExerciseCard'
 import { ExercisePicker } from './ExercisePicker'
 import { FinishSheet } from './FinishSheet'
-import { lastNote, sessionsOf, useWorkouts, type Workout, type WorkoutSet } from './model'
+import { lastNote, lastSession, useWorkouts, type Workout, type WorkoutSet } from './model'
 import { DEFAULT_REST, defaultSets } from './progression'
 import { findRecords, formatRecord, mainRecords, recordLabel, type PersonalRecord } from './records'
 import { RestBar } from './RestBar'
@@ -36,7 +36,7 @@ export function LiveWorkoutScreen() {
   const pastOf = useMemo(() => {
     const known = new Map<string, Pick<ExerciseCardProps, 'last' | 'note'>>()
     return (id: string) => {
-      const past = known.get(id) ?? { last: sessionsOf(id, history ?? [])[0], note: lastNote(id, history ?? []) }
+      const past = known.get(id) ?? { last: lastSession(id, history ?? []), note: lastNote(id, history ?? []) }
       known.set(id, past)
       return past
     }
@@ -125,6 +125,7 @@ export function LiveWorkoutScreen() {
             key={entry.id}
             entry={entry}
             superset={labels[i] ?? null}
+            light={workout.light}
             hasNext={i < workout.exercises.length - 1}
             canMoveUp={moveEntry(workout, entry.id, -1) !== workout}
             canMoveDown={moveEntry(workout, entry.id, 1) !== workout}

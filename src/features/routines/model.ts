@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, deleteRecord, updateRecord } from '@/db/local'
 import type { Workout } from '@/features/workout/model'
+import { programStatus, type Program } from './program'
 
 export interface RoutineExercise {
   id: string
@@ -21,6 +22,7 @@ export interface Routine {
   name: string
   createdAt: number
   days: RoutineDay[]
+  program?: Program
 }
 
 export type SavedRoutine = Routine & { id: string }
@@ -100,13 +102,19 @@ export async function createRoutine(owner: string, routine: Routine): Promise<st
   return id
 }
 
-export const saveRoutine = (owner: string, id: string, { name, createdAt, days }: Routine) =>
-  updateRecord<Routine>('routines', owner, id, () => ({ name, createdAt, days }))
+export const saveRoutine = (owner: string, id: string, { name, createdAt, days, program }: Routine) =>
+  updateRecord<Routine>('routines', owner, id, () => ({ name, createdAt, days, ...(program && { program }) }))
+
+/** Empieza un programa con una rutina, o lo deja si no se pasa ninguno. Solo se sigue uno a la vez. */
+export async function setProgram(owner: string, routines: SavedRoutine[], id: string, program?: Program) {
+  for (const { id: other, ...routine } of routines)
+    if (other === id || (program && routine.program)) await saveRoutine(owner, other, { ...routine, program: other === id ? program : undefined })
+}
 
 export const deleteRoutine = (owner: string, id: string) => deleteRecord('routines', owner, id)
 
 /**
- * Día que toca: el siguiente al último entrenado de la última rutina usada.
+ * Día que toca: el siguiente al último entrenado de la rutina con programa o, si no hay, de la última usada.
  * Si aún no se ha usado ninguna, el primero de la rutina más reciente.
  * `workouts` va del más reciente al más antiguo.
  */
@@ -117,8 +125,9 @@ export function nextRoutineDay(
   const usable = routines
     .map((r) => ({ ...r, days: r.days.filter((d) => d.exercises.length > 0) }))
     .filter((r) => r.days.length > 0)
-  const last = workouts.find((w) => usable.some((r) => r.id === w.routineId))
-  const routine = usable.find((r) => r.id === last?.routineId) ?? usable[0]
+  const followed = usable.find((r) => r.program && !programStatus(r.program, r.id, workouts).finished)
+  const last = workouts.find((w) => (followed ? w.routineId === followed.id : usable.some((r) => r.id === w.routineId)))
+  const routine = followed ?? usable.find((r) => r.id === last?.routineId) ?? usable[0]
   if (!routine) return null
   // Si el día se borró de la rutina, findIndex da -1 y se empieza por el primero.
   const index = last ? routine.days.findIndex((d) => d.id === last.dayId) : -1

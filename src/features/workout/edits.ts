@@ -80,12 +80,13 @@ export function supersetLabels(exercises: { linkedToNext: boolean }[]): (string 
 }
 
 /** Entreno nuevo a partir de un día de rutina. */
-export const workoutFromDay = (routineId: string, day: RoutineDay, startedAt: number): Workout => ({
+export const workoutFromDay = (routineId: string, day: RoutineDay, startedAt: number, light?: boolean): Workout => ({
   name: day.name,
   startedAt,
   endedAt: null,
   routineId,
   dayId: day.id,
+  ...(light && { light }),
   exercises: day.exercises.map((e) => ({
     ...newEntry(e.exerciseId, e.restSeconds, e.sets),
     linkedToNext: e.linkedToNext,

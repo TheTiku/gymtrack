@@ -15,7 +15,7 @@ import { addSet, moveEntry, patchEntry, patchSet, removeEntry, removeSet, replac
 import type { WorkingSet, WorkoutExercise, WorkoutSet } from './model'
 import { PlatesRow } from './PlatesRow'
 import { formatReps } from '@/features/routines/model'
-import { proposedValues, suggestNext, type Suggestion } from './progression'
+import { proposedValues, suggestLight, suggestNext, type Suggestion } from './progression'
 import { editWorkout } from './session'
 import { startWeightText } from './startWeight'
 import { SetSummary } from './SetSummary'
@@ -33,6 +33,8 @@ const COLUMNS = {
 export interface ExerciseCardProps {
   entry: WorkoutExercise
   superset: string | null
+  /** Entreno de una semana suave. */
+  light?: boolean
   hasNext: boolean
   canMoveUp: boolean
   canMoveDown: boolean
@@ -44,14 +46,14 @@ export interface ExerciseCardProps {
   onToggleSet: (setId: string, values: Partial<WorkoutSet>) => void
 }
 
-export function ExerciseCard({ entry, superset, hasNext, canMoveUp, canMoveDown, last, note, onShowExercise, onToggleSet }: ExerciseCardProps) {
+export function ExerciseCard({ entry, superset, light, hasNext, canMoveUp, canMoveDown, last, note, onShowExercise, onToggleSet }: ExerciseCardProps) {
   const { profile } = useAccount()
   const { units, expert = false } = profile
   const exercise = getExercise(entry.exerciseId)
   const measure = measureOf(exercise.id)
   const cardio = exercise.primary === 'cardio'
   const columns = COLUMNS[`${expert ? 'expert' : 'simple'}${cardio ? 'Cardio' : ''}`]
-  const suggestion = suggestNext(last ?? [], exercise, profile, entry.repRange)
+  const suggestion = light ? suggestLight(last ?? [], exercise, units, entry.repRange) : suggestNext(last ?? [], exercise, profile, entry.repRange)
   // Solo la primera vez, y no a quien ya pide todo el detalle.
   const startHint = last || expert ? null : startWeightText(exercise, units)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -268,6 +270,7 @@ function suggestionText({ weight, reps, action }: Suggestion, units: Units, meas
   const target = weight > 0 ? `${formatWeight(weight, units)} × ${reps}` : `${reps} ${MEASURE[measure].word}`
   if (action === 'mas_peso') return `Hoy sube el peso: ${target}`
   if (action === 'mas_reps') return `Hoy intenta ${target}`
+  if (action === 'suave') return `Semana suave: ${target}`
   return `Hoy repite ${target}`
 }
 

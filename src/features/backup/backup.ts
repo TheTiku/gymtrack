@@ -68,6 +68,7 @@ const CHECKS: Record<Collection, Check> = {
     name: text,
     startedAt: positive,
     endedAt: orNull(positive),
+    light: optional(flag),
     exercises: list(
       shape({
         id: text,
@@ -83,6 +84,7 @@ const CHECKS: Record<Collection, Check> = {
   routines: shape({
     name: text,
     createdAt: num,
+    program: optional(shape({ startedAt: num, perWeek: oneOf(1, 2, 3, 4, 5, 6, 7) })),
     days: list(
       shape({
         id: text,

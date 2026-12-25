@@ -42,7 +42,7 @@ export interface Suggestion {
   /** En kg. */
   weight: number
   reps: number
-  action: 'mas_peso' | 'mas_reps' | 'repetir'
+  action: 'mas_peso' | 'mas_reps' | 'repetir' | 'suave'
 }
 
 /**
@@ -73,6 +73,17 @@ export function suggestNext(
   const rpes = top.flatMap((s) => (s.rpe === null ? [] : [s.rpe]))
   const maxedOut = rpes.length > 0 && rpes.reduce((a, b) => a + b, 0) / rpes.length >= 9.5
   return maxedOut ? { weight, reps: worst, action: 'repetir' } : { weight, reps: worst + (measureOf(exercise.id) === 'segundos' ? 5 : 1), action: 'mas_reps' }
+}
+
+/** Para la semana suave: un 15 % menos de peso o, sin peso, menos repeticiones. */
+export function suggestLight(last: WorkingSet[], exercise: Exercise, units: Units, repRange?: [low: number, high: number]): Suggestion | null {
+  if (last.length === 0) return null
+  const weight = Math.max(...last.map((s) => s.weight))
+  const reps = Math.min(...last.filter((s) => s.weight === weight).map((s) => s.reps))
+  if (weight === 0) return { weight, reps: Math.max(1, Math.round(reps * 0.7)), action: 'suave' }
+  const step = increment(exercise, units)
+  const lighter = Math.floor((fromKg(weight, units) * 0.85) / step) * step
+  return { weight: lighter > 0 ? toKg(lighter, units) : weight, reps: Math.min(reps, repRange?.[0] ?? reps), action: 'suave' }
 }
 
 /** Calentamientos: cada uno más pesado y con menos repeticiones que el anterior. */

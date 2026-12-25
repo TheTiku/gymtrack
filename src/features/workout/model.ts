@@ -33,6 +33,8 @@ export interface Workout {
   dayId?: string
   /** Circuito por tiempo: no lleva series apuntadas. */
   circuitId?: string
+  /** De la semana suave de un programa: no sirve para decidir el peso siguiente ni para comparar. */
+  light?: boolean
 }
 
 export type SavedWorkout = Workout & { id: string }
@@ -63,11 +65,16 @@ export const sessionsOf = (exerciseId: string, workouts: Workout[]): WorkingSet[
     .map((w) => w.exercises.filter((e) => e.exerciseId === exerciseId).flatMap(workingSets))
     .filter((sets) => sets.length > 0)
 
+/** Lo hecho la última vez con un ejercicio, sin contar las semanas suaves si hay otra cosa. */
+export const lastSession = (exerciseId: string, workouts: Workout[]): WorkingSet[] | undefined =>
+  sessionsOf(exerciseId, workouts.filter((w) => !w.light))[0] ?? sessionsOf(exerciseId, workouts)[0]
+
 /** Último entreno comparable: el mismo día de rutina o, si no, los mismos ejercicios. Del más reciente al más antiguo. */
 export function previousLike<T extends Workout>(workout: Workout, workouts: T[]): T | undefined {
   const key = (w: Workout) => [...new Set(w.exercises.map((e) => e.exerciseId))].sort().join()
+  if (workout.light) return undefined
   return workouts.find(
-    (w) => w.startedAt < workout.startedAt && ((workout.dayId && w.dayId === workout.dayId) || key(w) === key(workout)),
+    (w) => !w.light && w.startedAt < workout.startedAt && ((workout.dayId && w.dayId === workout.dayId) || key(w) === key(workout)),
   )
 }
 

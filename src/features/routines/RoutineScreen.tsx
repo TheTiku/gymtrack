@@ -2,12 +2,15 @@ import { useMemo, useState } from 'react'
 import { Copy, EllipsisVertical, Pencil, Play, Trash2 } from 'lucide-react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAccount } from '@/app/account'
+import { useWorkouts } from '@/features/workout/model'
 import { useDraft } from '@/features/workout/session'
 import { Button } from '@/ui/Button'
 import { BackButton } from '@/ui/Page'
 import { Sheet } from '@/ui/Sheet'
 import { DayPreview } from './DayPreview'
 import { copyRoutine, createRoutine, deleteRoutine, useRoutines } from './model'
+import { currentWeek, dayInWeek } from './program'
+import { ProgramLink } from './ProgramLink'
 import { routineFromTemplate, TEMPLATES } from './templates'
 import { useStartDay } from './useStartDay'
 
@@ -17,14 +20,17 @@ export function RoutineScreen() {
   const { owner } = useAccount()
   const { id } = useParams()
   const routine = useRoutines(owner)
+  const workouts = useWorkouts(owner)
   const draft = useDraft()
   const startDay = useStartDay()
   const navigate = useNavigate()
   const [menu, setMenu] = useState<'closed' | 'options' | 'delete'>('closed')
 
-  if (!routine) return null
+  if (!routine || !workouts) return null
   const current = routine.find((r) => r.id === id)
   if (!current) return <Navigate to="/entrenar" replace />
+
+  const week = currentWeek(current, workouts)
 
   async function duplicate() {
     const copy = await createRoutine(owner, copyRoutine(current!, `${current!.name} (copia)`))
@@ -47,14 +53,15 @@ export function RoutineScreen() {
       </div>
       <h1 className="mt-1 mb-5 text-2xl font-bold tracking-tight text-balance">{current.name}</h1>
       <div className="space-y-4">
+        {current.days.some((d) => d.exercises.length > 0) && <ProgramLink routine={current} workouts={workouts} />}
         {current.days.map((day) => (
           <DayPreview
             key={day.id}
-            day={day}
+            day={dayInWeek(day, week)}
             action={
               day.exercises.length > 0 &&
               !draft && (
-                <Button aria-label={`Empezar ${day.name}`} onClick={() => startDay(current.id, day)}>
+                <Button aria-label={`Empezar ${day.name}`} onClick={() => startDay(current.id, day, week)}>
                   <Play size={18} fill="currentColor" aria-hidden />
                   Empezar
                 </Button>

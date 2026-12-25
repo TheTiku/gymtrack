@@ -42,6 +42,7 @@ export const TOPICS: Topic[] = [
       ['¿Cómo sabe la app qué músculos están cansados?', 'Mira qué entrenaste en los últimos tres días y cuántas series hiciste. Es una estimación: si algo te molesta, déjalo descansar más.'],
       ['¿Cómo busco un ejercicio?', 'En Entrenar, toca «Ejercicios». Escribe su nombre o elige el músculo y el material que tienes.'],
       ['¿Cuántos días debo entrenar?', 'Para empezar, dos o tres días a la semana son suficientes. Deja un día de descanso entre dos entrenos del mismo músculo.'],
+      ['¿Qué es el programa de 8 semanas?', 'Una forma de seguir tu rutina en la que la app cambia por ti las series, las repeticiones y el peso de cada semana. La quinta es suave, para descansar.\nSe activa en Entrenar, en «Programa de 8 semanas». Avanza con los entrenos que haces: si faltas unos días, te espera. Tu rutina no cambia y puedes dejarlo cuando quieras.'],
       ['¿Cuándo cambio de rutina?', 'Mientras sigas mejorando, no hace falta. Tres meses con la misma es algo normal. Cambia si te aburres, si llevas semanas parado o si varían tus días disponibles.'],
     ],
   },

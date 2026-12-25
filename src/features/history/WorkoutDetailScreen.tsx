@@ -11,6 +11,8 @@ import { describeSets, SetSummary } from '@/features/workout/SetSummary'
 import { mainRecords, findRecords, formatRecord, recordLabel } from '@/features/workout/records'
 import { reachedWith } from '@/features/progress/achievements'
 import { useGoals } from '@/features/progress/goals'
+import { useRoutines } from '@/features/routines/model'
+import { programStatus } from '@/features/routines/program'
 import type { Units } from '@/features/profile/profile'
 import { duration, shortDate } from '@/lib/time'
 import { formatVolume, formatWeight } from '@/lib/units'
@@ -28,12 +30,19 @@ export function WorkoutDetailScreen() {
   const navigate = useNavigate()
   const workouts = useWorkouts(owner)
   const goals = useGoals(owner)
+  const routines = useRoutines(owner)
   if (!workouts) return null
   const workout = workouts.find((w) => w.id === id)
   if (!workout) return <Navigate to="/progreso" replace />
 
   const records = mainRecords(findRecords(workout, workouts.filter((w) => w.startedAt < workout.startedAt)))
   const reached = justFinished && goals ? reachedWith(workout.id, workouts, goals, units) : []
+  const routine = routines?.find((r) => r.id === workout.routineId)
+  if (justFinished && routine?.program) {
+    const { week, done, finished } = programStatus(routine.program, routine.id, workouts)
+    if (finished) reached.unshift('Has completado el programa de 8 semanas')
+    else if (done === 0 && week > 1) reached.unshift(`Semana ${week - 1} de 8 completada`)
+  }
   const totals = workoutTotals(workout)
   const previous = previousLike(workout, workouts)
   const stats: [string, string][] = [
