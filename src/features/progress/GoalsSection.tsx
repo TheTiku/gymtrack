@@ -11,7 +11,6 @@ import { Sheet } from '@/ui/Sheet'
 import { achievementsOf, formatLevel, type Achievement, type AchievementId } from './achievements'
 import { GoalMeter } from './GoalMeter'
 import { deleteGoal, goalId, saveGoal, useGoals, type GoalMetric, type GoalPeriod, type TrainingGoal } from './goals'
-import { streakOf } from './stats'
 
 const ACHIEVEMENTS: Record<AchievementId, { title: string; icon: LucideIcon }> = {
   entrenos: { title: 'Entrenos completados', icon: Dumbbell },
@@ -20,32 +19,15 @@ const ACHIEVEMENTS: Record<AchievementId, { title: string; icon: LucideIcon }> =
   records: { title: 'Récords de peso', icon: Trophy },
 }
 
-const weeks = (n: number) => `${n} ${n === 1 ? 'semana' : 'semanas'}`
-
 export function GoalsSection() {
   const { owner } = useAccount()
   const workouts = useWorkouts(owner)
   const goals = useGoals(owner)
   const [editing, setEditing] = useState<TrainingGoal | 'new' | null>(null)
   if (!workouts || !goals) return null
-  const streak = streakOf(workouts)
 
   return (
     <div className="space-y-7">
-      <section className="flex items-center gap-4 rounded-2xl bg-surface p-5">
-        <Flame size={36} className={streak.current ? 'text-accent-ink' : 'text-muted'} aria-hidden />
-        <div>
-          <h2 className="text-sm text-muted">Racha actual</h2>
-          <p className="text-2xl font-bold">{weeks(streak.current)}</p>
-          <p className="mt-0.5 text-sm text-pretty text-muted">
-            {streak.current > 0 && !streak.trainedThisWeek
-              ? 'Entrena antes del lunes para no perderla.'
-              : 'Suma cada semana con al menos un entreno.'}
-            {streak.best > streak.current && ` Tu mejor racha: ${weeks(streak.best)}.`}
-          </p>
-        </div>
-      </section>
-
       <section>
         <h2 className="mb-2 text-lg font-semibold">Metas</h2>
         {goals.length === 0 && (

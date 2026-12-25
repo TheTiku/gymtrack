@@ -18,7 +18,7 @@ export function TrainingSection() {
   const { owner, profile } = useAccount()
   const workouts = useWorkouts(owner)
   const [showAll, setShowAll] = useState(false)
-  const records = useMemo(() => latestRecords(workouts ?? [], 5), [workouts])
+  const records = useMemo(() => latestRecords(workouts ?? [], 3), [workouts])
   if (!workouts) return null
   if (workouts.length === 0)
     return (
@@ -40,7 +40,7 @@ export function TrainingSection() {
               <li key={`${r.workoutId}-${r.exerciseId}`}>
                 <Link to={`/progreso/${r.exerciseId}`} className="flex min-h-16 items-center gap-3 py-2.5">
                   <Trophy size={20} className="shrink-0 text-accent-ink" aria-hidden />
-                  <span className="min-w-0 flex-1">
+                  <span className="min-w-0 flex-1 break-words hyphens-auto">
                     <span className="block leading-snug font-medium">{getExercise(r.exerciseId).name}</span>
                     <span className="block text-sm text-muted">
                       {recordLabel(r.kind, r.exerciseId)}, {shortDate(r.at)}
@@ -61,7 +61,7 @@ export function TrainingSection() {
             <li key={exerciseId}>
               <Link to={`/progreso/${exerciseId}`} className="flex items-center gap-3 py-2.5">
                 <ExerciseThumb id={exerciseId} className="size-12" />
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-1 break-words hyphens-auto">
                   <span className="block leading-snug font-medium">{getExercise(exerciseId).name}</span>
                   <span className="block text-sm text-muted">Última vez: {shortDate(at)}</span>
                 </span>

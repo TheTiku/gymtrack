@@ -17,7 +17,7 @@ import { NumberInput } from '@/ui/NumberInput'
 import { Sheet } from '@/ui/Sheet'
 
 /** Repetir, corregir o borrar un entreno guardado. */
-export function WorkoutActions({ workout }: { workout: SavedWorkout }) {
+export function WorkoutActions({ workout, justFinished }: { workout: SavedWorkout; justFinished: boolean }) {
   const { owner, profile } = useAccount()
   const navigate = useNavigate()
   const training = useDraft() !== null
@@ -26,7 +26,8 @@ export function WorkoutActions({ workout }: { workout: SavedWorkout }) {
 
   return (
     <div className="mt-8 space-y-3">
-      {workout.circuitId ? (
+      {/* Recién terminado, no viene a cuento repetirlo. */}
+      {justFinished ? null : workout.circuitId ? (
         <Button variant="secondary" onClick={() => navigate(`/circuito/${workout.circuitId}`)}>
           <Repeat2 size={20} aria-hidden />
           Repetir este circuito

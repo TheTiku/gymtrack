@@ -52,6 +52,7 @@ export function WorkoutDetailScreen() {
     ...(totals.volume > 0 ? [['Peso total', formatVolume(totals.volume, units)] as [string, string]] : []),
   ]
   const stretch = stretchAfter(CIRCUITS.find((c) => c.id === workout.circuitId)?.exercises ?? workout.exercises.map((e) => e.exerciseId))
+  const recordCount = records.length === 1 ? '1 récord personal' : `${records.length} récords personales`
   const labels = supersetLabels(workout.exercises)
   const date = new Date(workout.startedAt).toLocaleString('es-ES', {
     weekday: 'long',
@@ -98,24 +99,10 @@ export function WorkoutDetailScreen() {
       )}
 
       {records.length > 0 && (
-        <section className="mt-4 rounded-2xl bg-accent p-4 text-on-accent">
-          <h2 className="flex items-center gap-2 font-bold">
-            <Trophy size={20} aria-hidden />
-            {records.length === 1 ? '1 récord personal' : `${records.length} récords personales`}
-          </h2>
-          <ul className="mt-2 space-y-1.5 text-sm">
-            {records.map((r) => (
-              <li key={`${r.exerciseId}-${r.kind}`} className="flex justify-between gap-4">
-                <span>
-                  {getExercise(r.exerciseId).name}: {recordLabel(r.kind, r.exerciseId).toLowerCase()}
-                </span>
-                <span className="shrink-0 font-mono font-bold">
-                  {formatRecord(r, units, r.exerciseId)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <p className="mt-4 flex items-center gap-3 rounded-2xl bg-surface p-4 font-bold text-accent-ink">
+          <Trophy size={22} className="shrink-0" aria-hidden />
+          {recordCount}
+        </p>
       )}
 
       {justFinished && (
@@ -141,7 +128,7 @@ export function WorkoutDetailScreen() {
                 date: date.charAt(0).toUpperCase() + date.slice(1).replace(/, [^,]*$/, ''),
                 stats,
                 lines: workout.exercises.map((e) => [getExercise(e.exerciseId).name, describeSets(workingSets(e), units, e.exerciseId)]),
-                ...(records.length > 0 && { highlight: records.length === 1 ? '1 récord personal' : `${records.length} récords personales` }),
+                ...(records.length > 0 && { highlight: recordCount }),
               }, 'entreno-gymtrack.png'),
             )
             .catch(() => showBanner({ icon: 'rest', title: 'No se ha podido crear la imagen', text: 'Vuelve a intentarlo.' }))
@@ -156,6 +143,8 @@ export function WorkoutDetailScreen() {
           const exercise = getExercise(entry.exerciseId)
           const working = workingSets(entry)
           const warmups = entry.sets.length - working.length
+          const isFirst = workout.exercises.findIndex((e) => e.exerciseId === entry.exerciseId) === i
+          const record = isFirst && records.find((r) => r.exerciseId === entry.exerciseId)
           let number = 0
           return (
             <section key={entry.id}>
@@ -168,6 +157,11 @@ export function WorkoutDetailScreen() {
                     <p className="text-muted">
                       <SetSummary sets={working} units={units} id={entry.exerciseId} />
                       {warmups > 0 && `${working.length ? ' y ' : ''}${warmups} de calentamiento`}
+                    </p>
+                  )}
+                  {record && (
+                    <p className="font-semibold text-accent-ink">
+                      Récord: {recordLabel(record.kind, record.exerciseId).toLowerCase()}, {formatRecord(record, units, record.exerciseId)}
                     </p>
                   )}
                 </div>
@@ -190,7 +184,7 @@ export function WorkoutDetailScreen() {
           )
         })}
       </div>
-      <WorkoutActions workout={workout} />
+      <WorkoutActions workout={workout} justFinished={justFinished} />
     </main>
   )
 }

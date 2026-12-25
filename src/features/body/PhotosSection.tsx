@@ -61,7 +61,7 @@ export function PhotosSection() {
     <section>
       <h2 className="text-lg font-semibold">Fotos de progreso</h2>
       <p className="mt-1 mb-4 text-sm text-pretty text-muted">
-        Se guardan solo en este dispositivo: no se suben a la nube ni van en la copia de seguridad. Si borras la app o sus datos, se pierden. Toca una foto para guardar una copia.
+        Solo se guardan en este móvil. Si borras la app, se pierden: toca una foto para guardar una copia.
       </p>
 
       {photos.length > 0 && (

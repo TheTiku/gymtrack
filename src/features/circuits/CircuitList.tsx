@@ -6,7 +6,9 @@ import { CIRCUITS, minutesIn, minutesOf } from './circuits'
 
 export const CircuitList = () => (
   <>
-    <p className="mb-4 text-pretty text-muted">Entrenos cortos para hacer en casa. La app cuenta el tiempo y te dice qué toca.</p>
+    <p className="mb-4 text-pretty text-muted">La app cuenta el tiempo y te dice qué hacer en cada momento.</p>
+    <h2 className="mb-1 text-lg font-semibold">Circuitos</h2>
+    <p className="mb-4 text-pretty text-muted">Entrenos cortos para hacer en casa.</p>
     <ul className="space-y-3">
       {CIRCUITS.map((c) => (
         <Card key={c.id} to={`/circuito/${c.id}`} image={c.exercises[0]!} name={c.name} text={`${minutesOf(c)} minutos. ${c.summary}`} />

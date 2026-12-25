@@ -24,7 +24,7 @@ export function TrainScreen() {
           onChange={(ver) => setParams(ver === 'rutinas' ? {} : { ver }, { replace: true })}
           options={[
             { value: 'rutinas', label: 'Rutinas' },
-            { value: 'circuitos', label: 'Circuitos' },
+            { value: 'circuitos', label: 'Guiados' },
             { value: 'ejercicios', label: 'Ejercicios' },
           ]}
         />

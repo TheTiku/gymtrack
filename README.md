@@ -46,4 +46,4 @@ edición más reciente. Al cerrar sesión se borran del dispositivo los datos de
 
 Ilustraciones de ejercicios (`public/exercises`): [Everkinetic](https://github.com/everkinetic/data), de Greg Priday,
 con licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es), optimizadas con SVGO.
-Las que empiezan por `g` son propias y se generan con `node scripts/figuras.mjs`.
+Las que empiezan por `g` (ejercicios) o `s` (estiramientos) son propias y se generan con `node scripts/figuras.mjs`.

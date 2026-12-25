@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Search } from 'lucide-react'
+import { ChevronDown, Search } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { plain } from '@/lib/text'
 import { BackButton } from '@/ui/Page'
@@ -44,13 +44,20 @@ export default function HelpScreen() {
       <p role="status" className="mt-4 text-muted empty:hidden">
         {topics.length === 0 && 'No hay nada sobre eso. Prueba con otra palabra.'}
       </p>
-      <div className="mt-6 space-y-6">
-        {topics.map((t) => (
-          <section key={t.id} className="rounded-2xl bg-surface px-5 pt-4 pb-1">
-            <h2 className="text-lg font-semibold">{t.title}</h2>
-            <Questions items={t.items} />
-          </section>
-        ))}
+      <div className="mt-5 space-y-3">
+        {topics.map((t, i) => {
+          // Al buscar se abre todo lo encontrado; si no, solo el tema de la pantalla de la que se viene.
+          const open = words.length > 0 || (i === 0 && from.topics.length > 0)
+          return (
+            <details key={`${t.id}-${open}`} open={open} className="group/tema rounded-2xl bg-surface px-5">
+              <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
+                <h2 className="flex-1 text-lg font-semibold">{t.title}</h2>
+                <ChevronDown size={22} className="shrink-0 text-muted transition-transform group-open/tema:rotate-180" aria-hidden />
+              </summary>
+              <Questions items={t.items} />
+            </details>
+          )
+        })}
       </div>
       <button type="button" onClick={() => navigate('/entrenar?ver=ejercicios')} className="mt-6 min-h-12 w-full rounded-xl bg-raised font-semibold">
         Ver cómo se hace un ejercicio
