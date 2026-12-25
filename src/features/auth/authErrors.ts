@@ -1,8 +1,8 @@
 const MESSAGES: Record<string, string> = {
   invalid_credentials: 'El correo o la contraseña no son correctos.',
   email_not_confirmed: 'Confirma tu correo antes de entrar. Busca el mensaje en tu bandeja de entrada.',
-  user_already_exists: 'Ya hay una cuenta con ese correo. Prueba a iniciar sesión.',
-  email_exists: 'Ya hay una cuenta con ese correo. Prueba a iniciar sesión.',
+  user_already_exists: 'Ya hay una cuenta con ese correo. Toca «Ya tengo cuenta».',
+  email_exists: 'Ya hay una cuenta con ese correo. Toca «Ya tengo cuenta».',
   email_address_invalid: 'Ese correo no es válido.',
   weak_password: 'Esa contraseña es demasiado fácil de adivinar. Usa una más larga.',
   signup_disabled: 'Ahora mismo no se pueden crear cuentas.',

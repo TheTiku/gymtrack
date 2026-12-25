@@ -22,7 +22,7 @@ export function WelcomeScreen({ hasData }: { hasData?: boolean }) {
         GymTrack
       </div>
 
-      <div className="my-auto py-10">
+      <div className="my-auto py-8">
         {hasData ? (
           <>
             <h1 className="text-4xl leading-tight font-extrabold tracking-tight text-balance">Crea tu cuenta para seguir</h1>

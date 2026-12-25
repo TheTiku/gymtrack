@@ -81,7 +81,6 @@ function GuidedStart() {
   return (
     <Onboarding
       finishLabel="Crear mi cuenta"
-      finishText="Último paso: así tu rutina queda guardada y la tendrás en cualquier móvil."
       onBack={goBack}
       onFinish={(answers) => {
         saveAnswers(answers)
@@ -135,7 +134,6 @@ function SignedInApp({ owner }: { owner: string }) {
         <Suspense fallback={null}>
           {stage === 'new' ? <Onboarding
             finishLabel="Ir a Inicio"
-            finishText="Puedes cambiarla cuando quieras en Entrenar."
             onFinish={(answers) => void finishOnboarding(owner, answers).then(leaveQuestions)}
             onSkip={() => void saveProfile(owner, {}).then(leaveQuestions)}
           /> : <Routes>

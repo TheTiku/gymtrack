@@ -66,7 +66,7 @@ export function AuthScreen() {
   const disabled = !isCloudConfigured || busy
 
   return (
-    <main className="enter mx-auto min-h-dvh max-w-lg px-6 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-10">
+    <main className="enter mx-auto min-h-dvh max-w-lg px-6 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-5">
       <BackButton to={home} />
       <h1 className="mt-4 text-3xl font-bold tracking-tight text-balance">{COPY[mode].title}</h1>
       {account && isGuest(account) && (
@@ -74,7 +74,7 @@ export function AuthScreen() {
       )}
 
       {hasRoutine && (
-        <p className="mt-2 text-pretty text-muted">Es el último paso. Con ella, tu rutina y tus entrenos quedan guardados.</p>
+        <p className="mt-2 text-pretty text-muted">Último paso: así tu rutina y tus entrenos quedan guardados.</p>
       )}
 
       <div className="mt-6 space-y-4">
@@ -115,7 +115,7 @@ export function AuthScreen() {
           </label>
           {error && <Notice tone="error">{error}</Notice>}
           {sent && <Notice>{sent}</Notice>}
-          <Button type="submit" disabled={disabled} loading={busy}>
+          <Button type="submit" className="min-h-16! text-xl" disabled={disabled} loading={busy}>
             {COPY[mode].submit}
           </Button>
         </form>
