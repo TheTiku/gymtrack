@@ -16,7 +16,7 @@ import { ExerciseCard, type ExerciseCardProps } from './ExerciseCard'
 import { ExercisePicker } from './ExercisePicker'
 import { workedTime } from './activeTime'
 import { FinishSheet } from './FinishSheet'
-import { daysOff, lastNote, lastSession, useWorkouts, type Workout, type WorkoutSet } from './model'
+import { daysOff, lastNote, lastSession, useWorkouts, wasEasy, type Workout, type WorkoutSet } from './model'
 import { DEFAULT_REST, defaultSets } from './progression'
 import { findRecords, formatRecord, mainRecords, recordLabel, type PersonalRecord } from './records'
 import { RestBar } from './RestBar'
@@ -36,9 +36,9 @@ export function LiveWorkoutScreen() {
   const startedAt = draft?.workout.startedAt ?? 0
   // Repasar todo el historial en cada tecla se nota en móviles lentos: una vez por ejercicio basta.
   const pastOf = useMemo(() => {
-    const known = new Map<string, Pick<ExerciseCardProps, 'last' | 'daysOff' | 'note'>>()
+    const known = new Map<string, Pick<ExerciseCardProps, 'last' | 'easy' | 'daysOff' | 'note'>>()
     return (id: string) => {
-      const past = known.get(id) ?? { last: lastSession(id, history ?? []), daysOff: daysOff(id, history ?? [], startedAt), note: lastNote(id, history ?? []) }
+      const past = known.get(id) ?? { last: lastSession(id, history ?? []), easy: wasEasy(id, history ?? []), daysOff: daysOff(id, history ?? [], startedAt), note: lastNote(id, history ?? []) }
       known.set(id, past)
       return past
     }
@@ -85,8 +85,11 @@ export function LiveWorkoutScreen() {
     const following = updated.exercises[index + 1]
     const next = nextEntry(updated, index)
     // Al completar un ejercicio su tarjeta se pliega: sin esto, la pantalla se quedaría más abajo de lo que toca.
-    if (entry.sets.every((s) => s.done))
-      requestAnimationFrame(() => document.getElementById((next ?? entry).id)?.scrollIntoView({ behavior: 'smooth' }))
+    // Si lo siguiente va justo debajo, se deja a la vista también el que se acaba de hacer, con su «Me ha sobrado».
+    if (entry.sets.every((s) => s.done)) {
+      const target = next && next !== following ? next : entry
+      requestAnimationFrame(() => document.getElementById(target.id)?.scrollIntoView({ behavior: 'smooth' }))
+    }
     // Hecha la última serie ya no hay para qué descansar.
     if (!next) return setRest(null)
     // En una superserie se pasa al siguiente ejercicio y solo se descansa tras el último.

@@ -40,6 +40,8 @@ export interface ExerciseCardProps {
   canMoveDown: boolean
   /** Series de la última sesión con este ejercicio. */
   last: WorkingSet[] | undefined
+  /** Esa vez dijo que le había sobrado. */
+  easy: boolean
   /** Días sin entrenar desde esa sesión (ver `daysOff` en model.ts). */
   daysOff: number
   /** Lo último que se apuntó en sus notas otro día. */
@@ -48,7 +50,7 @@ export interface ExerciseCardProps {
   onToggleSet: (setId: string, values: Partial<WorkoutSet>) => void
 }
 
-export function ExerciseCard({ entry, superset, light, hasNext, canMoveUp, canMoveDown, last, daysOff, note, onShowExercise, onToggleSet }: ExerciseCardProps) {
+export function ExerciseCard({ entry, superset, light, hasNext, canMoveUp, canMoveDown, last, easy, daysOff, note, onShowExercise, onToggleSet }: ExerciseCardProps) {
   const { profile } = useAccount()
   const { units, expert = false } = profile
   const exercise = getExercise(entry.exerciseId)
@@ -57,7 +59,7 @@ export function ExerciseCard({ entry, superset, light, hasNext, canMoveUp, canMo
   const columns = COLUMNS[`${expert ? 'expert' : 'simple'}${cardio ? 'Cardio' : ''}`]
   const suggestion =
     suggestComeback(last ?? [], daysOff, exercise, units, entry.repRange) ??
-    (light ? suggestLight(last ?? [], exercise, units, entry.repRange) : suggestNext(last ?? [], exercise, profile, entry.repRange))
+    (light ? suggestLight(last ?? [], exercise, units, entry.repRange) : suggestNext(last ?? [], exercise, profile, entry.repRange, easy))
   const [menuOpen, setMenuOpen] = useState(false)
   const [noting, setNoting] = useState(false)
   const [replacing, setReplacing] = useState(false)
@@ -92,6 +94,16 @@ export function ExerciseCard({ entry, superset, light, hasNext, canMoveUp, canMo
           </span>
           <ChevronDown size={22} className="shrink-0 text-muted" aria-hidden />
         </button>
+        {!light && (
+          <EasyButton
+            pressed={entry.easy ?? false}
+            before={Math.max(...done.map((s) => s.weight))}
+            next={suggestNext(done, exercise, profile, entry.repRange, true)!}
+            units={units}
+            measure={measure}
+            onToggle={() => editWorkout((w) => patchEntry(w, entry.id, { easy: !entry.easy }))}
+          />
+        )}
       </section>
     )
 
@@ -303,10 +315,23 @@ export function ExerciseCard({ entry, superset, light, hasNext, canMoveUp, canMo
   )
 }
 
+/** Para subir antes de lo previsto. Dice enseguida qué cambiará, y otro toque lo deshace. */
+function EasyButton({ pressed, before, next, units, measure, onToggle }: { pressed: boolean; before: number; next: Suggestion; units: Units; measure: Measure; onToggle: () => void }) {
+  const target = next.weight > before ? formatWeight(next.weight, units) : `${next.reps} ${MEASURE[measure].word}`
+  return (
+    <button type="button" aria-pressed={pressed} onClick={onToggle} className="flex min-h-12 w-full flex-wrap items-center gap-x-2 border-t border-line px-4 py-2.5 text-left">
+      <TrendingUp size={20} className={`shrink-0 ${pressed ? 'text-accent-ink' : 'text-muted'}`} aria-hidden />
+      <span className={`font-semibold ${pressed ? 'text-accent-ink' : ''}`}>Me ha sobrado</span>
+      {pressed && <span className="text-muted">{next.action === 'dominado' ? 'Prueba otro más difícil' : `La próxima vez: ${target}`}</span>}
+    </button>
+  )
+}
+
 function suggestionText({ weight, reps, action }: Suggestion, units: Units, measure: Measure) {
-  const target = weight > 0 ? `${formatWeight(weight, units)} × ${reps}` : `${reps} ${MEASURE[measure].word}`
+  const target = weight > 0 ? `${formatWeight(weight, units)}\u00a0×\u00a0${reps}` : `${reps} ${MEASURE[measure].word}`
   if (action === 'mas_peso') return `Hoy sube el peso: ${target}`
   if (action === 'mas_reps') return `Hoy intenta ${target}`
+  if (action === 'sobrado') return `La última vez te sobró. Hoy, ${target}`
   if (action === 'vuelta') return `Has parado unas semanas. Empieza con ${target}`
   if (action === 'suave') return `Semana suave: ${target}`
   if (action === 'dominado') return `Ya lo dominas. Repite ${target} o cámbialo por otro más difícil.`

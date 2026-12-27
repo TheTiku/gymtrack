@@ -80,6 +80,7 @@ const CHECKS: Record<Collection, Check> = {
         restSeconds: num,
         linkedToNext: flag,
         repRange: optional(range),
+        easy: optional(flag),
         sets: list(shape({ id: text, warmup: flag, weight: orNull(num), reps: orNull(num), rpe: orNull(num), done: flag })),
       }),
     ),

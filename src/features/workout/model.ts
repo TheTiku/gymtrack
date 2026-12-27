@@ -20,6 +20,8 @@ export interface WorkoutExercise {
   linkedToNext: boolean
   /** Repeticiones que pide la rutina; sin rutina, las decide el objetivo del perfil. */
   repRange?: [low: number, high: number]
+  /** Ha dicho que le ha sobrado: la próxima vez se le propone más. */
+  easy?: boolean
   sets: WorkoutSet[]
 }
 
@@ -87,6 +89,10 @@ export function daysOff(exerciseId: string, workouts: Workout[], now: number): n
   }
   return 0
 }
+
+/** Si la última vez dijo que ese ejercicio le había sobrado. */
+export const wasEasy = (exerciseId: string, workouts: Workout[]): boolean =>
+  workouts.find((w) => !w.light && sessionsOf(exerciseId, [w]).length > 0)?.exercises.some((e) => e.exerciseId === exerciseId && e.easy) ?? false
 
 /** Último entreno comparable: el mismo día de rutina o, si no, los mismos ejercicios. Del más reciente al más antiguo. */
 export function previousLike<T extends Workout>(workout: Workout, workouts: T[]): T | undefined {

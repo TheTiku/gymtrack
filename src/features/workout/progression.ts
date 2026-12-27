@@ -43,7 +43,7 @@ export interface Suggestion {
   /** En kg. */
   weight: number
   reps: number
-  action: 'mas_peso' | 'mas_reps' | 'repetir' | 'suave' | 'vuelta' | 'dominado'
+  action: 'mas_peso' | 'mas_reps' | 'repetir' | 'suave' | 'vuelta' | 'dominado' | 'sobrado'
 }
 
 /** Sin peso no se puede sumar siempre: a partir de aquí, seguir contando cansa más que mejora. */
@@ -58,6 +58,8 @@ export function suggestNext(
   exercise: Exercise,
   { goal, units }: { goal: Goal; units: Units },
   repRange: [low: number, high: number] = defaultRange(exercise.id, goal),
+  /** La última vez dijo que le había sobrado: no espera a completar el rango. */
+  easy = false,
 ): Suggestion | null {
   if (last.length === 0) return null
   const weight = Math.max(...last.map((s) => s.weight))
@@ -65,6 +67,7 @@ export function suggestNext(
   const worst = Math.min(...top.map((s) => s.reps))
 
   if (weight > 0) {
+    if (easy) return harder(weight, worst, exercise, units, repRange)
     const [low, high] = repRange
     const current = fromKg(weight, units)
     const step = increment(exercise, units)
@@ -76,10 +79,22 @@ export function suggestNext(
   const measure = measureOf(exercise.id)
   if (weight === 0 && worst >= Math.max(ENOUGH[measure], repRange[1])) return { weight, reps: worst, action: measure === 'minutos' ? 'repetir' : 'dominado' }
 
+  if (easy) return { weight, reps: worst + (measure === 'segundos' ? 15 : EASY_REPS), action: 'sobrado' }
+
   // Si la última vez fue al límite, toca consolidar antes de exigir más.
   const rpes = top.flatMap((s) => (s.rpe === null ? [] : [s.rpe]))
   const maxedOut = rpes.length > 0 && rpes.reduce((a, b) => a + b, 0) / rpes.length >= 9.5
   return maxedOut ? { weight, reps: worst, action: 'repetir' } : { weight, reps: worst + (measure === 'segundos' ? 5 : 1), action: 'mas_reps' }
+}
+
+const EASY_REPS = 3
+
+/** Sube ya el peso: dos saltos si son pequeños para lo que mueve y, si uno solo ya sería muchísimo, repeticiones. */
+function harder(weight: number, reps: number, exercise: Exercise, units: Units, [low, high]: [low: number, high: number]): Suggestion {
+  const current = fromKg(weight, units)
+  const step = increment(exercise, units)
+  if (step / current > 0.5 && reps < high + 3) return { weight, reps: reps + EASY_REPS, action: 'sobrado' }
+  return { weight: toKg(current + (step / current <= 0.05 ? 2 * step : step), units), reps: low, action: 'sobrado' }
 }
 
 /** Para la semana suave: un 15 % menos de peso o, sin peso, menos repeticiones. */

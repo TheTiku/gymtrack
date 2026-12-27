@@ -5,7 +5,7 @@ import { getExercise } from '@/features/exercises/catalog'
 import { newDay, newRoutineExercise, nextRoutineDay, saveRoutine, setProgram, type Routine, type SavedRoutine } from '@/features/routines/model'
 import { currentWeek, dayInWeek, programStatus, WEEKS } from '@/features/routines/program'
 import { newEntry, workoutFromDay } from '@/features/workout/edits'
-import { daysOff, lastSession, previousLike, type WorkingSet, type Workout } from '@/features/workout/model'
+import { daysOff, lastSession, previousLike, wasEasy, type WorkingSet, type Workout } from '@/features/workout/model'
 import { suggestComeback, suggestLight, suggestNext } from '@/features/workout/progression'
 
 const ex = (id: string, sets = 3, range: [number, number] = [8, 12]) => newRoutineExercise(id, sets, range, 90)
@@ -116,5 +116,34 @@ describe('volver tras un parón', () => {
   })
   it('nunca pide menos que la barra sola', () => {
     for (const days of [21, 60]) expect(suggestComeback(sets(20, 10), days, getExercise('0122'), 'kg', [6, 10])).toMatchObject({ weight: 20, reps: 6 })
+  })
+})
+
+describe('me ha sobrado', () => {
+  const ask = (id: string, weight: number, reps: number, range: [number, number] = [6, 10], units: 'kg' | 'lb' = 'kg') =>
+    suggestNext([{ id: 'a', weight, reps, rpe: null }], getExercise(id), { goal: 'hipertrofia', units }, range, true)
+  it('sube el peso sin esperar a completar el rango', () => {
+    expect(ask('0122', 20, 6)).toEqual({ weight: 25, reps: 6, action: 'sobrado' })
+    expect(ask('0042', 60, 7)).toEqual({ weight: 65, reps: 6, action: 'sobrado' })
+    expect(ask('0042', 40, 7)).toEqual({ weight: 42.5, reps: 6, action: 'sobrado' })
+  })
+  it('con mancuernas muy ligeras no dobla el peso de golpe', () => {
+    expect(ask('0055', 2, 10, [10, 15])).toEqual({ weight: 2, reps: 13, action: 'sobrado' })
+    expect(ask('0055', 2, 18, [10, 15])).toMatchObject({ weight: 4, reps: 10 })
+  })
+  it('sin peso, más repeticiones o más tiempo', () => {
+    expect(ask('0077', 0, 10, [8, 15])).toMatchObject({ weight: 0, reps: 13 })
+    expect(ask('g01', 0, 30, [20, 40])).toMatchObject({ reps: 45 })
+    expect(ask('0077', 0, 25, [8, 15])).toMatchObject({ action: 'dominado' })
+  })
+  it('solo cuenta lo que dijo la última vez, no en semanas suaves', () => {
+    const w = (at: number, easy: boolean, light = false): Workout => {
+      const entry = newEntry('0042', 60, 1)
+      return { name: '', startedAt: at, endedAt: at, light, exercises: [{ ...entry, easy, sets: entry.sets.map((s) => ({ ...s, weight: 60, reps: 8, done: true })) }] }
+    }
+    expect(wasEasy('0042', [w(2, true), w(1, false)])).toBe(true)
+    expect(wasEasy('0042', [w(2, false), w(1, true)])).toBe(false)
+    expect(wasEasy('0042', [w(2, false, true), w(1, true)])).toBe(true)
+    expect(wasEasy('0043', [w(1, true)])).toBe(false)
   })
 })

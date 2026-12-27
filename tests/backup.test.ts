@@ -28,7 +28,7 @@ const workout: SavedWorkout = {
   endedAt: start + 3_600_000,
   exercises: [
     entry(A.id, [set(20, 10, { warmup: true }), set(62.5, 8, { rpe: 8.5 }), set(60, 9, { done: false })], 'Banco\nal 3'),
-    entry(B.id, [set(null, 12)]),
+    { ...entry(B.id, [set(null, 12)]), easy: true },
     entry(A.id, [set(50, 12)]),
   ],
 }
