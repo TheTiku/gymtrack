@@ -15,7 +15,7 @@ import { addSet, moveEntry, patchEntry, patchSet, removeEntry, removeSet, replac
 import { workingSets, type WorkingSet, type WorkoutExercise, type WorkoutSet } from './model'
 import { PlatesRow } from './PlatesRow'
 import { formatReps } from '@/features/routines/model'
-import { proposedValues, suggestLight, suggestNext, type Suggestion } from './progression'
+import { proposedValues, suggestComeback, suggestLight, suggestNext, type Suggestion } from './progression'
 import { editWorkout } from './session'
 import { startWeightText } from './startWeight'
 import { SetSummary } from './SetSummary'
@@ -40,20 +40,24 @@ export interface ExerciseCardProps {
   canMoveDown: boolean
   /** Series de la última sesión con este ejercicio. */
   last: WorkingSet[] | undefined
+  /** Días sin entrenar desde esa sesión (ver `daysOff` en model.ts). */
+  daysOff: number
   /** Lo último que se apuntó en sus notas otro día. */
   note: { text: string; at: number } | null
   onShowExercise: () => void
   onToggleSet: (setId: string, values: Partial<WorkoutSet>) => void
 }
 
-export function ExerciseCard({ entry, superset, light, hasNext, canMoveUp, canMoveDown, last, note, onShowExercise, onToggleSet }: ExerciseCardProps) {
+export function ExerciseCard({ entry, superset, light, hasNext, canMoveUp, canMoveDown, last, daysOff, note, onShowExercise, onToggleSet }: ExerciseCardProps) {
   const { profile } = useAccount()
   const { units, expert = false } = profile
   const exercise = getExercise(entry.exerciseId)
   const measure = measureOf(exercise.id)
   const cardio = exercise.primary === 'cardio'
   const columns = COLUMNS[`${expert ? 'expert' : 'simple'}${cardio ? 'Cardio' : ''}`]
-  const suggestion = light ? suggestLight(last ?? [], exercise, units, entry.repRange) : suggestNext(last ?? [], exercise, profile, entry.repRange)
+  const suggestion =
+    suggestComeback(last ?? [], daysOff, exercise, units, entry.repRange) ??
+    (light ? suggestLight(last ?? [], exercise, units, entry.repRange) : suggestNext(last ?? [], exercise, profile, entry.repRange))
   const [menuOpen, setMenuOpen] = useState(false)
   const [noting, setNoting] = useState(false)
   const [replacing, setReplacing] = useState(false)
@@ -294,6 +298,7 @@ function suggestionText({ weight, reps, action }: Suggestion, units: Units, meas
   const target = weight > 0 ? `${formatWeight(weight, units)} × ${reps}` : `${reps} ${MEASURE[measure].word}`
   if (action === 'mas_peso') return `Hoy sube el peso: ${target}`
   if (action === 'mas_reps') return `Hoy intenta ${target}`
+  if (action === 'vuelta') return `Has parado unas semanas. Empieza con ${target}`
   if (action === 'suave') return `Semana suave: ${target}`
   if (action === 'dominado') return `Ya lo dominas. Repite ${target} o cámbialo por otro más difícil.`
   return `Hoy repite ${target}`

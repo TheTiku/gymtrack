@@ -16,7 +16,7 @@ import { ExerciseCard, type ExerciseCardProps } from './ExerciseCard'
 import { ExercisePicker } from './ExercisePicker'
 import { workedTime } from './activeTime'
 import { FinishSheet } from './FinishSheet'
-import { lastNote, lastSession, useWorkouts, type Workout, type WorkoutSet } from './model'
+import { daysOff, lastNote, lastSession, useWorkouts, type Workout, type WorkoutSet } from './model'
 import { DEFAULT_REST, defaultSets } from './progression'
 import { findRecords, formatRecord, mainRecords, recordLabel, type PersonalRecord } from './records'
 import { RestBar } from './RestBar'
@@ -33,15 +33,16 @@ export function LiveWorkoutScreen() {
   const [helping, setHelping] = useState(false)
   const [finishing, setFinishing] = useState(false)
   const [shown, setShown] = useState<Exercise | null>(null)
+  const startedAt = draft?.workout.startedAt ?? 0
   // Repasar todo el historial en cada tecla se nota en móviles lentos: una vez por ejercicio basta.
   const pastOf = useMemo(() => {
-    const known = new Map<string, Pick<ExerciseCardProps, 'last' | 'note'>>()
+    const known = new Map<string, Pick<ExerciseCardProps, 'last' | 'daysOff' | 'note'>>()
     return (id: string) => {
-      const past = known.get(id) ?? { last: lastSession(id, history ?? []), note: lastNote(id, history ?? []) }
+      const past = known.get(id) ?? { last: lastSession(id, history ?? []), daysOff: daysOff(id, history ?? [], startedAt), note: lastNote(id, history ?? []) }
       known.set(id, past)
       return past
     }
-  }, [history])
+  }, [history, startedAt])
   useWakeLock()
 
   if (!draft) return <Navigate to="/entrenar" replace />

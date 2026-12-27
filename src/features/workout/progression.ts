@@ -2,6 +2,7 @@ import { measureOf, type Exercise, type Measure, type Muscle } from '@/features/
 import type { Goal, Units } from '@/features/profile/profile'
 import { fromKg, toKg } from '@/lib/units'
 import type { WorkingSet, WorkoutSet } from './model'
+import { defaultBar } from './plates'
 
 /** Repeticiones a partir de las cuales las fórmulas de 1RM dejan de ser fiables. */
 const MAX_REPS_FOR_1RM = 12
@@ -42,7 +43,7 @@ export interface Suggestion {
   /** En kg. */
   weight: number
   reps: number
-  action: 'mas_peso' | 'mas_reps' | 'repetir' | 'suave' | 'dominado'
+  action: 'mas_peso' | 'mas_reps' | 'repetir' | 'suave' | 'vuelta' | 'dominado'
 }
 
 /** Sin peso no se puede sumar siempre: a partir de aquí, seguir contando cansa más que mejora. */
@@ -82,14 +83,31 @@ export function suggestNext(
 }
 
 /** Para la semana suave: un 15 % menos de peso o, sin peso, menos repeticiones. */
-export function suggestLight(last: WorkingSet[], exercise: Exercise, units: Units, repRange?: [low: number, high: number]): Suggestion | null {
+export function suggestLight(last: WorkingSet[], exercise: Exercise, units: Units, repRange?: [low: number, high: number], share = 0.85): Suggestion | null {
   if (last.length === 0) return null
   const weight = Math.max(...last.map((s) => s.weight))
   const reps = Math.min(...last.filter((s) => s.weight === weight).map((s) => s.reps))
   if (weight === 0) return { weight, reps: Math.max(1, Math.round(reps * 0.7)), action: 'suave' }
   const step = increment(exercise, units)
-  const lighter = Math.floor((fromKg(weight, units) * 0.85) / step) * step
+  const lighter = Math.floor((fromKg(weight, units) * share) / step) * step
   return { weight: lighter > 0 ? toKg(lighter, units) : weight, reps: Math.min(reps, repRange?.[0] ?? reps), action: 'suave' }
+}
+
+/** Cuánto del peso de antes se propone al volver, según los días sin entrenar. */
+const COMEBACK: [days: number, share: number][] = [
+  [56, 0.7],
+  [21, 0.85],
+]
+
+/** Tras semanas sin entrenar, menos peso y las repeticiones más bajas; null si no ha habido parón. */
+export function suggestComeback(last: WorkingSet[], daysOff: number, exercise: Exercise, units: Units, repRange?: [low: number, high: number]): Suggestion | null {
+  const share = COMEBACK.find(([days]) => daysOff >= days)?.[1]
+  const light = share && suggestLight(last, exercise, units, repRange, share)
+  if (!light) return null
+  const before = fromKg(Math.max(...last.map((s) => s.weight)), units)
+  // Con barra no se puede poner menos que ella sola.
+  const bar = exercise.equipment === 'barra' ? Math.min(before, defaultBar(exercise.id, units)) : 0
+  return { ...light, weight: Math.max(light.weight, toKg(bar, units)), action: 'vuelta' }
 }
 
 /** Calentamientos: cada uno más pesado y con menos repeticiones que el anterior. */

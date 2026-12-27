@@ -69,6 +69,25 @@ export const sessionsOf = (exerciseId: string, workouts: Workout[]): WorkingSet[
 export const lastSession = (exerciseId: string, workouts: Workout[]): WorkingSet[] | undefined =>
   sessionsOf(exerciseId, workouts.filter((w) => !w.light))[0] ?? sessionsOf(exerciseId, workouts)[0]
 
+const DAY = 86_400_000
+
+/**
+ * Días del parón más largo desde la última vez que se hizo un ejercicio hasta `now`.
+ * Mira también entre entrenos: al volver, los ejercicios del segundo día tampoco se han hecho en semanas.
+ * Los circuitos no cuentan, porque no mantienen la fuerza. `workouts` va del más reciente al más antiguo.
+ */
+export function daysOff(exerciseId: string, workouts: Workout[], now: number): number {
+  let longest = 0
+  let next = now
+  for (const w of workouts) {
+    if (w.circuitId) continue
+    longest = Math.max(longest, next - w.startedAt)
+    next = w.startedAt
+    if (sessionsOf(exerciseId, [w]).length > 0) return Math.floor(longest / DAY)
+  }
+  return 0
+}
+
 /** Último entreno comparable: el mismo día de rutina o, si no, los mismos ejercicios. Del más reciente al más antiguo. */
 export function previousLike<T extends Workout>(workout: Workout, workouts: T[]): T | undefined {
   const key = (w: Workout) => [...new Set(w.exercises.map((e) => e.exerciseId))].sort().join()

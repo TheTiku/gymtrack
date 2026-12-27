@@ -5,8 +5,8 @@ import { getExercise } from '@/features/exercises/catalog'
 import { newDay, newRoutineExercise, nextRoutineDay, saveRoutine, setProgram, type Routine, type SavedRoutine } from '@/features/routines/model'
 import { currentWeek, dayInWeek, programStatus, WEEKS } from '@/features/routines/program'
 import { newEntry, workoutFromDay } from '@/features/workout/edits'
-import { lastSession, previousLike, type WorkingSet, type Workout } from '@/features/workout/model'
-import { suggestLight, suggestNext } from '@/features/workout/progression'
+import { daysOff, lastSession, previousLike, type WorkingSet, type Workout } from '@/features/workout/model'
+import { suggestComeback, suggestLight, suggestNext } from '@/features/workout/progression'
 
 const ex = (id: string, sets = 3, range: [number, number] = [8, 12]) => newRoutineExercise(id, sets, range, 90)
 const day = newDay('A', [ex('0042'), ex('0043', 4), ex('0122', 2)])
@@ -85,4 +85,35 @@ it('solo se sigue un programa, y editar la rutina no lo pierde', async () => {
   expect((await get('p'))?.program?.perWeek).toBe(2)
   await setProgram('ana', [{ ...plain, program: { startedAt: 5, perWeek: 2 } }], 'p')
   expect((await get('p'))?.program).toBeUndefined()
+})
+
+describe('volver tras un parón', () => {
+  const DAY = 86_400_000
+  const sets = (weight: number, reps: number): WorkingSet[] => [{ id: 'a', weight, reps, rpe: null }]
+  const w = (day: number, id: string, extra: Partial<Workout> = {}): Workout => {
+    const entry = newEntry(id, 60, 1)
+    return { name: '', startedAt: day * DAY, endedAt: day * DAY + 1, exercises: [{ ...entry, sets: entry.sets.map((s) => ({ ...s, weight: 60, reps: 8, done: true })) }], ...extra }
+  }
+  it('cuenta los días sin entrenar, no los que hace de ese ejercicio', () => {
+    expect(daysOff('0042', [w(10, '0042')], 40 * DAY)).toBe(30)
+    // Se ha seguido entrenando otra cosa: no hay parón.
+    expect(daysOff('0042', [w(35, '0043'), w(22, '0043'), w(10, '0042')], 40 * DAY)).toBe(13)
+    // Segundo día tras volver: lo de ese día tampoco se ha hecho en semanas.
+    expect(daysOff('0042', [w(40, '0043'), w(10, '0042')], 42 * DAY)).toBe(30)
+    // Una vez hecho, se sigue con normalidad.
+    expect(daysOff('0042', [w(40, '0042'), w(10, '0042')], 42 * DAY)).toBe(2)
+    expect(daysOff('0042', [w(30, '0043', { circuitId: 'suave', exercises: [] }), w(10, '0042')], 40 * DAY)).toBe(30)
+    expect(daysOff('0042', [], 40 * DAY)).toBe(0)
+  })
+  it('propone menos peso cuanto más largo ha sido', () => {
+    const ask = (days: number, weight = 60, id = '0042', units: 'kg' | 'lb' = 'kg') => suggestComeback(sets(weight, 10), days, getExercise(id), units, [8, 12])
+    expect(ask(20)).toBeNull()
+    expect(ask(21)).toEqual({ weight: 50, reps: 8, action: 'vuelta' })
+    expect(ask(60)).toEqual({ weight: 40, reps: 8, action: 'vuelta' })
+    expect(ask(60, 0, '0077')).toMatchObject({ weight: 0, reps: 7 })
+    expect(suggestComeback([], 60, getExercise('0042'), 'kg')).toBeNull()
+  })
+  it('nunca pide menos que la barra sola', () => {
+    for (const days of [21, 60]) expect(suggestComeback(sets(20, 10), days, getExercise('0122'), 'kg', [6, 10])).toMatchObject({ weight: 20, reps: 6 })
+  })
 })
