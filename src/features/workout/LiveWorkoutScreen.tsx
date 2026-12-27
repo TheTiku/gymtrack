@@ -69,7 +69,8 @@ export function LiveWorkoutScreen() {
     vibrate(30)
 
     const { exerciseId } = updated.exercises.find((e) => e.id === entryId)!
-    const records = findRecords(updated, history ?? [], exerciseId).filter((r) => r.setId === setId)
+    // El de peso total se ve al terminar: a mitad de entreno no dice nada.
+    const records = findRecords(updated, history ?? [], exerciseId).filter((r) => r.setId === setId && r.kind !== 'volumen')
     if (records.length > 0) {
       vibrate([80, 60, 80, 60, 200])
       showBanner({

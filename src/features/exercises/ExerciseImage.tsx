@@ -1,8 +1,8 @@
 import { exerciseImage } from './catalog'
 
-/** Las ilustraciones son líneas negras sobre blanco: se muestran siempre sobre blanco. */
+/** Las ilustraciones son líneas negras sobre blanco: se muestran siempre sobre blanco. Con la letra muy grande no crece, para dejar sitio al nombre. */
 export const ExerciseThumb = ({ id, phase, className = 'size-14' }: { id: string; phase?: 1 | 2; className?: string }) => (
-  <span className={`block shrink-0 overflow-hidden rounded-xl bg-white p-1 ${className}`}>
+  <span className={`block max-h-[17vw] max-w-[17vw] shrink-0 overflow-hidden rounded-xl bg-white p-1 ${className}`}>
     <img src={exerciseImage(id, phase)} alt="" loading="lazy" decoding="async" className="size-full object-contain" />
   </span>
 )

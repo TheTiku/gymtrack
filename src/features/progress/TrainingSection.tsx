@@ -38,13 +38,16 @@ export function TrainingSection() {
               <li key={`${r.workoutId}-${r.exerciseId}`}>
                 <Link to={`/progreso/${r.exerciseId}`} className="flex min-h-16 items-center gap-3 py-2.5">
                   <Trophy size={20} className="shrink-0 text-accent-ink" aria-hidden />
-                  <span className="min-w-0 flex-1 break-words hyphens-auto">
-                    <span className="block leading-snug font-medium">{getExercise(r.exerciseId).name}</span>
-                    <span className="block text-sm text-muted">
-                      {recordLabel(r.kind, r.exerciseId)}, {shortDate(r.at)}
+                  {/* Con la letra muy grande, la marca baja debajo del nombre. */}
+                  <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+                    <span className="min-w-[min(8.5rem,100%)] flex-1 break-words hyphens-auto">
+                      <span className="block leading-snug font-medium">{getExercise(r.exerciseId).name}</span>
+                      <span className="block text-sm text-muted">
+                        {recordLabel(r.kind, r.exerciseId)}, {shortDate(r.at)}
+                      </span>
                     </span>
+                    <span className="shrink-0 font-mono text-sm font-bold">{formatRecord(r, profile.units, r.exerciseId)}</span>
                   </span>
-                  <span className="shrink-0 font-mono text-sm font-bold">{formatRecord(r, profile.units, r.exerciseId)}</span>
                 </Link>
               </li>
             ))}

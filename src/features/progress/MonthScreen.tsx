@@ -78,7 +78,7 @@ export default function MonthScreen() {
         {stats.map(([label, value]) => (
           <div key={label} className="flex min-w-0 flex-col-reverse px-1">
             <dt className="text-[min(0.875rem,4.4vw)] text-muted">{label}</dt>
-            <dd className="font-mono font-bold">{value}</dd>
+            <dd className="font-mono text-[min(1rem,4.2vw)] font-bold">{value}</dd>
           </div>
         ))}
       </dl>
@@ -102,8 +102,8 @@ export default function MonthScreen() {
               <li key={i.exerciseId} className="flex items-center gap-3 py-3">
                 <ExerciseThumb id={i.exerciseId} className="size-12" />
                 <span className="min-w-0 flex-1 break-words hyphens-auto">
-                  <span className="block leading-snug font-medium">{getExercise(i.exerciseId).name}</span>
-                  <span className="block font-semibold text-accent-ink">{improvementText(i, units)}</span>
+                  <span className="block text-[min(1rem,5.3vw)] leading-snug font-medium">{getExercise(i.exerciseId).name}</span>
+                  <span className="block text-[min(1rem,5.3vw)] font-semibold text-accent-ink">{improvementText(i, units)}</span>
                 </span>
               </li>
             ))}

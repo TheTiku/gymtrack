@@ -85,7 +85,7 @@ export function ExerciseCard({ entry, superset, light, hasNext, canMoveUp, canMo
             <Check size={22} strokeWidth={3} aria-label="Terminado" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block leading-snug font-semibold">{exercise.name}</span>
+            <span className="block text-[min(1rem,5.3vw)] leading-snug font-semibold hyphens-auto">{exercise.name}</span>
             <span className="block text-sm">
               <SetSummary sets={done} units={units} id={exercise.id} />
             </span>
@@ -102,7 +102,7 @@ export function ExerciseCard({ entry, superset, light, hasNext, canMoveUp, canMo
           <ExerciseThumb id={exercise.id} />
           <span className="min-w-0">
             {superset && <span className="block text-sm font-semibold text-accent-ink">Superserie {superset}</span>}
-            <span className="block leading-snug font-semibold">{exercise.name}</span>
+            <span className="block text-[min(1rem,5.3vw)] leading-snug font-semibold hyphens-auto">{exercise.name}</span>
             {!last && <span className="block text-sm text-accent-ink">Ver cómo se hace</span>}
           </span>
         </button>
@@ -141,7 +141,16 @@ export function ExerciseCard({ entry, superset, light, hasNext, canMoveUp, canMo
       <div className={`${columns} mt-4 mb-1.5 text-center text-[min(0.875rem,4.4vw)] break-words hyphens-auto text-muted`} aria-hidden>
         <span />
         {!cardio && <span>{bodyweight ? `Extra (${units})` : `Peso (${units})`}</span>}
-        <span className="first-letter:uppercase">{expert && measure === 'reps' ? 'Reps' : MEASURE[measure].word}</span>
+        <span className="first-letter:uppercase">{measure !== 'reps' ? (
+            MEASURE[measure].word
+          ) : expert ? (
+            'Reps'
+          ) : (
+            <>
+              <span className="max-[350px]:hidden">Repeticiones</span>
+              <span className="min-[351px]:hidden">Reps</span>
+            </>
+          )}</span>
         {expert && <span>RPE</span>}
         <span>Hecha</span>
       </div>

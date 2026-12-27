@@ -59,6 +59,7 @@ describe('semana suave', () => {
     expect(suggestLight(sets(60, 10), getExercise('0042'), 'kg', [8, 12])).toEqual({ weight: 50, reps: 8, action: 'suave' })
     expect(suggestLight(sets(2, 10), getExercise('0055'), 'kg')).toMatchObject({ weight: 2 })
     expect(suggestLight(sets(0, 10), getExercise('g13'), 'kg')).toMatchObject({ weight: 0, reps: 7 })
+    expect(suggestLight(sets(20, 10), getExercise('0122'), 'kg')).toMatchObject({ weight: 20 }) // nunca menos que la barra sola
     expect(suggestLight([], getExercise('0042'), 'kg')).toBeNull()
   })
   it('no cuenta para la siguiente propuesta ni para comparar', () => {

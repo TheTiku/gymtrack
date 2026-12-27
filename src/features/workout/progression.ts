@@ -90,7 +90,9 @@ export function suggestLight(last: WorkingSet[], exercise: Exercise, units: Unit
   if (weight === 0) return { weight, reps: Math.max(1, Math.round(reps * 0.7)), action: 'suave' }
   const step = increment(exercise, units)
   const lighter = Math.floor((fromKg(weight, units) * share) / step) * step
-  return { weight: lighter > 0 ? toKg(lighter, units) : weight, reps: Math.min(reps, repRange?.[0] ?? reps), action: 'suave' }
+  // Con barra no se puede poner menos que ella sola.
+  const least = exercise.equipment === 'barra' ? Math.min(fromKg(weight, units), defaultBar(exercise.id, units)) : 0
+  return { weight: toKg(Math.max(lighter, least), units) || weight, reps: Math.min(reps, repRange?.[0] ?? reps), action: 'suave' }
 }
 
 /** Cuánto del peso de antes se propone al volver, según los días sin entrenar. */
@@ -103,11 +105,7 @@ const COMEBACK: [days: number, share: number][] = [
 export function suggestComeback(last: WorkingSet[], daysOff: number, exercise: Exercise, units: Units, repRange?: [low: number, high: number]): Suggestion | null {
   const share = COMEBACK.find(([days]) => daysOff >= days)?.[1]
   const light = share && suggestLight(last, exercise, units, repRange, share)
-  if (!light) return null
-  const before = fromKg(Math.max(...last.map((s) => s.weight)), units)
-  // Con barra no se puede poner menos que ella sola.
-  const bar = exercise.equipment === 'barra' ? Math.min(before, defaultBar(exercise.id, units)) : 0
-  return { ...light, weight: Math.max(light.weight, toKg(bar, units)), action: 'vuelta' }
+  return light ? { ...light, action: 'vuelta' } : null
 }
 
 /** Calentamientos: cada uno más pesado y con menos repeticiones que el anterior. */

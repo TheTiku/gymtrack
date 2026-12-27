@@ -64,7 +64,7 @@ export function ExerciseList({ onPick, isSelected, trailing, initialMuscle }: Pr
           className="min-h-12 w-full rounded-xl border border-control bg-surface pr-4 pl-11 text-base placeholder:text-muted"
         />
       </div>
-      <div className="mt-2 grid grid-cols-2 gap-2">
+      <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(7.25rem,1fr))] gap-2">
         <Select label="Filtrar por músculo" value={muscle} onChange={(e) => setMuscle(e.target.value as Muscle | '')}>
           <option value="">Músculo</option>
           {Object.entries(MUSCLES).map(([id, label]) => (

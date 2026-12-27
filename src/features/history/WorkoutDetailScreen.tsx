@@ -74,7 +74,7 @@ export function WorkoutDetailScreen() {
         {stats.map(([label, value]) => (
           <div key={label} className="flex flex-col-reverse px-1">
             <dt className="text-[min(0.875rem,4.4vw)] text-muted">{label}</dt>
-            <dd className="font-mono font-bold">{value}</dd>
+            <dd className="font-mono text-[min(1rem,4.2vw)] font-bold">{value}</dd>
           </div>
         ))}
       </dl>

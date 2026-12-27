@@ -25,7 +25,7 @@ export function DayPreview({ day, action }: { day: RoutineDay; action?: ReactNod
               <ExerciseThumb id={e.exerciseId} className="size-12" />
               <span className="min-w-0 flex-1 break-words hyphens-auto">
                 {labels[i] && <span className="block text-sm font-semibold text-accent-ink">Superserie {labels[i]}</span>}
-                <span className="block leading-snug font-medium">{getExercise(e.exerciseId).name}</span>
+                <span className="block text-[min(1rem,5.3vw)] leading-snug font-medium">{getExercise(e.exerciseId).name}</span>
                 <span className="block text-sm text-muted">
                   {formatSets(e)}
                 </span>
