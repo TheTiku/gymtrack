@@ -25,16 +25,16 @@ describe('resumen del mes', () => {
   it('compara con lo mejor de antes, no con lo último ni con lo que vino después', () => {
     const past = [w('2026-10-01', [['0042', 60, 8]]), w('2026-11-20', [['0042', 50, 8]])]
     expect(texts('2026-12', ...past, w('2026-12-05', [['0042', 57.5, 8]]))).toEqual([])
-    expect(texts('2026-12', ...past, w('2026-12-05', [['0042', 62.5, 5]]), w('2027-01-05', [['0042', 80, 5]]))).toEqual(['De 60 a 62,5 kg'])
-    expect(texts('2026-12', ...past, w('2026-12-05', [['0042', 60, 10]]))).toEqual(['De 8 a 10 repeticiones con 60 kg'])
+    expect(texts('2026-12', ...past, w('2026-12-05', [['0042', 62.5, 5]]), w('2027-01-05', [['0042', 80, 5]]))).toEqual(['De 60 a 62,5\u00a0kg'])
+    expect(texts('2026-12', ...past, w('2026-12-05', [['0042', 60, 10]]))).toEqual(['De 8 a 10 repeticiones con 60\u00a0kg'])
   })
   it('un ejercicio nuevo se compara con su primer día', () => {
     expect(monthSummary([w('2026-12-01', [['0042', 40, 8]])], '2026-12')).toMatchObject({ improvements: [], comparable: false })
-    expect(texts('2026-12', w('2026-12-01', [['0042', 40, 8]]), w('2026-12-08', [['0042', 45, 8]]))).toEqual(['De 40 a 45 kg'])
+    expect(texts('2026-12', w('2026-12-01', [['0042', 40, 8]]), w('2026-12-08', [['0042', 45, 8]]))).toEqual(['De 40 a 45\u00a0kg'])
   })
   it('sin peso cuentan las repeticiones o el tiempo, y olvidar apuntar el peso no es mejorar', () => {
     expect(texts('2026-12', w('2026-11-01', [['g13', null, 10]]), w('2026-12-01', [['g13', null, 14]]))).toEqual(['De 10 a 14 repeticiones'])
-    expect(texts('2026-12', w('2026-11-01', [['g13', null, 10]]), w('2026-12-01', [['g13', 5, 8]]))).toEqual(['Ahora con 5 kg extra'])
+    expect(texts('2026-12', w('2026-11-01', [['g13', null, 10]]), w('2026-12-01', [['g13', 5, 8]]))).toEqual(['Ahora con 5\u00a0kg extra'])
     expect(texts('2026-12', w('2026-11-01', [['0042', null, 10]]), w('2026-12-01', [['0042', 50, 8]]))).toEqual([])
   })
   it('las semanas suaves suman entrenos, pero no sirven de referencia', () => {
@@ -43,7 +43,7 @@ describe('resumen del mes', () => {
   })
   it('primero, lo que más ha mejorado', () => {
     const list = [w('2026-11-01', [['0042', 100, 5], ['0055', 10, 8]]), w('2026-12-01', [['0042', 102.5, 5], ['0055', 14, 8]])]
-    expect(texts('2026-12', ...list)).toEqual(['De 10 a 14 kg', 'De 100 a 102,5 kg'])
+    expect(texts('2026-12', ...list)).toEqual(['De 10 a 14\u00a0kg', 'De 100 a 102,5\u00a0kg'])
   })
   it('nombra los meses', () => {
     const now = new Date('2026-12-25').getTime()

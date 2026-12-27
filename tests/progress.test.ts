@@ -102,7 +102,7 @@ describe('metas y logros', () => {
   it('celebra solo lo que se consigue con ese entreno', () => {
     expect(reachedWith(workouts[0]!.id, workouts, [weekly], 'kg', now)).toEqual([
       'Meta cumplida: entrenos esta semana',
-      'Logro: 1000 kg levantados',
+      'Logro: 1000\u00a0kg levantados',
       'Logro: 1 récord de peso',
     ])
     expect(reachedWith('otro', workouts, [weekly], 'kg', now)).toEqual([])

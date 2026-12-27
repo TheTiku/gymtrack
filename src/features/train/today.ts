@@ -42,7 +42,7 @@ export function workoutForToday({ minutes, fatigue, turn = 0, ...options }: Toda
     if (chosen.some((e) => e.exerciseId === id)) continue
     const full = prescribe(id, slot, options)
     // Con prisa, mejor más ejercicios que descansos largos.
-    const next = minutes <= 30 ? { ...full, sets: Math.min(3, full.sets), restSeconds: Math.min(75, full.restSeconds) } : full
+    const next = minutes <= 30 ? { ...full, sets: Math.min(3, full.sets), restSeconds: Math.min(minutes <= 20 ? 60 : 75, full.restSeconds) } : full
     const time = secondsOf(next)
     if (time > left) continue
     chosen.push(next)

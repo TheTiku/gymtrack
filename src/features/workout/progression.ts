@@ -1,4 +1,4 @@
-import { measureOf, type Exercise, type Muscle } from '@/features/exercises/catalog'
+import { measureOf, type Exercise, type Measure, type Muscle } from '@/features/exercises/catalog'
 import type { Goal, Units } from '@/features/profile/profile'
 import { fromKg, toKg } from '@/lib/units'
 import type { WorkingSet, WorkoutSet } from './model'
@@ -42,8 +42,11 @@ export interface Suggestion {
   /** En kg. */
   weight: number
   reps: number
-  action: 'mas_peso' | 'mas_reps' | 'repetir' | 'suave'
+  action: 'mas_peso' | 'mas_reps' | 'repetir' | 'suave' | 'dominado'
 }
+
+/** Sin peso no se puede sumar siempre: a partir de aquí, seguir contando cansa más que mejora. */
+const ENOUGH: Record<Measure, number> = { reps: 25, segundos: 90, minutos: 60 }
 
 /**
  * Doble progresión: con el mismo peso se suman repeticiones hasta completar el
@@ -69,10 +72,13 @@ export function suggestNext(
     if (worst >= needed) return { weight: toKg(current + step, units), reps: low, action: 'mas_peso' }
   }
 
+  const measure = measureOf(exercise.id)
+  if (weight === 0 && worst >= Math.max(ENOUGH[measure], repRange[1])) return { weight, reps: worst, action: measure === 'minutos' ? 'repetir' : 'dominado' }
+
   // Si la última vez fue al límite, toca consolidar antes de exigir más.
   const rpes = top.flatMap((s) => (s.rpe === null ? [] : [s.rpe]))
   const maxedOut = rpes.length > 0 && rpes.reduce((a, b) => a + b, 0) / rpes.length >= 9.5
-  return maxedOut ? { weight, reps: worst, action: 'repetir' } : { weight, reps: worst + (measureOf(exercise.id) === 'segundos' ? 5 : 1), action: 'mas_reps' }
+  return maxedOut ? { weight, reps: worst, action: 'repetir' } : { weight, reps: worst + (measure === 'segundos' ? 5 : 1), action: 'mas_reps' }
 }
 
 /** Para la semana suave: un 15 % menos de peso o, sin peso, menos repeticiones. */

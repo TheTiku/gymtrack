@@ -169,8 +169,8 @@ describe('catálogo', () => {
 
 describe('formatos', () => {
   it('convierte y lee números', () => {
-    expect(formatWeight(62.5, 'kg')).toBe('62,5 kg')
-    expect(formatWeight(toKg(135, 'lb'), 'lb')).toBe('135 lb')
+    expect(formatWeight(62.5, 'kg')).toBe('62,5\u00a0kg')
+    expect(formatWeight(toKg(135, 'lb'), 'lb')).toBe('135\u00a0lb')
     expect(parseNumber('62,5')).toBe(62.5)
     expect(parseNumber('62.')).toBe(62)
     for (const bad of ['', 'abc', '-5', '1,2,3']) expect(parseNumber(bad)).toBeNull()
@@ -312,9 +312,9 @@ it('mirar un solo ejercicio da los mismos récords que mirarlos todos', () => {
 
 it('resume las series con palabras', () => {
   const s = (weight: number, reps: number) => ({ id: 'x', weight, reps, rpe: null })
-  expect(describeSets([s(57, 9), s(57, 9)], 'kg')).toBe('2 series de 9 con 57 kg')
+  expect(describeSets([s(57, 9), s(57, 9)], 'kg')).toBe('2 series de 9 con 57\u00a0kg')
   expect(describeSets([s(0, 12)], 'kg')).toBe('1 serie de 12')
-  expect(describeSets([s(57, 9), s(57, 8), s(60, 6)], 'kg')).toBe('57 kg × 9, 8 y 60 kg × 6')
+  expect(describeSets([s(57, 9), s(57, 8), s(60, 6)], 'kg')).toBe('57\u00a0kg × 9, 8 y 60\u00a0kg × 6')
   expect(describeSets([s(0, 12), s(0, 10)], 'kg')).toBe('12, 10 repeticiones')
 })
 
@@ -330,7 +330,7 @@ describe('peso para empezar', () => {
     }
   })
   it('lo dice según el material y las unidades', () => {
-    const text = (id: string, units: 'kg' | 'lb' = 'kg') => startWeightText(getExercise(id), units)
+    const text = (id: string, units: 'kg' | 'lb' = 'kg') => startWeightText(getExercise(id), units)?.replaceAll('\u00a0', ' ') ?? null
     expect(text('0122')).toContain('la barra sola (unos 20 kg)')
     expect(text('0124')).toContain('la barra sola (unos 20 kg)')
     expect(text('0211')).toContain('una barra ligera (unos 10 kg)')
@@ -358,4 +358,24 @@ it('propone parecidos del mismo músculo, sin repetir ni proponer difíciles a q
     expect(new Set([e.id, ...similar.map((x) => x.id)]).size).toBe(similar.length + 1)
     for (const x of similar) expect(x.primary).toBe(e.primary)
   }
+})
+
+describe('uso real', () => {
+  const find = (query: string) => filterExercises({ query, muscle: '', equipment: '' }).map((e) => e.name)
+  it('encuentra los ejercicios como los llama la gente', () => {
+    for (const query of [
+      'sentadillas', 'abdominales', 'pesas', 'peck deck', 'remo gironda', 'lunges', 'soleo', 'abductor', 'deltoides', 'dorsal', 'dorsales', 'lumbares',
+      'oblicuos', 'trapecios', 'squat', 'deadlift', 'bench press', 'pull up', 'push ups', 'sit up', 'caminar', 'sentadilla libre', 'press francés', 'vuelos', 'mariposa', 'BÍCEPS',
+    ])
+      expect(find(query).length, query).toBeGreaterThan(0)
+    expect(find('sentadillas')[0]).toMatch(/sentadilla/i)
+    expect(find('zzz')).toEqual([])
+  })
+  it('sin peso, llega un momento en que ya basta de sumar', () => {
+    const flat = (reps: number) => [{ id: '', weight: 0, reps, rpe: null }]
+    const ask = (id: string, reps: number, range: [number, number]) => suggestNext(flat(reps), getExercise(id), { goal: 'hipertrofia', units: 'kg' }, range)
+    expect(ask('0077', 24, [8, 15])).toMatchObject({ reps: 25, action: 'mas_reps' })
+    expect(ask('0077', 25, [8, 15])).toMatchObject({ reps: 25, action: 'dominado' })
+    expect(ask('g01', 90, [20, 40])).toMatchObject({ reps: 90, action: 'dominado' })
+  })
 })

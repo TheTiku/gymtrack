@@ -1,4 +1,4 @@
-import { plain } from '@/lib/text'
+import { hasWords, plain } from '@/lib/text'
 
 export const MUSCLES = {
   pecho: 'Pecho',
@@ -385,23 +385,62 @@ const EASY = new Set('g01 g13 g14 g23 g24 g26 g27 g33 g34 g36 g50 g53 g64 g29 01
 export const difficultyOf = ({ id, equipment }: Exercise) =>
   HARD.has(id) ? 'Difícil' : EASY.has(id) || equipment === 'maquina' ? 'Fácil' : 'Media'
 
-
 export interface ExerciseFilter {
   query: string
   muscle: Muscle | ''
   equipment: Equipment | ''
 }
 
-/** Busca por palabras sueltas, sin tener en cuenta tildes ni el orden. */
+/** Otros nombres con los que se busca lo mismo. */
+const ALSO: [name: RegExp, words: string][] = [
+  [/sentadilla/, 'squat'],
+  [/sentadilla sin peso/, 'libre'],
+  [/peso muerto/, 'deadlift'],
+  [/press de banca/, 'bench press'],
+  [/dominadas/, 'pull up chin up'],
+  [/flexiones/, 'push up lagartija'],
+  [/zancada/, 'lunge estocada desplante'],
+  [/crunch|abdominal/, 'sit up abdominal'],
+  [/remo sentado en polea/, 'gironda'],
+  [/press de triceps tumbado/, 'press frances'],
+  [/contractora/, 'peck deck mariposa'],
+  [/pajaro|elevaciones laterales/, 'vuelos'],
+  [/abduccion/, 'abductor'],
+  [/aduccion/, 'aductor'],
+  [/gemelo/, 'soleo pantorrilla'],
+  [/cinta/, 'caminar andar'],
+  [/bicicleta estatica/, 'spinning'],
+  [/^escaladora$/, 'step escalera'],
+  [/giro|lateral|bicicleta|cruzado/, 'oblicuo'],
+]
+const ALSO_MUSCLE: Partial<Record<Muscle, string>> = {
+  espalda: 'dorsal', hombros: 'deltoides', biceps: 'brazo', triceps: 'brazo', abdomen: 'abdominal core',
+  cuadriceps: 'pierna muslo', isquios: 'pierna femoral', gluteos: 'pierna', gemelos: 'pierna', aductores: 'pierna',
+}
+/** Lo que se mira al buscar, preparado una sola vez: se recorre entero en cada tecla. */
+let texts: Map<string, { name: string; all: string }> | undefined
+const searchTexts = () =>
+  (texts ??= new Map(
+    EXERCISES.map(({ id, name, primary, equipment }) => {
+      const text = plain(name)
+      const also = ALSO.flatMap(([pattern, words]) => (pattern.test(text) ? [words] : []))
+      const material = equipment === 'mancuernas' ? 'pesas' : ''
+      return [id, { name: text, all: [text, plain(MUSCLES[primary]), plain(EQUIPMENT[equipment]), material, ALSO_MUSCLE[primary], ...also].join(' ') }]
+    }),
+  ))
+
+/** Busca por palabras sueltas, sin tener en cuenta tildes ni el orden. Primero, los que lo llevan en el nombre. */
 export function filterExercises({ query, muscle, equipment }: ExerciseFilter): Exercise[] {
-  const words = plain(query).split(/\s+/).filter(Boolean)
   return EXERCISES.filter((e) => {
     if (equipment && e.equipment !== equipment) return false
     if (muscle && e.primary !== muscle && !e.secondary.includes(muscle)) return false
-    const text = plain(`${e.name} ${MUSCLES[e.primary]} ${EQUIPMENT[e.equipment]}`)
-    return words.every((w) => text.includes(w))
-    // Al filtrar por músculo, primero los que lo trabajan como principal.
-  }).sort((a, b) => (muscle ? Number(b.primary === muscle) - Number(a.primary === muscle) : 0))
+    return hasWords(searchTexts().get(e.id)!.all, query)
+  }).sort(
+    (a, b) =>
+      // Al filtrar por músculo, primero los que lo trabajan como principal.
+      (muscle ? Number(b.primary === muscle) - Number(a.primary === muscle) : 0) ||
+      (query.trim() ? Number(hasWords(searchTexts().get(b.id)!.name, query)) - Number(hasWords(searchTexts().get(a.id)!.name, query)) : 0),
+  )
 }
 
 /** Hasta tres que trabajan lo mismo, cada uno con otro material. */

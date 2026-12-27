@@ -1,12 +1,13 @@
-import { useRef, useState, type ChangeEvent } from 'react'
-import { Check, Image, Trash2 } from 'lucide-react'
+import { lazy, Suspense, useRef, useState, type ChangeEvent } from 'react'
+import { Image, Trash2 } from 'lucide-react'
 import { Button } from '@/ui/Button'
 import { Notice } from '@/ui/Notice'
 import { Sheet } from '@/ui/Sheet'
 import { Avatar } from './Avatar'
-import { modelPhoto, photoFromFile } from './photo'
-import { PHOTO_GROUPS } from './models'
+import { photoFromFile } from './photo'
 import type { Profile } from './profile'
+
+const ModelPicker = lazy(() => import('./ModelPicker'))
 
 interface Props {
   profile: Profile
@@ -18,7 +19,6 @@ export function PhotoSection({ profile, onChange }: Props) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [group, setGroup] = useState('Personas')
   const input = useRef<HTMLInputElement>(null)
 
   const choose = (photo: string | undefined) => {
@@ -71,47 +71,7 @@ export function PhotoSection({ profile, onChange }: Props) {
               Quitar foto
             </Button>
           )}
-          <div>
-            <div className="-mx-5 mb-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]" role="group" aria-label="Categoría">
-              {Object.keys(PHOTO_GROUPS).map((name) => (
-                <button
-                  key={name}
-                  type="button"
-                  aria-pressed={name === group}
-                  onClick={(e) => {
-                    setGroup(name)
-                    e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
-                  }}
-                  className={`min-h-11 shrink-0 rounded-full px-4 font-medium ${name === group ? 'bg-accent text-on-accent' : 'bg-raised'}`}
-                >
-                  {name}
-                </button>
-              ))}
-            </div>
-            <div className="grid grid-cols-4 gap-x-2 gap-y-4" role="group" aria-label={group}>
-              {Object.entries(PHOTO_GROUPS[group]!).map(([id, { label }]) => {
-                const photo = modelPhoto(id)
-                const selected = profile.photo === photo
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-label={label}
-                    aria-pressed={selected}
-                    onClick={() => choose(photo)}
-                    className="relative mx-auto rounded-full transition active:scale-95"
-                  >
-                    <Avatar profile={{ name: '', photo }} className="size-16" />
-                    {selected && (
-                      <span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full bg-ink text-surface">
-                        <Check size={16} strokeWidth={3} aria-hidden />
-                      </span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
+          <Suspense fallback={null}>{open && <ModelPicker photo={profile.photo} onChoose={choose} />}</Suspense>
         </div>
       </Sheet>
     </>

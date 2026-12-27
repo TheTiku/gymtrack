@@ -40,6 +40,7 @@ describe('calculadora', () => {
 describe('alimentos y platos', () => {
   it('las calorías de cada alimento cuadran con sus macros', () => {
     for (const [id, { per100: [kcal, p, c, f] }] of Object.entries(FOODS)) {
+      if (id === 'cerveza' || id === 'vino') continue // las del alcohol no son de ningún macro
       const estimate = p * 4 + c * 4 + f * 9
       expect(Math.abs(kcal - estimate), id).toBeLessThan(Math.max(8, kcal * 0.18))
     }
@@ -157,6 +158,23 @@ describe('planes', () => {
       expect(Math.abs(macrosOf(swapped.items).kcal / macrosOf(lunch.items).kcal - 1), dish.id).toBeLessThan(0.1)
     }
   })
+  it('las plantillas llegan a la proteína también para perder grasa', () => {
+    const target = calculateTargets({ sex: 'mujer', birthYear: 1994, heightCm: 158, activity: 'media' }, 75, 'perdida_grasa', now)
+    for (const t of DIET_TEMPLATES)
+      for (const mealsPerDay of [3, 4, 5] as const)
+        for (const day of planFromTemplate(t, target, { ...DEFAULT_PREFERENCES, mealsPerDay }).days)
+          expect(dayMacros(day).protein / target.protein, `${t.name} ${mealsPerDay}`).toBeGreaterThan(0.85)
+  })
+  it('las cantidades son de un plato normal', () => {
+    for (const target of TARGETS)
+      for (let seed = 0; seed < 20; seed++)
+        for (const meal of generatePlan(target, DEFAULT_PREFERENCES, seed).days.slice(0, 4).flat()) {
+          const dish = getDish(meal.dishId)!
+          const scale = macrosOf(meal.items).kcal / macrosOf(dish.ingredients).kcal
+          for (const { food, grams, role } of dish.ingredients)
+            if (role === 'p') expect(meal.items.find((i) => i.food === food)!.grams / (grams * Math.min(3, scale)), `${dish.name}: ${food}`).toBeGreaterThan(0.4)
+        }
+  })
   it('adaptar conserva los platos que encajan', () => {
     const plan = generatePlan(TARGETS[2]!, DEFAULT_PREFERENCES, 5)
     const adapted = adaptDays(plan.days, TARGETS[3]!, DEFAULT_PREFERENCES)
@@ -170,8 +188,9 @@ describe('planes', () => {
 })
 
 describe('lista de la compra', () => {
-  it('cada alimento está en una sola sección', () => {
-    expect(Object.values(AISLES).flat().sort()).toEqual(Object.keys(FOODS).sort())
+  it('cada alimento de los platos está en una sola sección', () => {
+    const used = new Set(DISHES.flatMap((d) => d.ingredients.map((i) => i.food)))
+    expect(Object.values(AISLES).flat().sort()).toEqual([...used].sort())
   })
   it('suma toda la semana sin perder nada', () => {
     const { days } = generatePlan({ kcal: 2500, protein: 150, carbs: 280, fat: 80 }, DEFAULT_PREFERENCES, 7)

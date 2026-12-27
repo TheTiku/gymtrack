@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import { deleteRecord, getRecord, updateRecord } from '@/db/local'
-import { EQUIPMENT, EXERCISES, getExercise, type Equipment } from '@/features/exercises/catalog'
+import { EQUIPMENT, EXERCISES, getExercise, isUnloaded, type Equipment } from '@/features/exercises/catalog'
 import { generateRoutine, type Level } from '@/features/routines/generator'
 import { copyRoutine, moveExercise, newDay, newRoutineExercise, nextRoutineDay, type SavedRoutine } from '@/features/routines/model'
 import { routineFromTemplate, TEMPLATES } from '@/features/routines/templates'
@@ -133,4 +133,11 @@ it('una rutina borrada deja de leerse, pero queda pendiente de sincronizar', asy
   await updateRecord('routines', 'yo', 'r', () => ({ name: 'x' }))
   await deleteRecord('routines', 'yo', 'r')
   expect(await getRecord('routines', 'yo', 'r')).toBeUndefined()
+})
+
+it('lo que se hace sin peso nunca pide solo 3 repeticiones', () => {
+  for (const equipment of [[], ['banda'], ['mancuernas']] as Equipment[][])
+    for (const level of ['principiante', 'intermedio', 'avanzado'] as const)
+      for (const e of generateRoutine({ goal: 'fuerza', days: 4, level, equipment }).days.flatMap((d) => d.exercises))
+        if (isUnloaded(getExercise(e.exerciseId))) expect(e.repRange[0], getExercise(e.exerciseId).name).toBeGreaterThanOrEqual(8)
 })

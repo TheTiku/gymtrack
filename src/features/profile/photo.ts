@@ -1,11 +1,7 @@
-import { PHOTO_MODELS } from './models'
-
 const MODEL_PREFIX = 'modelo:'
 export const modelPhoto = (id: string) => MODEL_PREFIX + id
-export const modelOf = (photo?: string) =>
-  photo?.startsWith(MODEL_PREFIX) && Object.hasOwn(PHOTO_MODELS, photo.slice(MODEL_PREFIX.length))
-    ? PHOTO_MODELS[photo.slice(MODEL_PREFIX.length)]
-    : undefined
+/** Los dibujos van aparte (ModelArt): aquí no se sabe si ese modelo existe, solo que lo parece. */
+export const modelIdOf = (photo?: string) => photo?.match(/^modelo:([a-z0-9_-]{1,40})$/)?.[1]
 
 // Va dentro del perfil, que se sube entero en cada cambio: tiene que ocupar poco.
 const SIZE = 256
@@ -13,7 +9,7 @@ const MAX_LENGTH = 150_000
 const isImage = (photo: string) => photo.length <= MAX_LENGTH && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(photo)
 
 export const isPhoto = (value: unknown): value is string =>
-  typeof value === 'string' && (modelOf(value) !== undefined || isImage(value))
+  typeof value === 'string' && (modelIdOf(value) !== undefined || isImage(value))
 
 /** Recorta el centro de la imagen en un cuadrado pequeño. Falla si el archivo no es una imagen legible. */
 export async function photoFromFile(file: File): Promise<string> {

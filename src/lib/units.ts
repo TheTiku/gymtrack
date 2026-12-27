@@ -8,9 +8,10 @@ export const fromKg = (kg: number, units: Units) =>
 export const toKg = (value: number, units: Units) => (units === 'kg' ? value : value / LB_PER_KG)
 
 export const formatNumber = (value: number) => value.toLocaleString('es-ES', { maximumFractionDigits: 2 })
-export const formatWeight = (kg: number, units: Units) => `${formatNumber(fromKg(kg, units))} ${units}`
+/** Con espacio que no se parte: el número y su unidad van siempre en la misma línea. */
+export const formatWeight = (kg: number, units: Units) => `${formatNumber(fromKg(kg, units))}\u00a0${units}`
 /** Para totales grandes, donde los decimales sobran. */
-export const formatVolume = (kg: number, units: Units) => `${Math.round(fromKg(kg, units)).toLocaleString('es-ES')} ${units}`
+export const formatVolume = (kg: number, units: Units) => `${Math.round(fromKg(kg, units)).toLocaleString('es-ES')}\u00a0${units}`
 
 /** Acepta coma o punto decimal. Devuelve null si no es un número válido. */
 export function parseNumber(text: string): number | null {

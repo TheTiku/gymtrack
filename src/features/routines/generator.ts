@@ -1,4 +1,4 @@
-import { getExercise, HARD, measureOf, type Equipment } from '@/features/exercises/catalog'
+import { getExercise, HARD, isUnloaded, measureOf, type Equipment } from '@/features/exercises/catalog'
 import type { Goal } from '@/features/profile/profile'
 import { newDay, newRoutineExercise, type Routine, type RoutineExercise } from './model'
 
@@ -105,7 +105,7 @@ export function prescribe(id: string, slot: Slot, { goal, level }: PickOptions):
   const range: [number, number] =
     measureOf(id) === 'segundos'
       ? [20, 40]
-      : getExercise(id).equipment === 'corporal' ? [Math.max(low, 8), Math.max(high, 15)] : [low, high]
+      : isUnloaded(getExercise(id)) ? [Math.max(low, 8), Math.max(high, 15)] : [low, high]
   return newRoutineExercise(id, level === 'principiante' && heavy ? sets - 1 : sets, range, rest)
 }
 

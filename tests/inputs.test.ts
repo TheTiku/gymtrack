@@ -13,7 +13,7 @@ describe('valores imposibles', () => {
 
   it('avisa de un peso o una medida que no puede ser', () => {
     expect(bodyProblem({ peso: 72.5, cintura: 84 }, 'kg')).toBeNull()
-    expect(bodyProblem({ peso: 0.5 }, 'kg')).toBe('Revisa este dato: peso, 0,5 kg.')
+    expect(bodyProblem({ peso: 0.5 }, 'kg')).toBe('Revisa este dato: peso, 0,5\u00a0kg.')
     expect(bodyProblem({ peso: 80, cintura: 999 }, 'kg')).toBe('Revisa este dato: cintura, 999 cm.')
   })
 

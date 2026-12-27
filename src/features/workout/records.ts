@@ -105,11 +105,11 @@ export function recordsOfEach<T extends Workout>(oldestFirst: T[]): { workout: T
   return oldestFirst.map((workout) => ({ workout, records: recordsAgainst(book, workout) }))
 }
 
-/** El más importante de cada ejercicio: varios a la vez del mismo solo confunden. */
+/** El más importante de cada ejercicio: varios a la vez del mismo solo confunden. Lo levantado de verdad va antes que un cálculo. */
 export function mainRecords(records: PersonalRecord[]): PersonalRecord[] {
   const best = bestRecords(records)
   const byExercise = new Map<string, PersonalRecord>()
-  for (const kind of ['peso', '1rm', 'reps', 'volumen'])
+  for (const kind of ['peso', 'reps', '1rm', 'volumen'])
     for (const r of best) if (r.kind === kind && !byExercise.has(r.exerciseId)) byExercise.set(r.exerciseId, r)
   return [...byExercise.values()]
 }

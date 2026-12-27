@@ -63,6 +63,14 @@ function distance(actual: Macros, target: Macros) {
 
 /** Raciones razonables respecto a la receta base. */
 const [MIN_SCALE, MAX_SCALE] = [0.3, 3]
+/** Menos carne o huevo que esto, respecto al tamaño del plato, y deja de ser el plato que dice su nombre. */
+const MIN_PROTEIN_SHARE = 0.65
+/** Lo máximo que se pone de una vez en una comida normal; quien come mucho más, en proporción. */
+const MOST: Partial<Record<FoodId, number>> = {
+  pan: 150, pan_sg: 150, avena: 90, arroz: 120, arroz_integral: 120, pasta: 130, cuscus: 120, quinoa: 110, patata: 450, boniato: 400,
+  garbanzos: 280, lentejas: 330, alubias: 280, tortilla_maiz: 150, tortitas_arroz: 48, queso_batido: 350, leche: 350, bebida_soja: 400, yogur: 350, yogur_soja: 350,
+}
+const NORMAL_MEAL_KCAL = 850
 const NOTHING = [0, 0, 0, 0] as const
 const stepOf = (food: FoodId) => getFood(food)?.unit?.grams ?? 5
 
@@ -75,7 +83,8 @@ function sideAmount({ food, grams }: MealItem, scale: number) {
 interface Part {
   food: FoodId
   role: Role
-  base: number
+  min: number
+  max: number
   grams: number
   /** Calorías, proteína, hidratos y grasa en 100 g. */
   per100: readonly number[]
@@ -114,11 +123,13 @@ function distanceTo(target: Macros) {
  */
 export function fitDishes(dishes: { dish: Dish; share: number }[], target: Macros): MealItem[][] {
   const meals = dishes.map(({ dish, share }) => {
-    const scale = (share * target.kcal) / macrosOf(dish.ingredients).kcal
+    const kcal = share * target.kcal
+    const scale = kcal / macrosOf(dish.ingredients).kcal
     return dish.ingredients.map((i): Part & { scaled: number } => ({
       food: i.food,
       role: i.role,
-      base: i.grams,
+      min: i.grams * (i.role === 'p' ? Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale * MIN_PROTEIN_SHARE)) : MIN_SCALE),
+      max: Math.min(i.grams * MAX_SCALE, (MOST[i.food] ?? Infinity) * Math.max(1, kcal / NORMAL_MEAL_KCAL)),
       grams: i.role === '=' ? sideAmount(i, scale) : i.grams,
       scaled: i.grams * scale,
       per100: getFood(i.food)?.per100 ?? NOTHING,
@@ -127,7 +138,7 @@ export function fitDishes(dishes: { dish: Dish; share: number }[], target: Macro
   const parts = meals.flat()
   const distanceOf = distanceTo(target)
   const adjustable = parts.filter((p) => p.role !== '=')
-  const clamp = (p: Part, grams: number) => Math.min(p.base * MAX_SCALE, Math.max(p.base * MIN_SCALE, grams))
+  const clamp = (p: Part, grams: number) => Math.min(p.max, Math.max(p.min, grams))
 
   const factor = { p: 1, c: 1, f: 1 }
   const apply = () => {
@@ -261,8 +272,37 @@ export function adaptDays(
       count(replacement.id)
       chosen.push(replacement)
     }
-    const items = fitDishes(chosen.map((dish, j) => ({ dish, share: slots[j]![1] })), target)
-    return chosen.map((dish, j) => ({ slot: slots[j]![0], dishId: dish.id, items: items[j]! }))
+    return fitDay(chosen, target, preferences)
+  })
+}
+
+/** Un día con esos platos, en el orden de las comidas, y las cantidades que piden las calorías. */
+function fitDay(dishes: Dish[], target: Macros, preferences: DietPreferences): Meal[] {
+  const slots = SHARES[preferences.mealsPerDay]
+  const items = fitDishes(dishes.map((dish, j) => ({ dish, share: slots[j]![1] })), target)
+  return dishes.map((dish, j) => ({ slot: slots[j]![0], dishId: dish.id, items: items[j]! }))
+}
+
+/** Un día puede quedarse hasta aquí de corto de proteína sin que importe. */
+const SHORT_OF_PROTEIN = 0.9
+
+/**
+ * Comiendo poco, algunos días de una plantilla no llegan a la proteína por más que se ajusten las cantidades:
+ * en esos se cambia algún plato por otro de la misma semana, para no salirse de la plantilla.
+ */
+export function reachProtein(days: Meal[][], target: Macros, preferences: DietPreferences): Meal[][] {
+  const week = [...new Set(days.flat().map((m) => m.dishId))].map((id) => getDish(id)!)
+  return days.map((day) => {
+    let best = day
+    for (let changes = 0; changes < 2 && dayMacros(best).protein < target.protein * SHORT_OF_PROTEIN; changes++) {
+      const dishes = best.map((m) => getDish(m.dishId)!)
+      const options = dishes.flatMap((old, i) =>
+        week.filter((d) => d.kind === old.kind && !dishes.includes(d)).map((d) => fitDay(dishes.with(i, d), target, preferences)),
+      )
+      const score = (meals: Meal[]) => distance(dayMacros(meals), target)
+      best = options.reduce((a, b) => (score(b) < score(a) ? b : a), best)
+    }
+    return best
   })
 }
 

@@ -58,7 +58,7 @@ it('la foto de perfil es un modelo o una imagen pequeña; lo demás se descarta'
   expect(new Set(ids).size).toBe(ids.length) // una clave repetida taparía otro modelo
   expect(Object.keys(PHOTO_MODELS)).toHaveLength(ids.length)
   for (const id of ids) expect(photoOf(modelPhoto(id))).toBe(modelPhoto(id))
-  for (const bad of [undefined, '', 'modelo:nada', 'modelo:toString', 'https://malo.com/a.jpg', 'data:image/svg+xml;base64,AAAA', image + 'A'.repeat(200_000)])
+  for (const bad of [undefined, '', 'modelo:', 'modelo:<b>', 'modelo:toString', 'https://malo.com/a.jpg', 'data:image/svg+xml;base64,AAAA', image + 'A'.repeat(200_000)])
     expect(normalizeProfile({ photo: bad })).toEqual(DEFAULT_PROFILE)
 })
 

@@ -295,6 +295,7 @@ function suggestionText({ weight, reps, action }: Suggestion, units: Units, meas
   if (action === 'mas_peso') return `Hoy sube el peso: ${target}`
   if (action === 'mas_reps') return `Hoy intenta ${target}`
   if (action === 'suave') return `Semana suave: ${target}`
+  if (action === 'dominado') return `Ya lo dominas. Repite ${target} o cámbialo por otro más difícil.`
   return `Hoy repite ${target}`
 }
 

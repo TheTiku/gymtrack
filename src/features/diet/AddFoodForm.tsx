@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { ChevronLeft, Minus, Plus } from 'lucide-react'
 import { useAccount } from '@/app/account'
 import { formatNumber } from '@/lib/units'
-import { plain } from '@/lib/text'
+import { hasWords, plain } from '@/lib/text'
 import { Button } from '@/ui/Button'
 import { Field } from '@/ui/Field'
 import { NumberInput } from '@/ui/NumberInput'
 import { Segmented } from '@/ui/Segmented'
 import { FavoriteButton } from './FavoriteButton'
-import { FOODS, getFood, type FoodId } from './foods'
+import { DRY, FOODS, getFood, type FoodId } from './foods'
 import { useRecentFoods, type EatenItem } from './log'
 import { whole } from './MacroSummary'
 import { formatItem, macrosOf } from './plan'
@@ -65,6 +65,7 @@ function FromList({ onAdd }: Props) {
               Un{unit.one.endsWith('a') ? 'a' : ''} {unit.one}: {unit.grams} g
             </p>
           )}
+          {DRY.has(food) && <p className="text-sm text-muted">Pesado sin cocer.</p>}
         </div>
         {unit && !byGrams ? (
           <Units unit={unit} grams={grams ?? unit.grams} onChange={setGrams} onGrams={() => setByGrams(true)} />
@@ -84,8 +85,7 @@ function FromList({ onAdd }: Props) {
     )
   }
 
-  const words = plain(query).split(/\s+/).filter(Boolean)
-  const matches = (name: string) => words.every((w) => plain(name).includes(w))
+  const matches = (name: string) => hasWords(plain(name), query)
   const favorites = saved.filter((item) => matches(item.name))
   const again = recent.filter((item) => matches(item.name))
   const found = FOOD_IDS.filter((id) => matches(FOODS[id].name))
@@ -116,7 +116,7 @@ function FromList({ onAdd }: Props) {
               className="min-h-14 w-full py-2 text-left"
             >
               <span className="block leading-snug font-medium break-words">{FOODS[id].name}</span>
-              <span className="block text-sm text-muted">{formatNumber(FOODS[id].per100[0])} calorías en 100 g</span>
+              <span className="block text-sm text-muted">{formatNumber(FOODS[id].per100[0])} calorías en 100 g{DRY.has(id) && ' sin cocer'}</span>
             </button>
           </li>
         ))}

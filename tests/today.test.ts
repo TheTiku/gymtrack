@@ -48,7 +48,7 @@ describe('entreno para hoy', () => {
               const plan = workoutForToday({ goal, level, minutes, equipment, turn, fatigue: {} })
               const label = `${place} ${goal} ${level} ${minutes} ${turn}`
               const ids = plan.map((e) => e.exerciseId)
-              if (ids.length < 2) wrong.push(`${label}: ${ids.length} ejercicios`)
+              if (ids.length < 3) wrong.push(`${label}: ${ids.length} ejercicios`)
               if (new Set(ids).size !== ids.length) wrong.push(`${label}: repetidos`)
               if (plan.reduce((sum, e) => sum + secondsOf(e), 0) > minutes * 60) wrong.push(`${label}: no cabe`)
               if (ids.some((id) => !['corporal', ...equipment].includes(getExercise(id).equipment))) wrong.push(`${label}: material`)

@@ -1,6 +1,6 @@
 import type { Macros } from './calculator'
 import type { DietPreferences } from './dishes'
-import { adaptDays, WEEK_DAYS, type MealPlan } from './plan'
+import { adaptDays, reachProtein, WEEK_DAYS, type MealPlan } from './plan'
 
 export interface DietTemplate {
   id: string
@@ -68,5 +68,5 @@ export const planFromTemplate = (t: DietTemplate, target: Macros, preferences: D
   name: t.name,
   createdAt: Date.now(),
   target,
-  days: adaptDays(templateMenus(t), target, preferences),
+  days: reachProtein(adaptDays(templateMenus(t), target, preferences), target, preferences),
 })
